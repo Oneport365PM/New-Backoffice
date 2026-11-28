@@ -287,6 +287,7 @@ OP._renderRail = () => {
     a.addEventListener('click', () => a._tip?.remove());
   });
 };
+OP.refreshRail = () => OP._renderRail();
 OP.boot = () => {
   OP._booted = true;
   const me = OP.me();
