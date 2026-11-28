@@ -842,6 +842,212 @@ table.tbl{width:100%;border-collapse:collapse}
   .um-roles{grid-template-columns:1fr}
 }
 
+/* ===== module: shipments ===== */
+/* Shipments — every selector scoped with sh- */
+.sh-root{min-width:0}
+.sh-actions{display:flex;justify-content:flex-end;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.sh-count{margin:-4px 0 12px}
+.sh-root .sh-list td{vertical-align:middle}
+.sh-idlink{text-decoration:none}
+.sh-idlink:hover{text-decoration:underline}
+.sh-cust{font-weight:500;max-width:220px}
+.sh-t1{color:var(--ink);white-space:nowrap}
+.sh-t2{max-width:190px;line-height:1.35}
+.sh-chip-sm{font-size:11px;padding:2px 9px}
+.sh-chip-xs{font-size:10.5px;padding:1px 7px;gap:4px}
+.sh-pulse{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block;animation:sh-pulse 2s infinite}
+@keyframes sh-pulse{0%{box-shadow:0 0 0 0 rgba(31,138,59,.45)}70%{box-shadow:0 0 0 6px rgba(31,138,59,0)}100%{box-shadow:0 0 0 0 rgba(31,138,59,0)}}
+
+/* detail header */
+.sh-head{padding:22px 24px 18px;margin-bottom:20px}
+.sh-head-row{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.sh-head-id{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.sh-head-id h1{font-size:24px;font-weight:700;letter-spacing:-.01em}
+.sh-head-actions{flex-wrap:wrap}
+.sh-strip{display:flex;gap:0;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:16px;row-gap:14px}
+.sh-cell{padding:0 22px;border-left:1px solid var(--line);min-width:0}
+.sh-cell:first-child{padding-left:0;border-left:0}
+.sh-cell .k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:5px;margin-bottom:6px}
+.sh-cell .v{font-size:14px;font-weight:600;color:var(--rail)}
+.sh-sub{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+.sh-plain{text-decoration:none;color:inherit}
+.sh-plain:hover{text-decoration:underline}
+@media (max-width:760px){
+  .sh-head{padding:18px 16px}
+  .sh-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+  .sh-cell{padding:0;border-left:0}
+}
+
+/* overview */
+.sh-ov{display:grid;grid-template-columns:minmax(0,3fr) minmax(240px,1fr);gap:20px;align-items:start}
+@media (max-width:1100px){.sh-ov{grid-template-columns:1fr}}
+.sh-cap{margin:-8px 0 18px}
+.sh-vsub{font-size:11.5px;font-weight:400;color:var(--muted);margin-top:2px}
+.sh-gap{margin-top:20px}
+.sh-gap .card-head h3{display:flex;align-items:center;gap:8px}
+.sh-flat{border:0;border-radius:0 0 var(--radius) var(--radius)}
+.sh-team .sh-member{display:flex;align-items:center;gap:10px;margin-top:12px}
+.sh-team .sh-member.primary{margin-top:0}
+.sh-crown{color:var(--gold);display:inline-flex}
+.sh-crown svg{fill:var(--gold)}
+.sh-mname{min-width:0;font-size:13.5px}
+.sh-divider{height:1px;background:var(--line);margin:16px 0 4px}
+.sh-statuslog{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.sh-log{display:flex;gap:10px;align-items:flex-start}
+
+/* progress */
+.sh-prog{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(260px,1fr);gap:20px;align-items:start}
+@media (max-width:1100px){.sh-prog{grid-template-columns:1fr}}
+.sh-prog .card-head{flex-wrap:wrap;align-items:flex-start}
+.sh-prog .card-head .chip{white-space:normal}
+.sh-legend{display:flex;gap:16px;flex-wrap:wrap;padding:10px 22px;color:var(--ink-2);border-bottom:1px solid var(--line)}
+.sh-legend span{display:inline-flex;align-items:center;gap:6px}
+.sh-bar{display:inline-block;width:4px;height:14px;border-radius:2px}
+.sh-bar.bad{background:var(--bad)} .sh-bar.warn{background:var(--gold)}
+.sh-tasks tbody td{padding:13px 14px;vertical-align:top}
+.sh-tasks thead th{padding:13px 14px}
+.sh-tasks td:first-child{min-width:230px}
+.sh-stage-row td{background:var(--surface-2)!important;padding:9px 14px!important}
+.sh-stage-row td{display:table-cell}
+.sh-stage-row b{margin:0 10px 0 8px;font-size:13.5px;color:var(--rail)}
+.sh-stage-row .stage-no{vertical-align:middle}
+.sh-tasks tr.sh-breached td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
+.sh-tasks tr.sh-breached .sh-tname b{color:var(--bad)}
+.sh-tasks tr.sh-atrisk td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
+.sh-tasks tr.sh-atrisk .sh-tname b{color:var(--gold-ink)}
+.sh-tname{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:baseline;gap:4px}
+.sh-tname .chip{vertical-align:1px;margin-left:2px}
+.sh-tname b{color:var(--rail);font-weight:600;font-size:13.5px}
+.sh-tno{font-size:11px;color:var(--muted);min-width:18px;font-variant-numeric:tabular-nums}
+.sh-sla{max-width:190px;white-space:normal;margin-top:2px}
+.sh-owners{display:flex;flex-wrap:wrap;gap:8px}
+.sh-owners .nm{font-size:12.5px}
+.sh-unassigned{font-size:12.5px;color:var(--bad);font-style:italic}
+.sh-hist{font-size:11px;font-weight:600;margin-top:4px}
+.sh-hist.bad{color:var(--bad)} .sh-hist.warn{color:var(--gold-ink)}
+.sh-timeline{display:flex;flex-direction:column}
+.sh-tl{display:flex;gap:12px}
+.sh-tl-rail{display:flex;flex-direction:column;align-items:center;flex:none}
+.sh-tl-dot{width:26px;height:26px;border-radius:50%;background:var(--rail);color:var(--lime);display:grid;place-items:center;flex:none}
+.sh-tl.pending .sh-tl-dot{background:var(--surface);border:2px solid var(--line-2);color:var(--muted)}
+.sh-tl-line{width:2px;flex:1;min-height:18px;background:var(--line-2);margin:2px 0}
+.sh-tl-body{padding:2px 0 20px;min-width:0}
+.sh-tl-title{font-weight:600;font-size:13.5px;color:var(--rail)}
+.sh-tl.pending .sh-tl-title{color:var(--muted);font-weight:500}
+
+/* task modal */
+.sh-ms-status{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.sh-ms-info{background:var(--surface-2);border-radius:var(--radius-sm);padding:14px 16px;margin-top:14px}
+.sh-wb{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 16px;margin-top:14px;font-size:13px;border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px 16px;color:var(--ink-2)}
+.sh-wb .k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;padding-top:2px}
+.sh-wb-draft{grid-column:1/-1;background:var(--gold-soft);color:var(--warn);border-radius:6px;padding:8px 10px;font-size:12.5px}
+@media (max-width:560px){.sh-wb{grid-template-columns:1fr;gap:2px}.sh-wb .k{margin-top:8px}}
+.sh-act-head{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);margin:20px 0 10px}
+.sh-act-list{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto}
+.sh-act{display:flex;gap:10px;border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px}
+.sh-compose{margin-top:12px}
+.sh-compose.err .textarea{border-color:var(--bad)}
+.sh-flagcheck input{accent-color:var(--bad)}
+
+/* documents */
+.sh-doccount{display:flex;align-items:baseline;gap:10px}
+.sh-docnum{font-size:30px;font-weight:700;color:var(--rail);line-height:1}
+.sh-fname{color:var(--rail)}
+.sh-fname b{font-weight:600;word-break:break-all}
+.sh-fname svg{flex:none}
+.sh-dz{border:2px dashed var(--line-2);border-radius:var(--radius);padding:30px 18px;text-align:center;background:var(--surface-2);cursor:pointer;color:var(--rail);display:flex;flex-direction:column;align-items:center;gap:6px;transition:border-color .12s,background .12s}
+.sh-dz:hover,.sh-dz.over{border-color:var(--rail);background:var(--tint)}
+.sh-pills{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.sh-pill{display:flex;align-items:center;gap:10px;background:var(--surface-2);border-radius:var(--radius-sm);padding:6px 6px 6px 12px;font-size:13px;color:var(--rail)}
+.sh-pill-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+
+/* communications inbox */
+.sh-inbox{display:grid;grid-template-columns:300px minmax(0,1fr);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;height:600px}
+.sh-ib-list{min-width:0;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--surface)}
+.sh-ib-head{padding:12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.sh-ib-seg{height:38px;width:100%}
+.sh-ib-seg button{flex:1;padding:0 8px;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.sh-ib-search{min-width:0}
+.sh-ib-search .input{height:38px;font-size:13px}
+.sh-ib-scroll{flex:1;overflow-y:auto}
+.sh-ib-item{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 14px;cursor:pointer}
+.sh-ib-item:hover{background:var(--surface-2)}
+.sh-ib-item.on{background:var(--surface-2);box-shadow:inset 3px 0 0 var(--rail)}
+.sh-ib-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.sh-ib-top{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+.sh-ib-top .xs{white-space:nowrap;flex:none}
+.sh-ib-top b{font-size:12.5px;color:var(--rail);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-ib-prev{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted);margin-top:2px;min-width:0}
+.sh-ib-prev svg{flex:none}
+.sh-ib-prev span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-unread{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none;margin-top:5px}
+.sh-ib-detail{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--bg)}
+.sh-ib-dhead{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--surface)}
+.sh-ib-dn{display:block;font-size:14px;color:var(--rail);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-ib-ds{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-ib-msgs{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:14px}
+.sh-ib-empty{margin:auto;text-align:center}
+.sh-bub-row{display:flex;gap:10px;max-width:84%;align-items:flex-start}
+.sh-bub-row.out{align-self:flex-end;flex-direction:row-reverse}
+.sh-bub{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.sh-bub-row.out .sh-bub{background:var(--tint);border-color:var(--ok-line)}
+.sh-bub-body{font-size:13px;color:var(--ink-2);white-space:pre-wrap;line-height:1.55;overflow-wrap:anywhere}
+.sh-bub-meta{display:flex;align-items:center;gap:5px;margin-top:5px;flex-wrap:wrap}
+.sh-bub-row.out .sh-bub-meta{justify-content:flex-end}
+.sh-att{display:flex;align-items:center;gap:8px;background:var(--surface-2);border-radius:6px;padding:6px 10px;margin-top:8px;font-size:12px;font-weight:600;color:var(--rail);min-width:0}
+.sh-att span:first-of-type{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-bub-row.out .sh-att{background:var(--surface)}
+.sh-ib-note{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-top:1px solid var(--line);background:var(--surface);font-size:11.5px;color:var(--muted);text-align:center}
+.sh-ib-note[hidden],.sh-ib-dhead[hidden]{display:none}
+@media (max-width:900px){
+  .sh-inbox{grid-template-columns:minmax(0,1fr);height:auto}
+  .sh-ib-list{max-height:320px;border-right:0;border-bottom:1px solid var(--line)}
+  .sh-ib-msgs{max-height:480px}
+  .sh-bub-row{max-width:100%}
+}
+
+/* simulate */
+.sh-watch{background:var(--surface-2);border-radius:var(--radius-sm);padding:10px 12px;color:var(--ink-2);margin-bottom:16px;line-height:1.6;overflow-wrap:anywhere}
+.sh-sim-result{border-radius:var(--radius-sm);padding:12px 14px;font-size:13px;margin-top:16px;line-height:1.6}
+.sh-sim-result.ok{background:var(--ok-soft);color:var(--ok)}
+.sh-sim-result.bad{background:var(--bad-soft);color:var(--bad)}
+.sh-sim-result[hidden]{display:none}
+
+/* team modal */
+.sh-owners-list{display:flex;flex-direction:column;gap:8px}
+.sh-orow{border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px}
+.sh-orow.primary{border-color:var(--gold-line);background:var(--gold-soft)}
+.sh-orow-main{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sh-ocheck{width:18px;height:18px;accent-color:var(--rail);flex:none;cursor:pointer}
+.sh-oname{flex:1;min-width:130px}
+.sh-resp-btn{display:inline-flex;align-items:center;justify-content:space-between;gap:6px;min-width:170px;max-width:260px;height:34px;padding:0 10px;border:1px solid var(--line-2);border-radius:6px;background:var(--surface);font-size:12px;font-weight:500;color:var(--ink-2)}
+.sh-resp-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-resp-btn:hover{border-color:var(--rail)}
+.sh-crown-btn{background:none;border:0;width:34px;height:34px;border-radius:6px;display:grid;place-items:center;color:var(--muted)}
+.sh-crown-btn:hover{background:var(--surface-2);color:var(--gold-ink)}
+.sh-crown-btn.on{color:var(--gold)}
+.sh-crown-btn.on svg{fill:var(--gold)}
+.sh-resp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 14px;margin:10px 0 2px 28px;padding-top:10px;border-top:1px solid var(--line)}
+@media (max-width:560px){.sh-resp-grid{margin-left:0}.sh-resp-btn{min-width:0;flex:1}}
+.sh-uncovered{display:flex;gap:8px;align-items:flex-start;margin-top:14px;padding:10px 12px;border-radius:var(--radius-sm)}
+.sh-uncovered svg{flex:none;margin-top:2px}
+.sh-uncovered.warn{background:var(--warn-soft);color:var(--warn)}
+.sh-uncovered.ok{background:var(--ok-soft);color:var(--ok)}
+
+/* create modal */
+.sh-prefill:empty{display:none}
+.sh-prefill-box{background:var(--surface-2);border-radius:var(--radius-sm);padding:12px 14px}
+.sh-root .card-head{flex-wrap:wrap}
+@media (max-width:560px){.sh-root .card-head{padding:14px 16px}.sh-legend{padding:10px 16px}}
+@media (max-width:560px){
+  .sh-root .card-pad{padding:16px}
+  .sh-ib-head{padding:10px}
+  .sh-ib-seg button{padding:0 4px;font-size:12px;gap:3px}
+  .sh-ib-seg .count-badge{min-width:16px;height:16px;font-size:10.5px;padding:0 4px}
+  .sh-ib-msgs{padding:12px}
+}
+.sh-ib-note svg{flex:none}
+
 /* ===== module: rfq ===== */
 /* RFQ module — every selector is scoped with .rq / rq- */
 .rq-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
@@ -1230,6 +1436,112 @@ button.qt-ver:hover{border-color:var(--rail)}
 .ex-tbl thead th:first-child,.ex-tbl tbody td:first-child{padding-left:18px}
 .ex-tbl tbody td{padding-top:14px;padding-bottom:14px}
 .ex-acts .ex-xbtn{width:28px;padding:0}
+
+/* ===== module: leadership ===== */
+/* Leadership View — every selector scoped with ld- */
+.ld-root{min-width:0}
+.ld-intro{margin-bottom:18px}
+.ld-title{font-size:18px;font-weight:600;margin-bottom:2px}
+.ld-ico-gold{background:var(--gold-soft)!important;color:var(--gold-ink)!important}
+.ld-ico-red{background:var(--bad-soft)!important;color:var(--bad)!important}
+.ld-root .kpi .k-value.green{color:var(--ok)}
+.ld-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:-4px 0 14px;font-size:12px;color:var(--ink-2)}
+.ld-leg{display:inline-flex;align-items:center;gap:6px}
+.ld-leg .ld-glyph{width:18px;height:18px}
+.ld-card{overflow:hidden}
+.ld-group+.ld-group{border-top:1px solid var(--line)}
+.ld-group-head{display:flex;align-items:baseline;gap:10px;padding:16px 20px 6px}
+.ld-group-head h3{font-size:14.5px;font-weight:600}
+.ld-group-head span{font-size:12px;color:var(--muted)}
+.ld-tbl-wrap{overflow-x:auto}
+.ld-matrix{border-collapse:separate;border-spacing:0;width:100%;min-width:900px}
+.ld-matrix.wide{min-width:1500px}
+.ld-matrix th{font-size:12px;font-weight:600;color:var(--ink-2);text-align:left;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--surface-2)}
+.ld-matrix th.key{text-align:center;white-space:normal;min-width:92px;line-height:1.25;color:var(--rail)}
+.ld-matrix th.key small{display:block;font-weight:500;color:var(--muted);font-size:10.5px;margin-bottom:2px}
+.ld-matrix td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle;background:var(--surface)}
+.ld-matrix tr:last-child td{border-bottom:0}
+.ld-matrix tr.ld-row{cursor:pointer}
+.ld-matrix tr.ld-row:hover td{background:#fafbf7}
+.ld-matrix tr.ld-row:focus-visible{outline:2px solid var(--rail);outline-offset:-2px}
+.ld-matrix th:first-child,.ld-matrix td:first-child{padding-left:20px;position:sticky;left:0;z-index:1}
+.ld-matrix td:first-child{box-shadow:1px 0 0 var(--line)}
+.ld-ref{font-weight:600;color:var(--rail);font-size:13.5px}
+.ld-cust{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px;color:var(--ink-2)}
+.ld-route{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.ld-tier1{font-weight:600;color:var(--ink);font-size:12.5px;white-space:nowrap}
+.ld-tier2{font-size:11.5px;color:var(--muted);max-width:150px;line-height:1.35}
+.ld-matrix .who .nm{font-size:12.5px}
+.ld-tasks{min-width:96px;font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.ld-bar{height:6px;border-radius:4px;background:var(--grey-chip);overflow:hidden;margin-top:4px}
+.ld-bar i{display:block;height:100%;background:var(--ok)}
+.ld-ms{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;position:relative}
+.ld-ms::before{content:"";position:absolute;top:11px;left:-50%;width:100%;height:2px;background:var(--line)}
+.ld-first .ld-ms::before{display:none}
+.ld-ms .lbl{font-size:11px;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}
+.ld-ms.late .lbl,.ld-ms.breached .lbl{color:var(--bad)}
+.ld-ms.breached .lbl{font-weight:700}
+.ld-ms.atrisk .lbl{color:var(--gold-ink);font-weight:600}
+.ld-ms.ontrack .lbl{color:var(--rail);font-weight:600}
+.ld-ms.na .lbl,.ld-ms.unset .lbl{font-style:italic}
+.ld-glyph{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;position:relative;z-index:1;flex:none;box-sizing:border-box}
+.ld-g-done{background:var(--ok);color:#fff}
+.ld-g-late{background:var(--surface);border:2px solid var(--bad);color:var(--bad)}
+.ld-g-breached{background:var(--bad);color:#fff}
+.ld-g-atrisk{background:var(--gold);color:var(--rail)}
+.ld-g-ontrack{background:var(--surface);border:2px solid var(--rail)}
+.ld-g-ontrack::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--rail)}
+.ld-g-upcoming{background:var(--surface);border:2px solid var(--line-2)}
+.ld-g-unset{background:var(--surface);border:1.5px dashed var(--grey-chip-line);color:var(--muted);font-size:11px;font-weight:700}
+.ld-g-na{background:var(--grey-chip);color:var(--muted);font-size:12px;font-weight:700}
+.ld-flagmark{position:absolute;top:-5px;right:-7px;width:14px;height:14px;border-radius:50%;background:var(--surface);color:var(--bad);display:grid;place-items:center;box-shadow:0 0 0 1px var(--bad-line)}
+.ld-leg .ld-g-ontrack .ld-flagmark{top:-5px;right:-7px}
+
+/* drawer (OP.drawer + .ld-drawer) */
+.ld-drawer .op-drawer-head h3{font-size:18px}
+.ld-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 14px;font-size:12px;margin-top:12px}
+.ld-facts .k{color:var(--muted)} .ld-facts .v{color:var(--rail);font-weight:600}
+@media (max-width:560px){.ld-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ld-dfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;width:100%}
+.ld-stage{display:grid;grid-template-columns:22px minmax(0,1fr);gap:0 12px}
+.ld-spine{display:flex;flex-direction:column;align-items:center}
+.ld-spine .line{flex:1;width:2px;background:var(--line-2);margin:4px 0}
+.ld-stage:last-child .ld-spine .line{display:none}
+.ld-sbody{padding-bottom:18px;min-width:0}
+.ld-stop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;min-height:22px}
+.ld-stop h4{font-size:14.5px;font-weight:600}
+.ld-ssub{font-size:12px;color:var(--muted);margin-top:2px}
+.ld-ind-list{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.ld-ind{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.ld-ind.unset{background:transparent;border-style:dashed}
+.ld-ind.unset .ld-ind-name b{color:var(--muted)}
+.ld-ind-top{display:flex;align-items:center;gap:10px}
+.ld-ind-top .ld-glyph{width:20px;height:20px}
+.ld-ind-top .chip{flex:none}
+.ld-ind-name{flex:1;min-width:0;display:flex;flex-direction:column}
+.ld-ind-name b{font-weight:600;color:var(--rail);font-size:13.5px}
+.ld-ind-name span{font-size:11.5px;color:var(--muted)}
+.ld-ind-no{display:inline-block;font-size:10px;font-weight:700;color:var(--muted);margin-right:5px}
+.ld-ind-body{margin:8px 0 0 30px}
+.ld-reason{font-size:12.5px;padding:7px 10px;border-radius:8px}
+.ld-reason.bad{background:var(--bad-soft);color:var(--bad)}
+.ld-reason.warn{background:var(--gold-soft);color:var(--warn)}
+.ld-team{margin-top:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.ld-ind .ld-team{margin-left:30px}
+.ld-team summary{cursor:pointer;padding:8px 12px;font-size:12.5px;font-weight:600;color:var(--rail);display:flex;justify-content:space-between;gap:8px;list-style:none}
+.ld-team summary::-webkit-details-marker{display:none}
+.ld-team summary .muted{font-weight:500}
+.ld-task{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 12px;border-top:1px solid var(--line);font-size:12.5px}
+.ld-task .tick{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;margin-top:1px;color:#fff}
+.ld-task .tick svg{width:10px;height:10px}
+.ld-task .tick.on{background:var(--ok);border-color:var(--ok)}
+.ld-task .tn{font-weight:600;color:var(--rail)}
+.ld-task .tm{color:var(--muted);font-size:11.5px}
+.ld-task .tf{margin-top:4px;color:var(--bad);font-size:11.5px}
+.ld-task .td{font-size:11.5px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}
+.ld-task .td span{font-weight:400;color:var(--muted)}
+.ld-task .td.bad{color:var(--bad);font-weight:700}
+.ld-task .td.ok{color:var(--ok)}
 
 </style>
 <div class="app">
@@ -4506,7 +4818,1355 @@ OP.register('users', { title:'User Management', icon:'users', render });
 
 </script>
 <script data-module="shipments">
-OP.register('shipments', { title:'Shipments', icon:'ship', render(el){ el.innerHTML = '<div class="empty"><div class="e-ico">'+OP.icon('ship',24)+'</div><h3>Shipments</h3><p>Module being ported.</p></div>'; } });
+/* ==========================================================================
+   Shipments — ported from "OnePort 365 · Freight Operations Workspace"
+   List · detail (Overview / Progress / Documents / Communications) · team,
+   status, edit, containers · service-delivery tasks with SLA, flags and
+   comments · tracking · documents · Outlook/WhatsApp matching + simulator.
+   The task/milestone model is exposed on OP.ship so Leadership View reads
+   the same in-memory state.
+   ========================================================================== */
+(function(){
+const D = OP.data;
+const esc = OP.esc;
+const SH = OP.ship = {};
+
+/* ---------------- clock: demo "now" is 28 Nov 2026 10:30, ticking ---------------- */
+const LOADED = Date.now();
+const NOW_BASE = new Date(OP.TODAY.getFullYear(), OP.TODAY.getMonth(), OP.TODAY.getDate(), 10, 30).getTime();
+const nowMs = () => NOW_BASE + (Date.now() - LOADED);
+const now = () => new Date(nowMs());
+const DAY = 864e5, HOUR = 36e5;
+SH.now = now; SH.nowMs = nowMs;
+const makeId = p => p + '-' + Math.random().toString(36).slice(2, 8);
+const pad = n => String(n).padStart(2, '0');
+const hm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
+const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const fmtDT = d => d ? OP.fmt.date(d) + ', ' + hm(d) : '—';
+function fmtDue(d){
+  if (!d) return '—';
+  const diff = Math.round((startOfDay(d) - startOfDay(now())) / DAY);
+  if (diff === 0) return 'Today, ' + hm(d);
+  if (diff === 1) return 'Tomorrow, ' + hm(d);
+  if (diff === -1) return 'Yesterday, ' + hm(d);
+  return OP.fmt.date(d) + ', ' + hm(d);
+}
+function timeAgo(d){
+  const mins = Math.floor((nowMs() - d.getTime()) / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return mins + 'm ago';
+  const h = Math.floor(mins / 60); if (h < 24) return h + 'h ago';
+  const days = Math.floor(h / 24); if (days < 7) return days + 'd ago';
+  return OP.fmt.date(d);
+}
+function liveHealth(due){
+  if (!due) return 'Healthy';
+  const diff = (due.getTime() - nowMs()) / DAY;
+  if (diff < 0) return 'Breached';
+  if (diff <= 2) return 'At-Risk';
+  return 'Healthy';
+}
+SH.fmtDT = fmtDT; SH.fmtDue = fmtDue; SH.timeAgo = timeAgo; SH.liveHealth = liveHealth;
+
+/* ---------------- reference lists ---------------- */
+const RESPONSIBILITIES = ['Operations Manager','QA Manager','Clearing Officer','Customer Success Officer','Finance','Documentation Officer / Admin','Transport Manager','Transport Officer','Vendor Manager'];
+const EXTERNAL_OWNERS = ['Customer','Terminal Operator (external)'];
+const isExternal = r => EXTERNAL_OWNERS.includes(r);
+SH.RESPONSIBILITIES = RESPONSIBILITIES;
+
+const PORTS = [
+  ['Shanghai Yangshan Port','CNSHA'],['Apapa Port, Lagos','NGAPP'],['Tin Can Island Port, Lagos','NGTIN'],['Lekki Deep Sea Port','NGLKK'],['Onne Port','NGONN'],
+  ['Port of Rotterdam','NLRTM'],['Tema Port','GHTEM'],['Port of Hamburg','DEHAM'],['Port of Douala','CMDLA'],['Port of Antwerp','BEANR'],['Port of Singapore','SGSIN'],
+  ['Port of New York','USNYC'],['Port of Felixstowe','GBFXT'],['Port of Valencia','ESVLC'],['Port of Busan','KRPUS'],['Port of Qingdao','CNTAO'],['Port of Ningbo','CNNGB'],
+  ['Port of Aarhus','DKAAR'],['Jebel Ali Port, Dubai','AEJEA'],['Port of Houston','USHOU'],['Port of Baltimore','USBAL'],['Port of Santos','BRSSZ'],['Port of Abidjan','CIABJ'],
+  ['Port of Lomé','TGLFW'],['Port of Cotonou','BJCOO'],
+  ["Shenzhen Bao'an Airport",'CNSZX'],['Murtala Muhammed Airport','NGLOS'],['Port Harcourt International Airport','NGPHC'],['Nnamdi Azikiwe International Airport','NGABV'],
+  ['Mallam Aminu Kano International Airport','NGKAN'],['George Bush Intercontinental Airport','USIAH'],['Frankfurt Airport','DEFRA'],['London Heathrow Airport','GBLHR'],
+  ['Dubai International Airport','AEDXB'],['Hong Kong International Airport','HKHKG'],['Chhatrapati Shivaji Maharaj International Airport','INBOM'],
+  ['Paris Charles de Gaulle Airport','FRCDG'],['Milan Malpensa Airport','ITMXP'],['Aberdeen Airport','GBABZ'],['Singapore Changi Airport','SGSIN'],['Amsterdam Schiphol Airport','NLAMS'],
+].map(([name, code]) => ({ name, code }));
+const LOCATIONS = ['Shanghai, China','Lagos, Nigeria','Rotterdam, Netherlands','Tema, Ghana','Hamburg, Germany','Shenzhen, China','Douala, Cameroon','Antwerp, Belgium','Singapore','Dubai, UAE',
+  'Mombasa, Kenya','Durban, South Africa','New York, USA','Felixstowe, United Kingdom','Valencia, Spain','Tianjin, China','Busan, South Korea','Qingdao, China','Ningbo, China','Santos, Brazil',
+  'Port Harcourt, Nigeria','Abuja, Nigeria','Kano, Nigeria','Houston, USA','Baltimore, USA','Lomé, Togo','Cotonou, Benin',"Abidjan, Côte d'Ivoire",'Frankfurt, Germany','London, United Kingdom',
+  'Hong Kong','Mumbai, India','Paris, France','Milan, Italy','Aberdeen, United Kingdom','Amsterdam, Netherlands','Aarhus, Denmark'];
+function portCode(name){ if (!name) return '—'; const p = PORTS.find(x => x.name === name); if (p) return p.code; const m = String(name).match(/\(([A-Z]{5})\)/); return m ? m[1] : name; }
+const portLabel = name => { const p = PORTS.find(x => x.name === name); return p ? `${p.code} — ${p.name}` : (name || ''); };
+const portFromLabel = v => { const p = PORTS.find(x => `${x.code} — ${x.name}` === v || x.name === v || x.code === v.toUpperCase()); return p ? p.name : v; };
+SH.portCode = portCode;
+
+const TRANSPORT_MODES = ['Ocean Import','Ocean Export','Air Import','Air Export','Haulage'];
+const SERVICE_TYPES = ['FCL','LCL','Break Bulk','Ro-Ro','Air Freight'];
+const INCOTERMS = ['EXW','FCA','FOB','CFR','CIF','DAP','DDP'];
+const CONTAINER_SIZES = ['20ft','40ft','40ft HC','45ft HC'];
+const CONTAINER_TYPES = ['Dry','Reefer','Open Top','Flat Rack','Tank'];
+
+/* Document checklist — driven by direction (Import/Export) only */
+const OTHERS = 'Others';
+const DOC_TAXONOMY = {
+  Import: {
+    'Commercial & Shipping Documents': ['Commercial Invoice','Packing List','Bill of Lading (SWB or Telex)','Certificate of Origin','Air Waybill','CCVO','Insurance Certificate'],
+    'Regulatory & Customs Documents': ['Form M','PAAR','SONCAP / SON Documents','NAFDAC Documents','NESREA Documents','NCS-Required Permits/Approvals','End User Certificate','Product-Specific Regulatory Permits','Customs Duty Payment Evidence'],
+    'Importer/Consignee Documents': ['Importer Authorisation / Letter of Authority','Shipping Invoice','Shipping Receipt','Delivery Order','Terminal Invoice'],
+    'Clearing Documents': ['Terminal Receipt','Final Assessment','Inspection Act','Exit Note/Gate','TDO','EIR','Waybill'],
+  },
+  Export: {
+    'Commercial Documents': ['Proforma Invoice','Packing List','Commercial Invoice'],
+    'Regulatory & Export Documents': ['NXP Form','Clean Certificate of Inspection','Single Goods Declaration (SGD)','Inspection Act','Shipping Export Docs Acknowledgement','Vessel Plan Confirmation','Terminal Invoice','Terminal Receipt','Customs Examination/Release Documentation','EIR / Indemnity'],
+    'Shipping Documents': ['Booking Confirmation','Shipping Instruction','Bill of Lading / Sea Waybill','Shipping Invoice (Freight)','Shipping Payment (Freight)','Shipping Invoice (Local)','Shipping Receipt (Local)'],
+    'Post Shipment Documents': ['Certificate of Origin','Fumigation Certificate','Phytosanitary Certificate','SON/Export Regulatory Documents','Exporter Acknowledged Copy','Other Commodity-Specific Permits'],
+  },
+};
+const docCategories = dir => Object.keys(DOC_TAXONOMY[dir] || DOC_TAXONOMY.Import);
+const docTypes = (dir, cat) => [...((DOC_TAXONOMY[dir] || {})[cat] || []), OTHERS];
+
+/* ==========================================================================
+   OnePort Service Workbook (task library + Tier 2 service combinations)
+   [owner, module, sla, documents, expected outcome, works with, hands off to, extra]
+   ========================================================================== */
+const LIB = {
+  // Prospecting / Pre-Booking (complete before the file reaches Ops)
+  'Log enquiry and qualify the lead': ['Sales Executive','CRM','Same business day',[],'Lead qualified with lane, volume and commodity captured',['Pricing'],['Pricing']],
+  'Run customer finance review': ['Finance','CRM','Within 2 working days',['Last 3 invoices','CAC documents'],'Credit terms approved or prepaid confirmed',['Sales Executive'],['Sales Executive']],
+  'Request rates from pricing': ['Sales Executive','RFQ','Within 4 working hours of qualification',['RFQ'],'RFQ raised with complete cargo details',['Pricing'],['Pricing']],
+  'Issue quote to customer': ['Sales Executive','Quotes','Within 24 hours of rate receipt',['Quote PDF'],'Quote sent with validity and terms',['Pricing'],['Customer']],
+  'Receive quote acceptance and hand over to Ops': ['Sales Executive','Quotes','Within 4 working hours of acceptance',['Accepted quote'],'Job handed over to Operations with the accepted quote',['Operations Manager'],['Operations Manager']],
+  // Booking
+  'Open job file and confirm service scope': ['Operations Manager','Shipments','Within 4 working hours of handover',['Accepted quote'],'Job file opened, service scope confirmed with the customer',['Customer Success Officer'],['Documentation Officer / Admin']],
+  'Confirm booking with the shipping line': ['Operations Manager','Shipments','Within 24 hours of job opening',['Booking confirmation'],'Booking number and sailing schedule confirmed',['Vendor Manager'],['Customer Success Officer']],
+  'Collect shipping documents from the shipper': ['Documentation Officer / Admin','Documents','Within 3 days of booking',['Commercial Invoice','Packing List','Bill of Lading'],'Draft B/L, invoice and packing list on file',['Customer Success Officer'],['Clearing Officer']],
+  'Receive shipping instruction from customer': ['Customer Success Officer','Documents','Within 24 hours of job opening',['Shipping Instruction'],'Shipping instruction received and checked',['Documentation Officer / Admin'],['Operations Manager']],
+  'Book space with the shipping line': ['Operations Manager','Shipments','Within 24 hours of shipping instruction',['Booking Confirmation'],'Space confirmed on the nominated vessel',['Vendor Manager'],['Transport Manager']],
+  'Confirm airline booking with origin agent': ['Operations Manager','Shipments','Within 24 hours of job opening',['Booking confirmation','Air Waybill (draft)'],'Flight and MAWB confirmed with the origin agent',['Vendor Manager'],['Customer Success Officer']],
+  'Book airline space': ['Operations Manager','Shipments','Within 12 hours of job opening',['Booking Confirmation'],'Flight, MAWB number and cut-off confirmed',['Vendor Manager'],['Transport Officer']],
+  'Receive Form M and PAAR from customer': ['Clearing Officer','Documents','Before vessel or flight arrival',['Form M','PAAR'],'Form M and PAAR validated against the invoice',['Customer'],['Clearing Officer'],{condition:null}],
+  'Upload regulatory permits (NAFDAC / SON)': ['Customer','Documents','Before arrival',['NAFDAC Documents','SONCAP / SON Documents'],'Permits uploaded and valid for the cargo',['Clearing Officer'],['Clearing Officer'],{condition:'Cargo needs a NAFDAC or SON permit'}],
+  'Register NXP and book export inspection': ['Clearing Officer','Documents','Within 48 hours of booking',['NXP Form','Proforma Invoice'],'NXP registered and inspection slot booked',['Customer'],['Clearing Officer']],
+  'Confirm haulage rate with vendor': ['Vendor Manager','Expenses','Within 24 hours of booking',['Haulage rate confirmation'],'Haulage vendor and rate confirmed against the quote',['Transport Manager'],['Transport Manager']],
+  'Assign truck and driver': ['Transport Manager','Shipments','24 hours before pickup',['Driver ID','Truck particulars'],'Truck, driver and pickup slot assigned',['Transport Officer'],['Transport Officer']],
+  'Prepare ECOWAS transit documents': ['Documentation Officer / Admin','Documents',null,['ECOWAS transit declaration','Waybill'],'Transit bond and declarations ready for both borders',['Clearing Officer'],['Transport Officer'],{draft:true, slaNotSetReason:'No SOP figure yet for cross-border transit'}],
+  'QA check of job file (Gate 1)': ['QA Manager','Shipments','Within 4 working hours of the last booking task',[],'Job file passes Gate 1 and moves to Post-Booking',['Operations Manager'],['Operations Manager']],
+  // Post-Booking
+  'Track vessel; send ETA updates to customer': ['Customer Success Officer','Shipments','Every 72 hours until arrival',[],'Customer receives ETA updates until the vessel berths',['Operations Manager'],['Clearing Officer']],
+  'Track flight; send ETA to customer': ['Customer Success Officer','Shipments','Within 2 hours of departure',[],'Customer told the flight number, departure and ETA',['Operations Manager'],['Clearing Officer']],
+  'Arrival notice to consignee': ['Customer Success Officer','Shipments','Within 24 hours of arrival',['Arrival notice'],'Consignee notified of arrival and free days',['Operations Manager'],['Customer']],
+  'Clear cargo: FA, IA, exit note, gate pass': ['Clearing Officer','Shipments','Within 5 working days of arrival',['Final Assessment','Inspection Act','Exit Note/Gate'],'Cargo examined, duty paid and released by Customs',['Customer'],['Transport Manager'],{lekkiVariant:'At Lekki, book examination on the LDSP portal; the scanner queue replaces physical exam for most HS codes.'}],
+  'Obtain exit and gate pass': ['Clearing Officer','Shipments','Within 48 hours of arrival',['Exit Note/Gate'],'Exit note and gate pass issued by the airport warehouse',['Terminal Operator (external)'],['Transport Officer']],
+  'Get Inspection Act; submit export documents to the shipping line': ['Clearing Officer','Documents','48 hours before vessel cut-off',['Inspection Act','Single Goods Declaration (SGD)'],'Export documents accepted by the shipping line',['Documentation Officer / Admin'],['Operations Manager']],
+  'Export customs processing and inspection at the airport': ['Clearing Officer','Shipments','12 hours before flight cut-off',['NXP Form','Single Goods Declaration (SGD)'],'Customs releases the cargo for loading',['Terminal Operator (external)'],['Operations Manager']],
+  'Exit warehouse or terminal; gate in to port': ['Transport Officer','Shipments','24 hours before vessel cut-off',['EIR','Waybill'],'Laden container gated in before cut-off',['Terminal Operator (external)'],['Operations Manager'],{lekkiVariant:'At Lekki Deep Sea Port, book the gate-in slot on the LDSP portal 48 hours ahead.'}],
+  'Pick up cargo; deliver to airport export warehouse': ['Transport Officer','Shipments','24 hours before flight cut-off',['Waybill'],'Cargo received at the airport export warehouse',['Terminal Operator (external)'],['Clearing Officer']],
+  'Loading on vessel': ['Operations Manager','Shipments','On vessel departure',['Vessel Plan Confirmation'],'Container loaded and vessel sailed',['Vendor Manager'],['Documentation Officer / Admin']],
+  'Confirm flight departure to customer': ['Customer Success Officer','Shipments','Within 2 hours of departure',['Air Waybill'],'Customer has the MAWB, flight and departure time',['Operations Manager'],['Finance']],
+  'Inspect vehicles at discharge (VIN check)': ['Clearing Officer','Shipments',null,['Vehicle inspection report'],'Every VIN matched to the manifest and damage recorded',['Terminal Operator (external)'],['Clearing Officer'],{draft:true, slaNotSetReason:'Depends on terminal discharge schedule'}],
+  'Load trucks at origin terminal': ['Transport Officer','Shipments','Within 24 hours of truck assignment',['Waybill'],'Cargo loaded and sealed',['Terminal Operator (external)'],['Clearing Officer']],
+  'Clear border at Kraké / Seme': ['Clearing Officer','Shipments',null,['ECOWAS transit declaration'],'Trucks cleared at the border without demurrage',['Transport Officer'],['Transport Officer'],{draft:true, slaNotSetReason:'Border dwell time not yet agreed'}],
+  'Deliver cargo to consignee': ['Transport Officer','Shipments','Within 48 hours of release',['Waybill','Delivery Order'],'Cargo delivered and signed for by the consignee',['Customer'],['Transport Manager']],
+  'Return empty; get EIR; claim deposit refund': ['Transport Manager','Expenses','Within free days of delivery',['EIR'],'Empty returned, EIR filed and deposit refund claimed',['Finance'],['Finance']],
+  'Obtain waybill from driver': ['Transport Officer','Documents','Within 24 hours of delivery',['Waybill'],'Signed waybill on file',['Transport Manager'],['Finance']],
+  'Obtain Terminal Delivery Order': ['Clearing Officer','Documents','Within 24 hours of release',['TDO'],'TDO issued to the consignee',['Terminal Operator (external)'],['Customer Success Officer']],
+  'Pay air freight (prepaid or collect); release AWB': ['Finance','Expenses','Within 24 hours of arrival',['Air Waybill','Shipping Invoice'],'Freight settled and AWB released',['Operations Manager'],['Clearing Officer']],
+  'Obtain airline invoice and pay': ['Finance','Expenses','Within 5 working days of departure',['Shipping Invoice (Freight)'],'Airline invoice matched and paid',['Vendor Manager'],['Finance']],
+  'Obtain and pay freight invoice': ['Finance','Expenses','Within 5 working days of sailing',['Shipping Invoice (Freight)'],'Freight invoice matched to the quote and paid',['Vendor Manager'],['Finance']],
+  'Reconcile vendor costs against quote': ['Finance','Expenses','Within 3 working days of delivery',['Vendor invoices'],'Actual costs reconciled against the quoted budget',['Operations Manager'],['Finance']],
+  'Issue final invoice': ['Finance','Expenses','Within 24 hours of delivery',['Final invoice'],'Customer invoiced in full',['Customer Success Officer'],['Customer']],
+  'Final invoice': ['Finance','Expenses','Within 48 hours of arrival',['Final invoice'],'Customer invoiced for their share of the consolidation',['Customer Success Officer'],['Customer'],{draft:true}],
+  'Release original documents after full payment or agreed terms': ['Finance','Documents','Within 24 hours of payment',['Bill of Lading (SWB or Telex)'],'Original documents released once paid',['Documentation Officer / Admin'],['Customer']],
+  'Release OBL or telex release to customer': ['Documentation Officer / Admin','Documents','Within 24 hours of payment',['Bill of Lading (SWB or Telex)'],'Customer holds the OBL or telex release',['Finance'],['Customer']],
+  'Approve dispatch of documents to customer': ['Finance','Documents','Within 24 hours of payment',['Air Waybill'],'Documents dispatched to the customer',['Documentation Officer / Admin'],['Customer']],
+  'Approve and dispatch OBL / FECD to shipper': ['Documentation Officer / Admin','Documents','Within 48 hours of sailing',['Bill of Lading / Sea Waybill'],'OBL / FECD dispatched to the shipper',['Finance'],['Customer']],
+  'Dispatch documents; file customer acknowledgement': ['Documentation Officer / Admin','Documents','Within 48 hours of delivery',['Delivery Order','Waybill'],'Closing pack delivered and acknowledgement filed',['Customer Success Officer'],['Customer']],
+  'Deliver closing documents to shipper': ['Customer Success Officer','Documents','Within 72 hours of departure',['Exporter Acknowledged Copy'],'Shipper has the closing documents',['Documentation Officer / Admin'],['Customer']],
+};
+
+function composeTasks(kind, comps, opts={}){
+  const F = comps.includes('F'), C = comps.includes('C'), H = comps.includes('H');
+  const ocean = ['OI','OE','RR'].includes(kind), imp = ['OI','AI','RR'].includes(kind);
+  const B = ['Open job file and confirm service scope'], P = [];
+  if (kind === 'HL'){
+    B.push('Confirm haulage rate with vendor','Assign truck and driver','Prepare ECOWAS transit documents','QA check of job file (Gate 1)');
+    P.push('Load trucks at origin terminal','Clear border at Kraké / Seme','Deliver cargo to consignee','Obtain waybill from driver','Reconcile vendor costs against quote','Final invoice');
+    return { B, P };
+  }
+  if (F){
+    if (kind === 'OI' || kind === 'RR') B.push('Confirm booking with the shipping line','Collect shipping documents from the shipper');
+    if (kind === 'OE') B.push('Receive shipping instruction from customer','Book space with the shipping line');
+    if (kind === 'AI') B.push('Confirm airline booking with origin agent');
+    if (kind === 'AE') B.push('Book airline space');
+  }
+  if (C){ if (imp) B.push('Receive Form M and PAAR from customer','Upload regulatory permits (NAFDAC / SON)'); else B.push('Register NXP and book export inspection'); }
+  if (H) B.push('Confirm haulage rate with vendor','Assign truck and driver');
+  B.push('QA check of job file (Gate 1)');
+  if (imp){
+    if (F) P.push(ocean ? 'Track vessel; send ETA updates to customer' : 'Track flight; send ETA to customer');
+    if (!C) P.push('Arrival notice to consignee');
+    if (C) P.push(ocean ? 'Clear cargo: FA, IA, exit note, gate pass' : 'Obtain exit and gate pass');
+    if (kind === 'RR') P.push('Inspect vehicles at discharge (VIN check)');
+    if (F) P.push(ocean ? 'Obtain and pay freight invoice' : 'Obtain airline invoice and pay');
+    if (F && !ocean) P.push('Pay air freight (prepaid or collect); release AWB');
+    if (C) P.push('Reconcile vendor costs against quote');
+    if (C && !H && ocean) P.push('Obtain Terminal Delivery Order');
+    if (H){ P.push('Deliver cargo to consignee'); if (ocean) P.push('Return empty; get EIR; claim deposit refund'); P.push('Obtain waybill from driver'); }
+    if (F && ocean && !C && !H) P.push('Release OBL or telex release to customer');
+    P.push(opts.invoice || 'Issue final invoice');
+    if (F) P.push(ocean ? 'Release original documents after full payment or agreed terms' : 'Approve dispatch of documents to customer');
+    if (C) P.push('Dispatch documents; file customer acknowledgement');
+  } else {
+    if (H) P.push(ocean ? 'Exit warehouse or terminal; gate in to port' : 'Pick up cargo; deliver to airport export warehouse');
+    if (C) P.push(ocean ? 'Get Inspection Act; submit export documents to the shipping line' : 'Export customs processing and inspection at the airport');
+    if (F) P.push(ocean ? 'Loading on vessel' : 'Confirm flight departure to customer');
+    if (F) P.push(ocean ? 'Obtain and pay freight invoice' : 'Obtain airline invoice and pay');
+    if (F && ocean) P.push('Approve and dispatch OBL / FECD to shipper');
+    if (C) P.push('Reconcile vendor costs against quote');
+    if (H) P.push('Obtain waybill from driver');
+    P.push(opts.invoice || 'Issue final invoice');
+    P.push('Deliver closing documents to shipper');
+  }
+  return { B, P };
+}
+const PRE = [['Prospecting','Log enquiry and qualify the lead'],['Prospecting','Run customer finance review'],['Pre-Booking','Request rates from pricing'],['Pre-Booking','Issue quote to customer'],['Pre-Booking','Receive quote acceptance and hand over to Ops']];
+const KIND_DIR = { OI:'Ocean Import', OE:'Ocean Export', AI:'Air Import', AE:'Air Export', RR:'Ocean Import', HL:'Haulage' };
+const COMBO_DEFS = [
+  ['OI-HCBT','Ocean Import','Ocean freight + clearing + haulage','OI','FCH'],
+  ['FS-OF','FreightSaver','Consolidated ocean freight','OI','F',{draft:true, invoice:'Final invoice'}],
+  ['OI-CBT','Ocean Import','Clearing (customs, brokerage & terminal)','OI','C'],
+  ['OI-H','Ocean Import','Haulage only','OI','H'],
+  ['AI-OF-AUTO','Auto Import','Ro-Ro ocean freight + clearing','RR','FC',{draft:true}],
+  ['OE-FULL','Ocean Export','Full service: haulage, clearing & ocean freight','OE','FCH'],
+  ['OE-OF','Ocean Export','Ocean freight only','OE','F'],
+  ['OE-OFCBT','Ocean Export','Ocean freight + clearing','OE','FC'],
+  ['OE-CBT','Ocean Export','Clearing only','OE','C'],
+  ['OE-OFH','Ocean Export','Ocean freight + haulage','OE','FH'],
+  ['OE-HCBT','Ocean Export','Haulage + clearing','OE','CH'],
+  ['OE-H','Ocean Export','Haulage only','OE','H'],
+  ['VA-AF-IMPORT','Air Import','Air freight only','AI','F'],
+  ['VA-AFH-IMPORT','Air Import','Air freight + haulage','AI','FH'],
+  ['VA-H-IMPORT','Air Import','Haulage only','AI','H',{draft:true}],
+  ['VA-CBT-IMPORT','Air Import','Clearing only','AI','C'],
+  ['VA-AFCBT-IMPORT','Air Import','Air freight + clearing','AI','FC'],
+  ['VA-HCBT-IMPORT','Air Import','Haulage + clearing','AI','CH'],
+  ['VA-FULL-IMPORT','Air Import','Full service: air freight, clearing & haulage','AI','FCH'],
+  ['VA-AF-EXPORT','Air Export','Air freight only','AE','F'],
+  ['VA-H-EXPORT','Air Export','Haulage only','AE','H',{draft:true}],
+  ['VA-CBT-EXPORT','Air Export','Clearing only','AE','C'],
+  ['VA-AFH-EXPORT','Air Export','Air freight + haulage','AE','FH'],
+  ['VA-AFCBT-EXPORT','Air Export','Air freight + clearing','AE','FC'],
+  ['VA-HCBT-EXPORT','Air Export','Haulage + clearing','AE','CH'],
+  ['VA-FULL-EXPORT','Air Export','Full service: haulage, clearing & air freight','AE','FCH'],
+  ['VA-OTHER','Haulage','Cross-border haulage (ECOWAS)','HL','H',{draft:true}],
+];
+const SPAN = { OI:21, RR:21, OE:14, AI:5, AE:4, HL:4 };
+const COMBOS = {};
+COMBO_DEFS.forEach(([id, tier1, tier2, kind, comps, opts={}]) => {
+  const { B, P } = composeTasks(kind, comps.split(''), opts);
+  let no = 0;
+  const mk = (stage, name) => { const L = LIB[name]; const x = L[7] || {};
+    return { no: ++no, stage, task: name, owner: L[0], module: L[1], sla: L[2], documents: L[3], expected_outcome: L[4], works_with: L[5], hands_off_to: L[6],
+      status: x.draft ? 'Draft' : 'Final', condition: x.condition || null, lekki_variant: x.lekkiVariant || null, sla_not_set_reason: x.slaNotSetReason || null }; };
+  const tasks = [...PRE.map(([st, n]) => mk(st, n)), ...B.map(n => mk('Booking', n)), ...P.map(n => mk('Post-Booking', n))];
+  const post = tasks.filter(t => t.stage === 'Post-Booking');
+  const inv = post.findIndex(t => /invoice$/i.test(t.task) && /final/i.test(t.task));
+  const stop = post[Math.max(0, (inv > 0 ? inv : post.length) - 1)];
+  COMBOS[id] = { service_id:id, tier1_product:tier1, tier2_service_combination:tier2, kind, direction: KIND_DIR[kind],
+    source_status: opts.draft ? 'Draft — written from the nearest SOP' : 'SOP signed off',
+    end_to_end_sla: opts.draft ? null : { clock_starts:{ task_no: post[0].no }, clock_stops:{ task_no: stop.no }, range_calendar_days:{ min: Math.round(SPAN[kind]*0.6), max: SPAN[kind] } },
+    tasks };
+});
+D.serviceWorkbook = { service_combinations: Object.values(COMBOS) };
+SH.COMBOS = COMBOS;
+
+const PROGRESS_STAGES = ['Booking','Post-Booking'];
+const isProgressStage = st => PROGRESS_STAGES.includes(st);
+const progress = s => (s.milestones || []).filter(m => isProgressStage(m.stage));
+SH.isProgressStage = isProgressStage; SH.progress = progress;
+function productOf(s){ const c = COMBOS[s.serviceId]; return c ? { tier1:c.tier1_product, tier2:c.tier2_service_combination, direction:c.direction, sourceStatus:c.source_status, e2e:c.end_to_end_sla } : { tier1:'—', tier2:'—', direction:'', sourceStatus:'', e2e:null }; }
+SH.productOf = productOf;
+const shipmentType = s => /Import/.test(s.mode) ? 'Import' : /Export/.test(s.mode) ? 'Export' : 'Cross-trade';
+const docDirection = s => shipmentType(s) === 'Export' ? 'Export' : 'Import';
+const transportLabel = s => /Ocean/.test(s.mode) ? 'Ocean Freight' : /Air/.test(s.mode) ? 'Air Freight' : s.mode;
+const modeIcon = s => /Ocean/.test(s.mode) ? 'anchor' : /Air/.test(s.mode) ? 'plane' : 'truck';
+function modeKind(s){ if (s.mode === 'Ocean Import') return s.serviceType === 'Ro-Ro' ? 'RR' : 'OI'; return { 'Ocean Export':'OE', 'Air Import':'AI', 'Air Export':'AE' }[s.mode] || 'HL'; }
+const combosForMode = mode => Object.values(COMBOS).filter(c => c.direction === mode);
+
+/* Lays a combination's Progress tasks out in time (see source: planProgressDates) */
+function planDates(combo, done, lead){
+  const vis = combo.tasks.filter(t => isProgressStage(t.stage));
+  const n = vis.length, e = combo.end_to_end_sla || {};
+  const idxOf = no => vis.findIndex(t => t.no === no);
+  let si = 0, ei = n - 1;
+  if (e.clock_starts && idxOf(e.clock_starts.task_no) >= 0) si = idxOf(e.clock_starts.task_no);
+  if (e.clock_stops && idxOf(e.clock_stops.task_no) >= 0) ei = idxOf(e.clock_stops.task_no);
+  if (ei <= si){ si = 0; ei = n - 1; }
+  const span = (e.range_calendar_days && e.range_calendar_days.max) || (/Air/.test(combo.direction) ? 5 : 14);
+  const pre = Math.max(2, si * 0.6);
+  const off = vis.map((t, i) => i < si ? -pre * (si - i) / si : i <= ei ? span * (i - si) / Math.max(1, ei - si) : span + 3 * (i - ei) / Math.max(1, n - 1 - ei));
+  const anchor = nowMs() + lead * DAY - off[Math.min(done, n - 1)] * DAY;
+  const due = off.map((o, i) => { const d = new Date(anchor + o * DAY); d.setHours(9 + ((i * 3) % 8), (i % 2) * 30, 0, 0); return d; });
+  return { vis, due, startIdx: si, stopIdx: ei };
+}
+
+/* ---------------- team & responsibilities ---------------- */
+function teamIds(s){ return [s.ownerId, ...(s.supportingOwnerIds || []).filter(id => id !== s.ownerId)].filter(Boolean); }
+function assignResponsibilities(ids, seed){
+  const resp = {}; ids.forEach(id => resp[id] = []);
+  resp[ids[0]].push('Operations Manager');
+  RESPONSIBILITIES.filter(r => r !== 'Operations Manager').forEach((r, i) => resp[ids[(i + seed) % ids.length]].push(r));
+  if (seed === 7) Object.keys(resp).forEach(id => resp[id] = resp[id].filter(r => r !== 'QA Manager')); // guaranteed "Unassigned" demo case
+  return resp;
+}
+function resolveOwners(s, responsibility){ const resp = s.responsibilities || {}; return teamIds(s).filter(uid => (resp[uid] || []).includes(responsibility)).map(OP.user).filter(Boolean); }
+SH.teamIds = teamIds; SH.resolveOwners = resolveOwners; SH.isExternal = isExternal;
+const userByName = n => D.users.find(u => u.name === n);
+const extFill = name => ['var(--ink-2)','var(--muted)','var(--gold-ink)','var(--info)'][Math.abs(hashStr(String(name))) % 4];
+function hashStr(str){ let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return h; }
+function initialsOf(name){ const p = String(name || '?').replace(/[()+]/g, '').trim().split(/\s+/).filter(Boolean); if (!p.length) return '?'; if (p.length === 1) return p[0].slice(0, 2).toUpperCase(); return (p[0][0] + p[1][0]).toUpperCase(); }
+function avatarByName(name, size=''){ const u = userByName(name); if (u) return OP.avatar(u, size); return `<span class="av ${size}" style="background:${extFill(name)}" title="${esc(name)}">${esc(initialsOf(name))}</span>`; }
+SH.avatarByName = avatarByName;
+
+/* ---------------- shipment detail builder ---------------- */
+const TRANSSHIP = s => /China|Singapore|India|Hong Kong/.test(s.origin) ? 'Port Klang, Malaysia' : /USA|Brazil/.test(s.origin) ? 'Algeciras, Spain' : 'Tanger Med, Morocco';
+function buildTracking(s, seed){
+  const k = modeKind(s);
+  const T = (source, label, location) => ({ source, label, location });
+  let tpl;
+  if (k === 'OI') tpl = [T('Terminal','Container gated in · origin terminal',s.pol),T('Vessel','Vessel departed',s.pol),T('Vessel','In transit · ocean voyage','At sea'),T('Terminal','Transshipment',TRANSSHIP(s)),T('Vessel','Vessel arrived',s.pod),T('Terminal','Container gated out',s.pod),T('Haulage','Inland haulage to consignee',s.destination)];
+  else if (k === 'RR') tpl = [T('Terminal','Vehicles received at origin terminal',s.pol),T('Vessel','Vessel departed',s.pol),T('Vessel','In transit · ocean voyage','At sea'),T('Vessel','Vessel arrived',s.pod),T('Terminal','Vehicles discharged (Ro-Ro ramp)',s.pod),T('Haulage','Released to consignee',s.destination)];
+  else if (k === 'OE') tpl = [T('Haulage','Empty container released to shipper',s.origin),T('Terminal','Laden container gated in',s.pol),T('Terminal','Container loaded on vessel',s.pol),T('Vessel','Vessel departed',s.pol),T('Vessel','In transit · ocean voyage','At sea'),T('Vessel','Vessel arrived',s.pod),T('Terminal','Container discharged',s.pod)];
+  else if (k === 'AI' || k === 'AE') tpl = [T('Haulage','Cargo picked up from shipper',s.origin),T('Terminal','Received at export warehouse',s.pol),T('Flight','Flight departed',s.pol),T('Flight','Flight arrived',s.pod),T('Terminal','Released from import warehouse',s.pod),T('Haulage','Delivered to consignee',s.destination)];
+  else tpl = [T('Haulage','Trucks loaded at origin terminal',s.pol),T('Haulage','Departed origin',s.origin),T('Terminal','Border crossing · Sanvee Condji / Hillacondji','Togo–Benin border'),T('Haulage','Arrived at destination',s.destination),T('Haulage','Cargo offloaded at consignee',s.destination)];
+  const ratio = cfg => { const pr = progress(s); return pr.length ? pr.filter(m => m.status === 'Completed').length / pr.length : 0; };
+  const count = s.status === 'Completed' ? tpl.length : s.status === 'Cancelled' ? 1 : Math.max(1, Math.min(tpl.length - 1, Math.round(ratio() * (tpl.length - 1)) + (seed % 2)));
+  const gap = /Ocean/.test(s.mode) ? 2.5 * DAY : 9 * HOUR;
+  return tpl.map((t, i) => Object.assign(t, { done: i < count, at: i < count ? new Date(nowMs() - (count - i) * gap) : null }));
+}
+function buildContainers(s, seed){
+  if (!/Ocean/.test(s.mode) || s.serviceType === 'Ro-Ro') return [];
+  const m = String(s.containers || '').match(/(\d+)\s*×\s*(\d+)\s*(HC|FT)?/i);
+  const count = m ? Math.min(+m[1], 6) : 2 + (seed % 3);
+  const size = m ? (m[2] === '20' ? '20ft' : /HC/i.test(m[3] || '') ? '40ft HC' : '40ft') : null;
+  const prefix = ({ MSC:'MSCU', Maersk:'MAEU', 'Hapag-Lloyd':'HLXU', 'CMA CGM':'CMAU', OOCL:'OOLU', Grimaldi:'GRIU' })[s.carrier] || ['OOCU','MSCU','MAEU','CMAU'][seed % 4];
+  return Array.from({ length: count }, (_, i) => ({ id: makeId('cnt'), number: `${prefix}${7000000 + seed * 137 + i * 91}`, size: size || ['20ft','40ft','40ft HC'][(seed + i) % 3],
+    type: ['Dry','Reefer','Dry','Dry'][(seed + i) % 4], seal: i % 2 === 0 ? `SL-${8800 + seed + i}` : '', weight: i % 3 !== 0 ? `${OP.fmt.num(17000 + seed * 40 + i * 300)} kg` : '' }));
+}
+function containerSummary(list){
+  if (!list.length) return '';
+  const by = {}; list.forEach(c => by[c.size] = (by[c.size] || 0) + 1);
+  return Object.entries(by).map(([sz, n]) => `${n} × ${sz.replace('ft HC','HC').replace('ft','FT')}`).join(', ');
+}
+
+function buildDetail(s, cfg, seed){
+  const combo = COMBOS[s.serviceId];
+  const ids = teamIds(s);
+  s.responsibilities = assignResponsibilities(ids, seed);
+  const plan = planDates(combo, cfg.done, cfg.lead);
+  const completedCount = Math.min(cfg.done, plan.vis.length);
+  const fromWorkbook = (t, extra) => Object.assign({ id: makeId('ms'), no: t.no, stage: t.stage, name: t.task, responsibility: t.owner, module: t.module, slaLabel: t.sla,
+    slaNotSetReason: t.sla_not_set_reason, documents: t.documents || [], expectedOutcome: t.expected_outcome || '', worksWith: t.works_with || [], handsOffTo: t.hands_off_to || [],
+    draft: t.status === 'Draft', condition: t.condition, lekkiVariant: t.lekki_variant, comment: '', flagged: false, flagHistory: [], comments: [] }, extra);
+  const preTasks = combo.tasks.filter(t => !isProgressStage(t.stage));
+  const firstDue = plan.due[0].getTime();
+  const pre = preTasks.map((t, i) => { const dueDate = new Date(firstDue - (preTasks.length - i) * 0.5 * DAY);
+    return fromWorkbook(t, { status:'Completed', dueDate, completedAt: new Date(dueDate.getTime() - 2 * HOUR), completedBy: t.owner, completedSlaHealth:'Healthy' }); });
+  const prog = plan.vis.map((t, i) => {
+    const dueDate = plan.due[i], isDone = i < completedCount;
+    let completedSlaHealth = null, completedBy = '', completedAt = null, comment = '', flagged = false, flagHistory = [], comments = [];
+    if (isDone){
+      completedSlaHealth = ((i + seed) % 5 === 0) ? 'Breached' : ((i + seed) % 7 === 0) ? 'At-Risk' : 'Healthy';
+      const who = resolveOwners(s, t.owner)[0] || OP.user(ids[(i + seed + 1) % ids.length]);
+      completedBy = isExternal(t.owner) ? t.owner : (who ? who.name : 'Operations');
+      const offsetH = completedSlaHealth === 'Breached' ? 26 : completedSlaHealth === 'At-Risk' ? -3 : -8;
+      completedAt = new Date(Math.min(dueDate.getTime() + offsetH * HOUR, nowMs() - HOUR));
+      comment = (i % 3 === 0) ? 'Cleared without exceptions.' : '';
+      if (completedSlaHealth === 'Breached'){
+        flagged = true;
+        flagHistory = [{ note:'Customer invoice is still outstanding — holding release until it clears.', by: completedBy, at: new Date(completedAt.getTime() - 4 * HOUR) },
+                       { note:'Still waiting on payment confirmation from the customer.', by: completedBy, at: new Date(completedAt.getTime() - 2 * HOUR) }];
+        comments = [{ text:'Following up with the customer directly today.', by: completedBy, at: new Date(completedAt.getTime() - 3 * HOUR) },
+                    { text:'Payment confirmed — proceeding now.', by: completedBy, at: new Date(completedAt.getTime() - HOUR) }];
+      }
+    }
+    return fromWorkbook(t, { status: isDone ? 'Completed' : 'Not Started', dueDate, completedBy, completedAt, completedSlaHealth, comment, flagged, flagHistory, comments });
+  });
+  if (cfg.openFlag && prog[completedCount]){
+    const m = prog[completedCount];
+    const flagger = resolveOwners(s, m.responsibility)[0] || OP.user(s.ownerId);
+    m.flagged = true; m.flagHistory = [{ note: cfg.openFlag, by: flagger ? flagger.name : 'Operations', at: new Date(nowMs() - 5 * HOUR) }];
+  }
+  s.milestones = [...pre, ...prog];
+  s.activatedAt = cfg.activatedAt !== undefined ? cfg.activatedAt : new Date(plan.due[0].getTime() - 0.25 * DAY);
+  if (!s.etd) s.etd = OP.fmt.iso(plan.due[plan.startIdx]);
+  if (!s.eta) s.eta = OP.fmt.iso(plan.due[plan.stopIdx]);
+  s.surveyResponse = null;
+  s.containerList = buildContainers(s, seed);
+  s.tracking = buildTracking(s, seed);
+  s.statusLog = [];
+  const dir = docDirection(s), cats = docCategories(dir), n = cfg.docs == null ? 2 + (seed % 3) : cfg.docs;
+  s.documents = Array.from({ length: n }, (_, i) => {
+    const category = cats[(i + seed) % cats.length];
+    const types = docTypes(dir, category).filter(t => t !== OTHERS);
+    const docType = types[(i + seed * 2) % types.length];
+    const who = OP.user(ids[(i + seed) % ids.length]);
+    return { id: makeId('doc'), name: docType.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') + '.pdf', category, docType, docTypeOther:'',
+      uploadedBy: who ? who.name : 'Operations', uploadedOn: new Date(nowMs() - (n - i) * DAY * 2 - i * HOUR * 7), fileUrl: null, size: null, source: null };
+  });
+  s.communications = [];
+  return s;
+}
+
+/* ---------------- map source shipments onto shared OP.data.shipments ---------------- */
+const SRC_USER = { u1:'u-ce', u2:'u-sa', u3:'u-mi', u4:'u-ao', u5:'u-td', u6:'u-mi' };
+const CORE_MAP = {
+  ZELO000001:{ serviceId:'OI-HCBT', done:9, lead:0.6, origin:'Shanghai, China', destination:'Lagos, Nigeria', pol:'Shanghai Yangshan Port', pod:'Apapa Port, Lagos', incoterm:'FOB' },
+  ZELO000002:{ serviceId:'OI-CBT', done:6, lead:-2.5, origin:'Hamburg, Germany', destination:'Lagos, Nigeria', pol:'Port of Hamburg', pod:'Apapa Port, Lagos', incoterm:'FOB', openFlag:'Examination stalled: Customs raised a query on the HS code.' },
+  ZELO000003:{ serviceId:'AI-OF-AUTO', done:7, lead:0.4, origin:'Baltimore, USA', destination:'Lagos, Nigeria', pol:'Port of Baltimore', pod:'Tin Can Island Port, Lagos', incoterm:'FOB' },
+  ZELO000004:{ serviceId:'VA-HCBT-EXPORT', done:5, lead:1, origin:'Port Harcourt, Nigeria', destination:'Aberdeen, United Kingdom', pol:'Port Harcourt International Airport', pod:'Aberdeen Airport', incoterm:'DAP' },
+  ZELO000005:{ serviceId:'VA-AFCBT-EXPORT', done:6, lead:2.5, origin:'Lagos, Nigeria', destination:'Paris, France', pol:'Murtala Muhammed Airport', pod:'Paris Charles de Gaulle Airport', incoterm:'DAP' },
+  ZELO000006:{ serviceId:'OI-H', done:99, lead:-20, origin:'Shanghai, China', destination:'Lagos, Nigeria', pol:'Shanghai Yangshan Port', pod:'Apapa Port, Lagos', incoterm:'FOB' },
+  ZELO000007:{ serviceId:'VA-FULL-EXPORT', done:6, lead:3, origin:'Lagos, Nigeria', destination:'Amsterdam, Netherlands', pol:'Murtala Muhammed Airport', pod:'Amsterdam Schiphol Airport', incoterm:'FCA' },
+  ZELO000008:{ serviceId:'OE-OFCBT', done:10, lead:-1.5, origin:'Lagos, Nigeria', destination:'Rotterdam, Netherlands', pol:'Apapa Port, Lagos', pod:'Port of Rotterdam', incoterm:'FOB' },
+  ZELO000009:{ serviceId:'VA-OTHER', done:3, lead:1.2, origin:'Lomé, Togo', destination:'Cotonou, Benin', pol:'Port of Lomé', pod:'Port of Cotonou', incoterm:'DAP' },
+  ZELO000010:{ serviceId:'OE-OF', done:4, lead:3.5, origin:'Lagos, Nigeria', destination:'Antwerp, Belgium', pol:'Apapa Port, Lagos', pod:'Port of Antwerp', incoterm:'FOB' },
+};
+// Remaining source jobs, re-pointed at existing customers (dealId null)
+const EXTRA = [
+  ['c-brians','FS-OF','Rotterdam → Tema','Ocean Import','FCL','Active','u2',['u4'],5,1.5,'MSCURTM998211','FOB','Rotterdam, Netherlands','Tema, Ghana','Port of Rotterdam','Tema Port','MSC','1 × 20FT (LCL share)',3100],
+  ['c-kimee','VA-AFH-IMPORT','Shenzhen → Lagos','Air Import','Air Freight','Cancelled','u4',['u1'],3,1,'MAWB-176-882130','FCA','Shenzhen, China','Lagos, Nigeria',"Shenzhen Bao'an Airport",'Murtala Muhammed Airport','Emirates SkyCargo','640 kg',5200],
+  ['c-dangote','OE-FULL','Lagos → Douala','Ocean Export','FCL','Active','u5',['u2','u3'],14,3,'OOLU2384910X','CIF','Lagos, Nigeria','Douala, Cameroon','Apapa Port, Lagos','Port of Douala','OOCL','3 × 40FT',18900],
+  ['c-chevron','OE-CBT','Port Harcourt → Houston','Ocean Export','FCL','Active','u1',['u4'],6,1,'MAEUONN204417','FOB','Port Harcourt, Nigeria','Houston, USA','Onne Port','Port of Houston','Maersk','2 × 40FT',7400],
+  ['c-mufc','OE-OFH','Lagos → Abidjan','Ocean Export','FCL','Active','u6',['u2'],8,4,'CMAULKK330915','CFR','Lagos, Nigeria',"Abidjan, Côte d'Ivoire",'Lekki Deep Sea Port','Port of Abidjan','CMA CGM','2 × 20FT',6100],
+  ['c-eunisell','OE-HCBT','Port Harcourt → Santos','Ocean Export','Break Bulk','Active','u4',['u3','u5'],5,0.5,'GRIMONN557201','FOB','Port Harcourt, Nigeria','Santos, Brazil','Onne Port','Port of Santos','Grimaldi','3 × 40FT',24300,'Truck held at the Onne checkpoint; awaiting escort clearance.'],
+  ['c-fasttrack','OE-H','Lagos → Rotterdam','Ocean Export','FCL','Active','u5',['u1'],3,3,'MSCULOS990214','FOB','Lagos, Nigeria','Rotterdam, Netherlands','Apapa Port, Lagos','Port of Rotterdam','MSC','4 × 40FT',4800],
+  ['c-fastmoves','VA-AF-IMPORT','Dubai → Lagos','Air Import','Air Freight','Active','u2',['u6'],4,1.5,'MAWB-176-551038','EXW','Dubai, UAE','Lagos, Nigeria','Dubai International Airport','Murtala Muhammed Airport','Emirates SkyCargo','480 kg',3900],
+  ['c-moversbill','VA-H-IMPORT','Shenzhen → Abuja','Air Import','Air Freight','Active','u4',['u2'],4,1,'MAWB-784-300912','DAP','Shenzhen, China','Abuja, Nigeria',"Shenzhen Bao'an Airport",'Nnamdi Azikiwe International Airport','China Southern Cargo','920 kg',2600],
+  ['c-cybele','VA-CBT-IMPORT','Mumbai → Lagos','Air Import','Air Freight','Active','u6',['u3'],7,0.4,'MAWB-098-114522','FCA','Mumbai, India','Lagos, Nigeria','Chhatrapati Shivaji Maharaj International Airport','Murtala Muhammed Airport','Air India Cargo','310 kg',1800,'NAFDAC permit not yet uploaded by the customer.'],
+  ['c-fuad','VA-AFCBT-IMPORT','Frankfurt → Lagos','Air Import','Air Freight','Active','u1',['u5'],8,2,'MAWB-020-773109','EXW','Frankfurt, Germany','Lagos, Nigeria','Frankfurt Airport','Murtala Muhammed Airport','Lufthansa Cargo','1,150 kg',8700],
+  ['c-ugwu','VA-HCBT-IMPORT','Hong Kong → Lagos','Air Import','Air Freight','Active','u3',['u4'],9,-0.8,'MAWB-160-448203','FCA','Hong Kong','Lagos, Nigeria','Hong Kong International Airport','Murtala Muhammed Airport','Cathay Cargo','560 kg',4100],
+  ['c-nlng','VA-FULL-IMPORT','Houston → Port Harcourt','Air Import','Air Freight','Active','u4',['u2'],10,-1,'MAWB-001-447820','EXW','Houston, USA','Port Harcourt, Nigeria','George Bush Intercontinental Airport','Port Harcourt International Airport','American Airlines Cargo','2,400 kg',19600,'Customs yet to release; awaiting PAAR confirmation.'],
+  ['c-valency','VA-AF-EXPORT','Lagos → Singapore','Air Export','Air Freight','Active','u5',['u6'],3,2,'MAWB-618-220415','FCA','Lagos, Nigeria','Singapore','Murtala Muhammed Airport','Singapore Changi Airport','Singapore Airlines Cargo','760 kg',5600],
+  ['c-premium','VA-H-EXPORT','Lagos → Dubai','Air Export','Air Freight','Active','u2',['u1'],3,3,'MAWB-176-902317','FCA','Lagos, Nigeria','Dubai, UAE','Murtala Muhammed Airport','Dubai International Airport','Emirates SkyCargo','1,020 kg',1500],
+  ['c-adire','VA-CBT-EXPORT','Kano → Milan','Air Export','Air Freight','Active','u3',['u5'],4,-1,'MAWB-055-310877','FCA','Kano, Nigeria','Milan, Italy','Mallam Aminu Kano International Airport','Milan Malpensa Airport','ITA Airways Cargo','280 kg',1300],
+  ['c-unilever','VA-AFH-EXPORT','Lagos → London','Air Export','Air Freight','Active','u2',['u5','u6'],5,1,'MAWB-125-903311','FCA','Lagos, Nigeria','London, United Kingdom','Murtala Muhammed Airport','London Heathrow Airport','British Airways World Cargo','1,480 kg',9800,'Airline offloaded the cargo to the next flight for lack of space.'],
+];
+const SEED_CFG = {};
+D.shipments.forEach(s => { const m = CORE_MAP[s.id]; if (m){ Object.assign(s, { serviceId:m.serviceId, incoterm:m.incoterm, origin:m.origin, destination:m.destination, pol:m.pol, pod:m.pod }); SEED_CFG[s.id] = m; } });
+EXTRA.forEach((r, i) => {
+  const [companyId, serviceId, route, mode, serviceType, status, owner, supp, done, lead, bl, incoterm, origin, destination, pol, pod, carrier, containers, sell, openFlag] = r;
+  const co = OP.company(companyId);
+  const id = 'ZELO' + String(11 + i).padStart(6, '0');
+  const ownerId = SRC_USER[owner];
+  D.shipments.push({ id, dealId:null, quoteId:null, companyId, customer: co ? co.name : companyId, mode, serviceType, route, status, ownerId,
+    supportingOwnerIds: [...new Set(supp.map(u => SRC_USER[u]))].filter(u => u !== ownerId), carrier, vessel: /Ocean/.test(mode) ? carrier + ' ' + ['Lagos','Accra','Tema','Onne','Lekki'][i % 5] : null,
+    bl, containers, etd:null, eta:null, created: OP.fmt.iso(new Date(nowMs() - (20 + i * 2) * DAY)), sell, budget: Math.round(sell * 0.87), currency:'USD',
+    serviceId, incoterm, origin, destination, pol, pod });
+  SEED_CFG[id] = { done, lead, openFlag };
+});
+D.shipments.forEach((s, i) => { if (!s.serviceId){ s.serviceId = 'OI-HCBT'; s.origin = s.origin || ''; s.destination = s.destination || ''; } buildDetail(s, SEED_CFG[s.id] || { done:0, lead:1 }, i + 3); });
+
+/* Lazy-init for shipments added after load (e.g. Quotes creates one at runtime) */
+function ensure(s){
+  if (!s || (s.milestones && s.documents && s.containerList)) return s;
+  if (!s.serviceId || !COMBOS[s.serviceId]){
+    const q = s.quoteId && OP.quote(s.quoteId), r = q && OP.rfq(q.rfqId);
+    s.serviceId = defaultCombo(s.mode, s.serviceType, r && r.service) || 'OI-HCBT';
+    if (r){ s.incoterm = s.incoterm || r.incoterm; s.origin = s.origin || locFromRfq(r.origin); s.destination = s.destination || locFromRfq(r.destination); s.pol = s.pol || portFromRfq(r.origin); s.pod = s.pod || portFromRfq(r.destination); }
+  }
+  const [o, d] = String(s.route || '').split('→').map(x => x.trim());
+  s.origin = s.origin || o || ''; s.destination = s.destination || d || ''; s.pol = s.pol || ''; s.pod = s.pod || ''; s.incoterm = s.incoterm || 'FOB';
+  s.supportingOwnerIds = s.supportingOwnerIds || [];
+  if (!s.ownerId) s.ownerId = 'u-sa';
+  buildDetail(s, { done:0, lead:1, activatedAt: s.status === 'Active' ? now() : null, docs:0 }, D.shipments.indexOf(s) + 3);
+  if (!s.activatedAt && s.status !== 'Active') s.activatedAt = null;
+  s.tracking.forEach(t => { t.done = false; t.at = null; });
+  return s;
+}
+SH.ensure = ensure;
+const ensureAll = () => D.shipments.forEach(ensure);
+SH.ensureAll = ensureAll;
+
+/* Live shipment SLA health (Progress tab's rule, applied to open tasks) */
+function slaOf(s){
+  ensure(s);
+  if (s.status !== 'Active') return 'Healthy';
+  const open = progress(s).filter(m => m.status !== 'Completed');
+  if (open.some(m => m.dueDate && m.dueDate.getTime() < nowMs())) return 'Breached';
+  if (open.some(m => m.flagged) || open.some(m => liveHealth(m.dueDate) === 'At-Risk')) return 'At-Risk';
+  return 'Healthy';
+}
+SH.slaOf = slaOf;
+
+/* ==========================================================================
+   Communications (Outlook / WATI) — trigger policy + deterministic matching
+   ========================================================================== */
+const EMAIL_WATCHLIST = [
+  { address:'ops@oneport365.com', label:'Ops Distribution List', members:['sarah.adeyemi@oneport365.com','michael.ibe@oneport365.com','chidi.eze@oneport365.com','amaka.okoro@oneport365.com','tobi.daramola@oneport365.com','folake.adebayo@oneport365.com'] },
+  { address:'finance@oneport365.com', label:'Finance Distribution List', members:['folake.adebayo@oneport365.com','tunde.ojo@oneport365.com'] },
+];
+const PHONE_WATCHLIST = [
+  { number:'+2348020001122', label:'OnePort Ops WhatsApp Business Line' },
+  { number:'+2348051203344', label:'House of Adire — Primary Contact' },
+];
+const normEmail = e => (e || '').trim().toLowerCase();
+const normPhone = p => (p || '').replace(/[^\d+]/g, '');
+const isWatchedEmail = a => { const n = normEmail(a); return !!n && EMAIL_WATCHLIST.some(r => normEmail(r.address) === n || r.members.some(m => normEmail(m) === n)); };
+const isWatchedPhone = p => { const n = normPhone(p); return !!n && n.length > 5 && PHONE_WATCHLIST.some(r => normPhone(r.number) === n); };
+function matchesTriggerPolicy(c){
+  if (c.source === 'OUTLOOK') return [c.sender, ...(c.recipients || [])].some(isWatchedEmail);
+  if (c.source === 'WATI') return [c.phone, c.sender, ...(c.recipients || [])].filter(Boolean).some(isWatchedPhone);
+  return false;
+}
+const extractZelo = t => [...new Set((t.match(/ZELO\d{4,}/gi) || []).map(m => m.toUpperCase()))];
+const extractBl = t => D.shipments.filter(s => s.bl && t.includes(s.bl)).map(s => s.id);
+const ingestLog = SH.ingestLog = [];
+function resolveMatches(c){
+  const text = [c.subject || '', c.content || ''].join(' ');
+  const ids = extractZelo(text);
+  const zeloMatches = ids.filter(id => OP.shipment(id)), invalidZelo = ids.filter(id => !OP.shipment(id));
+  if (invalidZelo.length) ingestLog.push(`Unresolved ZELO reference(s) in ${c.id}: ${invalidZelo.join(', ')}`);
+  const blMatches = [...new Set(extractBl(text))];
+  if (zeloMatches.length && blMatches.length && new Set([...zeloMatches, ...blMatches]).size > 1){
+    ingestLog.push(`Conflicting references in ${c.id}: ZELO→[${zeloMatches}] vs B/L→[${blMatches}] — not associated, logged for review.`);
+    return { matches:[], conflict:true, zeloMatches, blMatches, invalidZelo };
+  }
+  return { matches:[...new Set([...zeloMatches, ...blMatches])], conflict:false, zeloMatches, blMatches, invalidZelo };
+}
+const commThreadKey = c => c.source === 'WATI' && c.groupName ? 'WAGROUP::' + String(c.groupName).trim().toLowerCase() : (c.sourceThreadId || c.id);
+const THREAD_INDEX = {};
+D.communications = [];
+function ingest(c){
+  D.communications.push(c);
+  if (!matchesTriggerPolicy(c)){ c.matchedShipments = []; ingestLog.push(`${c.id} not ingested — sender/recipients not on the watch-list.`); return { triggered:false, matches:[], conflict:false, zeloMatches:[], blMatches:[], invalidZelo:[], inherited:false }; }
+  const key = commThreadKey(c), r = resolveMatches(c);
+  r.inherited = false;
+  if (!r.matches.length && !r.conflict && THREAD_INDEX[key] && THREAD_INDEX[key].size){ r.matches = [...THREAD_INDEX[key]]; r.inherited = true; }
+  r.triggered = true; c.matchedShipments = r.matches;
+  if (r.matches.length){ THREAD_INDEX[key] = THREAD_INDEX[key] || new Set(); r.matches.forEach(id => THREAD_INDEX[key].add(id)); }
+  r.matches.forEach(id => { const s = ensure(OP.shipment(id)); s.communications.push(c);
+    (c.attachments || []).forEach(a => s.documents.push({ id: makeId('doc'), name: a.name, category:'', docType:'', docTypeOther:'', uploadedBy: c.source === 'OUTLOOK' ? c.sender : (c.groupName || c.sender),
+      uploadedOn: c.timestamp, fileUrl:null, size:a.sizeBytes, source:c.source, commId:c.id })); });
+  return r;
+}
+const T = (m, d, h, mi) => new Date(2026, m, d, h, mi);
+[
+  { id:'c1', source:'OUTLOOK', sender:'ops@msccargo.example', recipients:['sarah.adeyemi@oneport365.com','ops@oneport365.com'], subject:'RE: ZELO000001 — Vessel Departure Confirmation',
+    content:'Dear Team,\n\nPlease find attached the vessel departure confirmation for shipment ZELO000001. MSC Aurora sailed on schedule from Shanghai Yangshan Port.\n\nRegards,\nMSC Cargo Ops', timestamp:T(10,3,9,20), sourceThreadId:'THREAD-OUT-771', attachments:[{ name:'Vessel_Departure_Confirmation.pdf', sizeBytes:184320 }] },
+  { id:'c1b', source:'OUTLOOK', sender:'sarah.adeyemi@oneport365.com', recipients:['ops@msccargo.example'], subject:'RE: ZELO000001 — Vessel Departure Confirmation',
+    content:'Thanks for confirming the departure. Could you also share the estimated transit time to Lagos?', timestamp:T(10,3,15,10), sourceThreadId:'THREAD-OUT-771', attachments:[] },
+  { id:'c1c', source:'OUTLOOK', sender:'ops@msccargo.example', recipients:['sarah.adeyemi@oneport365.com','ops@oneport365.com'], subject:'RE: ZELO000001 — Vessel Departure Confirmation',
+    content:'Estimated transit time is 36 days, so arrival in Apapa around 9 December is expected, weather permitting.', timestamp:T(10,4,8,30), sourceThreadId:'THREAD-OUT-771', attachments:[] },
+  { id:'c2', source:'WATI', sender:'Adaeze Nwankwo', groupName:'OnePort Ops — Unilever Team', recipients:['Ops Desk'], phone:'+2348020001122',
+    content:'Good morning, kindly confirm ETA for ZELO000001. Our warehouse team is planning receiving slots.', timestamp:T(10,24,11,5), sourceThreadId:'WATI-CONV-4471', attachments:[] },
+  { id:'c3', source:'OUTLOOK', sender:'documentation@hapag-lloyd.example', recipients:['michael.ibe@oneport365.com'], subject:'Original Bill of Lading — HLCUHAM774410',
+    content:'Hello,\n\nAttached is the original Bill of Lading (HLCUHAM774410) for your records ahead of vessel arrival.\n\nBest,\nHapag-Lloyd Documentation', timestamp:T(10,18,14,40), sourceThreadId:'THREAD-OUT-812', attachments:[{ name:'Original_BL_HLCUHAM774410.pdf', sizeBytes:97280 }] },
+  { id:'c4', source:'WATI', sender:'+234 805 120 3344', recipients:['Amaka Okoro'],
+    content:'Hello, following up on ZELO000005 — has the cargo reached the airport export warehouse yet?', timestamp:T(10,26,9,50), sourceThreadId:'WATI-CONV-4488', attachments:[] },
+  { id:'c4b', source:'WATI', sender:'Amaka Okoro', recipients:['+234 805 120 3344'],
+    content:"Good morning — yes, it was received this morning. I'll share the warehouse receipt shortly.", timestamp:T(10,26,10,15), sourceThreadId:'WATI-CONV-4488', attachments:[] },
+  { id:'c4c', source:'WATI', sender:'+234 805 120 3344', recipients:['Amaka Okoro'], content:'Perfect, thank you for the quick update!', timestamp:T(10,26,10,20), sourceThreadId:'WATI-CONV-4488', attachments:[] },
+  { id:'c5', source:'OUTLOOK', sender:'customs.desk@oneport365.com', recipients:['ops@oneport365.com','finance@oneport365.com'], subject:'Consolidated Customs Update — ZELO000001 & ZELO000005',
+    content:'Hi team,\n\nSharing a consolidated customs status update covering ZELO000001 and ZELO000005. Both shipments have cleared the first inspection stage.\n\nThanks,\nCustoms Desk', timestamp:T(10,21,16,5), sourceThreadId:'THREAD-OUT-845', attachments:[{ name:'Customs_Status_Update.pdf', sizeBytes:152064 }] },
+  { id:'c6', source:'WATI', sender:'Kunle Adebayo', groupName:'Eunisell — Export Updates', recipients:['Sarah Adeyemi'], phone:'+2348020001122',
+    content:'Hi team, noting that ZELO000010 has been cancelled on our end per our last call. Please confirm no further action is needed.', timestamp:T(10,22,13,30), sourceThreadId:'WATI-CONV-4520', attachments:[] },
+  { id:'c6b', source:'WATI', sender:'Sarah Adeyemi', groupName:'Eunisell — Export Updates', recipients:['Kunle Adebayo'], phone:'+2348020001122',
+    content:"Confirmed — we've closed this out on our end as well, no further action needed.", timestamp:T(10,22,14,0), sourceThreadId:'WATI-CONV-4523', attachments:[] },
+  { id:'c6c', source:'WATI', sender:'Bisi (Eunisell)', groupName:'Eunisell — Export Updates', recipients:['Sarah Adeyemi'], phone:'+2348020001122',
+    content:'Thank you for confirming, appreciate the quick turnaround.', timestamp:T(10,22,14,20), sourceThreadId:'WATI-CONV-4524', attachments:[] },
+  { id:'c7', source:'OUTLOOK', sender:'random-vendor@example.com', recipients:['ops@oneport365.com'], subject:'Regarding ZELO000099',
+    content:'Hello, following up on ZELO000099 shipment status please.', timestamp:T(10,23,10,0), sourceThreadId:'THREAD-OUT-861', attachments:[] },
+  { id:'c8', source:'OUTLOOK', sender:'agent@freightpartner.example', recipients:['ops@oneport365.com'], subject:'ZELO000001 documents — BL HLCUHAM774410 attached',
+    content:'Hi, please find attached documents referencing ZELO000001. Note the B/L number is HLCUHAM774410.', timestamp:T(10,24,12,15), sourceThreadId:'THREAD-OUT-878', attachments:[{ name:'Conflicting_Reference_Docs.pdf', sizeBytes:63488 }] },
+  { id:'c9', source:'WATI', sender:'Sarah Adeyemi', recipients:['Ops Group'], phone:'+2348020001122', content:'Good morning everyone, hope you all have a great week ahead!', timestamp:T(10,25,9,0), sourceThreadId:'WATI-CONV-4531', attachments:[] },
+  { id:'c10', source:'OUTLOOK', sender:'export.docs@oneport365.com', recipients:['sarah.adeyemi@oneport365.com','folake.adebayo@oneport365.com'], subject:'Export Docs Pack — ZELO000005',
+    content:'Hi team,\n\nAttached is the full export documentation pack for ZELO000005 ahead of the flight.\n\nRegards,\nExport Docs', timestamp:T(10,26,15,45), sourceThreadId:'THREAD-OUT-902', attachments:[{ name:'Packing_List_Export.xlsx', sizeBytes:45056 },{ name:'Certificate_of_Origin_Export.pdf', sizeBytes:71680 }] },
+  { id:'c11', source:'WATI', sender:'Folake Adebayo', recipients:['Finance Desk'], phone:'+2348020001122', content:'Hi, can we get confirmation that the final invoice for ZELO000006 has been settled?', timestamp:T(8,15,10,0), sourceThreadId:'WATI-CONV-4200', attachments:[] },
+  { id:'c12', source:'WATI', sender:'Unilever Finance', recipients:['Folake Adebayo'], phone:'+2348020001122', content:'Confirmed — payment for ZELO000006 was settled this morning. Thank you.', timestamp:T(8,15,14,30), sourceThreadId:'WATI-CONV-4200', attachments:[] },
+  { id:'c12b', source:'WATI', sender:'Folake Adebayo', recipients:['Unilever Finance'], phone:'+2348020001122', content:'Perfect, thank you for confirming so quickly!', timestamp:T(8,15,14,45), sourceThreadId:'WATI-CONV-4200', attachments:[] },
+  { id:'c13', source:'OUTLOOK', sender:'newsletter@shippingweekly.example', recipients:['distribution@shippingweekly-subscribers.example'], subject:'Industry News feat. ZELO000001',
+    content:'This week in shipping news, we highlight ZELO000001 as an example of efficient customs clearance...', timestamp:T(10,27,8,0), sourceThreadId:'THREAD-OUT-915', attachments:[] },
+].forEach(ingest);
+
+function groupThreads(comms){
+  const order = [], by = {};
+  comms.forEach(c => { const k = commThreadKey(c); if (!by[k]){ by[k] = []; order.push(k); } by[k].push(c); });
+  return order.map(k => by[k].slice().sort((a, b) => a.timestamp - b.timestamp));
+}
+const threadKey = t => commThreadKey(t[0]);
+function threadContact(t){ const f = t[0]; const name = f.groupName || f.sender;
+  const sub = f.source === 'OUTLOOK' ? (f.recipients && f.recipients.length ? 'To: ' + f.recipients.join(', ') : 'Email') : (f.groupName ? 'WhatsApp Group' : (f.phone || 'WhatsApp'));
+  return { name, sub }; }
+const isOutgoing = c => c.source === 'OUTLOOK' ? normEmail(c.sender).endsWith('@oneport365.com') : !!userByName(c.sender);
+const fmtBytes = b => b == null ? '' : b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+const allThreadsGlobal = () => { ensureAll(); const seen = new Map(); D.shipments.forEach(s => (s.communications || []).forEach(c => { if (!seen.has(c.id)) seen.set(c.id, c); })); return groupThreads([...seen.values()]); };
+
+/* ==========================================================================
+   UI helpers
+   ========================================================================== */
+const canEdit = () => OP.can('shipments.edit');
+const NO_EDIT = "Your role can't update shipments";
+const gate = () => canEdit() ? '' : `disabled title="${NO_EDIT}"`;
+function statusChip(st){
+  if (st === 'Completed') return OP.chip('Completed', 'green', 'check');
+  if (st === 'Cancelled') return OP.chip('Cancelled', 'grey', 'x');
+  return `<span class="chip chip-lime"><span class="sh-pulse"></span>Active</span>`;
+}
+function slaChip(h, sm){
+  const cls = sm ? ' sh-chip-sm' : '';
+  if (h === 'Breached') return `<span class="chip chip-red${cls}">${OP.icon('alert', 12)}Breached</span>`;
+  if (h === 'At-Risk') return `<span class="chip chip-gold${cls}">${OP.icon('clock', 12)}At-Risk</span>`;
+  return `<span class="chip chip-green${cls}">${OP.icon('check', 12)}Healthy</span>`;
+}
+const modeChip = s => `<span class="chip chip-grey">${OP.icon(modeIcon(s), 12)}${esc(transportLabel(s))}</span>`;
+const SRC_TAG = { Terminal:'chip-grey', Vessel:'chip-blue', Flight:'chip-blue', Haulage:'chip-gold' };
+const SRC_ICON = { Terminal:'building', Vessel:'anchor', Flight:'plane', Haulage:'truck' };
+const sourceChip = d => d.source === 'OUTLOOK' ? `<span class="chip chip-grey sh-chip-sm">${OP.icon('mail', 11)}Outlook</span>` : d.source === 'WATI' ? `<span class="chip chip-green sh-chip-sm">${OP.icon('whatsapp', 11)}WhatsApp</span>` : `<span class="chip chip-grey sh-chip-sm">Manual</span>`;
+const emptyRow = (cols, text) => `<tr><td colspan="${cols}"><div class="empty" style="padding:28px 12px">${esc(text)}</div></td></tr>`;
+function nextShipmentId(){ const n = Math.max(0, ...D.shipments.map(s => +String(s.id).replace(/\D/g, '') || 0)) + 1; return 'ZELO' + String(n).padStart(6, '0'); }
+const cityOf = loc => String(loc || '').split(',')[0].trim();
+function emitShip(id){ OP.emit('data', { type:'shipment', id }); try { (OP.refreshRail || OP._renderRail)(); } catch(e){} }
+
+const ui = { listQ:'', listStatus:'', listSla:'', listMode:'', tab:'overview', commFilter:'all', commSearch:'', selThread:null, readThreads:new Set(), lastShip:null };
+
+/* ==========================================================================
+   List view
+   ========================================================================== */
+function renderList(root){
+  ensureAll();
+  OP.setCrumbs([{ label:'Shipments' }]);
+  const editable = canEdit();
+  root.innerHTML = `
+    <div class="sh-actions">
+      <button class="btn btn-primary" id="sh-add" ${gate()}>${OP.icon('plus', 18)}Add Shipment${OP.icon('chevDown', 16)}</button>
+    </div>
+    <div class="toolbar">
+      <label class="search">${OP.icon('search', 18)}<input class="input" id="sh-q" placeholder="Search by shipment number, customer, product or owner…" value="${esc(ui.listQ)}"></label>
+      <select class="select" id="sh-status">${OP.options([{value:'',label:'All statuses'},'Active','Completed','Cancelled'], ui.listStatus)}</select>
+      <select class="select" id="sh-sla">${OP.options([{value:'',label:'All SLA states'},{value:'Healthy',label:'Healthy'},{value:'At-Risk',label:'At-Risk'},{value:'Breached',label:'Breached'}], ui.listSla)}</select>
+      <select class="select" id="sh-mode">${OP.options([{value:'',label:'All transport modes'},'Ocean Freight','Air Freight','Haulage'], ui.listMode)}</select>
+    </div>
+    <div class="sh-count small muted" id="sh-count"></div>
+    <div class="table-wrap"><table class="tbl sh-list">
+      <thead><tr><th>Shipment Number</th><th>Customer</th><th>Product</th><th>POL</th><th>POD</th><th>Transport Mode</th><th>Shipment Status</th><th>SLA Status</th><th>Owner</th></tr></thead>
+      <tbody id="sh-tbody"></tbody></table></div>`;
+  const draw = () => {
+    const q = ui.listQ.trim().toLowerCase();
+    const list = D.shipments.filter(s => {
+      if (ui.listStatus && s.status !== ui.listStatus) return false;
+      if (ui.listSla && slaOf(s) !== ui.listSla) return false;
+      if (ui.listMode && transportLabel(s) !== ui.listMode) return false;
+      if (!q) return true;
+      const names = teamIds(s).map(id => (OP.user(id) || {}).name || '').join(' ').toLowerCase();
+      const p = productOf(s);
+      return [s.id, s.customer, p.tier1, p.tier2, s.serviceId, s.bl, s.route].some(v => String(v || '').toLowerCase().includes(q)) || names.includes(q);
+    }).sort((a, b) => ({ Active:0, Completed:1, Cancelled:2 }[a.status] - { Active:0, Completed:1, Cancelled:2 }[b.status]) || a.id.localeCompare(b.id));
+    OP.qs('#sh-count', root).innerHTML = `Showing <b class="strong" style="color:var(--ink)">${list.length}</b> of ${D.shipments.length} shipments${q ? ` matching “${esc(ui.listQ.trim())}”` : ''}`;
+    OP.qs('#sh-tbody', root).innerHTML = list.map(s => { const p = productOf(s), o = OP.user(s.ownerId);
+      return `<tr class="click" data-open="${s.id}" tabindex="0">
+        <td><a class="t-main sh-idlink" href="${OP.link('shipments', s.id)}">${esc(s.id)}</a><div class="t-sub">${esc(s.route)}</div></td>
+        <td><div class="sh-cust">${esc(s.customer)}</div></td>
+        <td><div class="strong small sh-t1">${esc(p.tier1)}</div><div class="t-sub sh-t2">${esc(p.tier2)}</div></td>
+        <td class="nowrap">${esc(portCode(s.pol))}</td><td class="nowrap">${esc(portCode(s.pod))}</td>
+        <td>${modeChip(s)}</td><td>${statusChip(s.status)}</td><td>${slaChip(slaOf(s))}</td>
+        <td>${o ? `<span class="who">${OP.avatar(o)}<span class="nm">${esc(o.name.split(' ')[0])}</span></span>` : '<span class="muted">Unassigned</span>'}</td></tr>`; }).join('')
+      || emptyRow(9, 'No shipments match your search.');
+  };
+  draw();
+  OP.qs('#sh-q', root).oninput = e => { ui.listQ = e.target.value; draw(); };
+  OP.qs('#sh-status', root).onchange = e => { ui.listStatus = e.target.value; draw(); };
+  OP.qs('#sh-sla', root).onchange = e => { ui.listSla = e.target.value; draw(); };
+  OP.qs('#sh-mode', root).onchange = e => { ui.listMode = e.target.value; draw(); };
+  root.addEventListener('click', e => {
+    if (e.target.closest('#sh-add')){ if (!editable) return; OP.menu(e.target.closest('#sh-add'), [
+      { label:'Create from Quote', icon:'quote', onClick:() => openCreate('quote') },
+      { label:'Create Manually', icon:'edit', onClick:() => openCreate('manual') } ]); return; }
+    const tr = e.target.closest('tr[data-open]');
+    if (tr && !e.target.closest('a')) OP.go('shipments', tr.dataset.open);
+  });
+  root.addEventListener('keydown', e => { const tr = e.target.closest && e.target.closest('tr[data-open]'); if (tr && e.key === 'Enter') OP.go('shipments', tr.dataset.open); });
+}
+
+/* ---------------- Add Shipment (from quote / manual) ---------------- */
+function quoteMode(q){
+  const r = OP.rfq(q.rfqId) || {};
+  const svc = r.service || '', o = r.origin || '', d = r.destination || '';
+  const exp = /Nigeria/.test(o) && !/Nigeria/.test(d);
+  if (/Air/.test(svc)) return { mode: exp ? 'Air Export' : 'Air Import', serviceType:'Air Freight' };
+  if (/Ro-Ro/.test(svc)) return { mode:'Ocean Import', serviceType:'Ro-Ro' };
+  if (/Haulage/.test(svc)) return { mode:'Haulage', serviceType:'Break Bulk' };
+  return { mode: exp ? 'Ocean Export' : 'Ocean Import', serviceType: /LCL/.test(svc) ? 'LCL' : 'FCL' };
+}
+function defaultCombo(mode, serviceType, svc){
+  if (serviceType === 'Ro-Ro') return 'AI-OF-AUTO';
+  if (/Clearance/.test(svc || '')) return mode === 'Ocean Export' ? 'OE-CBT' : mode === 'Air Import' ? 'VA-CBT-IMPORT' : mode === 'Air Export' ? 'VA-CBT-EXPORT' : 'OI-CBT';
+  return { 'Ocean Import':'OI-HCBT', 'Ocean Export':'OE-OFCBT', 'Air Import':'VA-AFCBT-IMPORT', 'Air Export':'VA-AFCBT-EXPORT', 'Haulage':'VA-OTHER' }[mode];
+}
+const portFromRfq = v => { const m = String(v || '').match(/\(([A-Z]{5})\)/); const p = m && PORTS.find(x => x.code === m[1]); return p ? p.name : String(v || '').replace(/,.*$/, ''); };
+const locFromRfq = v => String(v || '').replace(/\s*\([A-Z]{5}\)/, '');
+const opsUsers = () => D.users.filter(u => u.status === 'Active' && (u.role === 'Operations' || u.role === 'Finance'));
+const ownerOptions = sel => OP.options(D.users.filter(u => u.status === 'Active' && u.role === 'Operations').map(u => ({ value:u.id, label:u.name })), sel);
+const comboOptions = (mode, sel) => OP.options(combosForMode(mode).map(c => ({ value:c.service_id, label:`${c.tier1_product} · ${c.tier2_service_combination}` })), sel);
+const dataLists = () => `<datalist id="sh-dl-ports">${PORTS.map(p => `<option value="${esc(p.code + ' — ' + p.name)}"></option>`).join('')}</datalist><datalist id="sh-dl-locs">${LOCATIONS.map(l => `<option value="${esc(l)}"></option>`).join('')}</datalist>`;
+
+function openCreate(kind){
+  const quotes = D.quotes.filter(q => q.status === 'Accepted');
+  const me = OP.me();
+  const defOwner = me && me.role === 'Operations' ? me.id : 'u-sa';
+  const body = kind === 'quote' ? `
+    <div class="form-grid">
+      <div class="field full"><label>Accepted quote <span class="req">*</span></label><select class="select" name="quoteId" required>${OP.options(quotes.map(q => { const r = OP.rfq(q.rfqId) || {}; return { value:q.id, label:`${q.id} · ${(OP.company(q.companyId) || {}).name} · ${cityOf(r.origin)} → ${cityOf(r.destination)}` }; }), '', 'Select a quote…')}</select>
+        <span class="hint">Only accepted quotes can become shipments. Customer, route and incoterm come from the quote's RFQ.</span></div>
+      <div class="field full sh-prefill" id="sh-prefill"></div>
+      <div class="field full"><label>Service combination (Tier 2) <span class="req">*</span></label><select class="select" name="serviceId" required></select></div>
+      <div class="field"><label>Primary owner</label><select class="select" name="ownerId">${ownerOptions(defOwner)}</select></div>
+      <div class="field"><label>Bill of Lading (B/L)</label><input class="input" name="bl" placeholder="e.g. MEDUSH4410023"></div>
+      <div class="field"><label>ETD <span class="req">*</span></label><input class="input" type="date" name="etd" required></div>
+      <div class="field"><label>ETA <span class="req">*</span></label><input class="input" type="date" name="eta" required></div>
+    </div>` : `
+    <div class="form-grid">
+      <div class="field full"><label>Customer <span class="req">*</span></label><select class="select" name="companyId" required>${OP.options(D.companies.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(c => ({ value:c.id, label:c.name })), '', 'Select a customer…')}</select></div>
+      <div class="field"><label>Transport mode</label><select class="select" name="mode">${OP.options(TRANSPORT_MODES, 'Ocean Import')}</select></div>
+      <div class="field"><label>Service type</label><select class="select" name="serviceType">${OP.options(SERVICE_TYPES, 'FCL')}</select></div>
+      <div class="field full"><label>Service combination (Tier 2) <span class="req">*</span></label><select class="select" name="serviceId" required>${comboOptions('Ocean Import', 'OI-HCBT')}</select></div>
+      <div class="field"><label>Origin <span class="req">*</span></label><input class="input" name="origin" list="sh-dl-locs" required placeholder="Search…"></div>
+      <div class="field"><label>Destination <span class="req">*</span></label><input class="input" name="destination" list="sh-dl-locs" required placeholder="Search…"></div>
+      <div class="field"><label>Port of loading</label><input class="input" name="pol" list="sh-dl-ports" placeholder="Search ports…"></div>
+      <div class="field"><label>Port of discharge</label><input class="input" name="pod" list="sh-dl-ports" placeholder="Search ports…"></div>
+      <div class="field"><label>Incoterm</label><select class="select" name="incoterm">${OP.options(INCOTERMS, 'FOB')}</select></div>
+      <div class="field"><label>Bill of Lading (B/L)</label><input class="input" name="bl" placeholder="Optional"></div>
+      <div class="field"><label>Primary owner</label><select class="select" name="ownerId">${ownerOptions(defOwner)}</select></div>
+      <div class="field"><label>Carrier</label><input class="input" name="carrier" placeholder="e.g. Maersk"></div>
+      <div class="field"><label>ETD <span class="req">*</span></label><input class="input" type="date" name="etd" required></div>
+      <div class="field"><label>ETA <span class="req">*</span></label><input class="input" type="date" name="eta" required></div>
+    </div>`;
+  OP.modal({ title: kind === 'quote' ? 'Create shipment from quote' : 'Create shipment manually', sub:'The job opens as Active with its Booking and Post-Booking tasks planned from today.', size:'wide',
+    body: body + dataLists(),
+    onOpen(root){
+      const f = n => root.querySelector(`[name="${n}"]`);
+      f('etd').value = OP.fmt.iso(new Date(nowMs() + 5 * DAY)); f('eta').value = OP.fmt.iso(new Date(nowMs() + 26 * DAY));
+      if (kind === 'quote'){
+        f('quoteId').onchange = () => { const q = OP.quote(f('quoteId').value); const pf = root.querySelector('#sh-prefill');
+          if (!q){ pf.innerHTML = ''; f('serviceId').innerHTML = ''; return; }
+          const r = OP.rfq(q.rfqId) || {}, qm = quoteMode(q);
+          pf.innerHTML = `<div class="sh-prefill-box"><div class="kv c4"><div><div class="k">Customer</div><div class="v">${esc((OP.company(q.companyId) || {}).name)}</div></div><div><div class="k">Route</div><div class="v">${esc(cityOf(r.origin))} → ${esc(cityOf(r.destination))}</div></div><div><div class="k">Mode</div><div class="v">${esc(qm.mode)} · ${esc(qm.serviceType)}</div></div><div><div class="k">Incoterm · Carrier</div><div class="v">${esc(r.incoterm || '—')} · ${esc(q.carrier || '—')}</div></div></div></div>`;
+          f('serviceId').innerHTML = comboOptions(qm.mode, defaultCombo(qm.mode, qm.serviceType, r.service)); };
+      } else {
+        const sync = () => { f('serviceId').innerHTML = comboOptions(f('mode').value, defaultCombo(f('mode').value, f('serviceType').value)); };
+        f('mode').onchange = () => { if (/Air/.test(f('mode').value)) f('serviceType').value = 'Air Freight'; else if (f('serviceType').value === 'Air Freight') f('serviceType').value = 'FCL'; sync(); };
+        f('serviceType').onchange = sync;
+      }
+    },
+    actions:[{ label:'Cancel' }, { label:'Create shipment', kind:'primary', onClick:(close, root) => {
+      if (!OP.validate(root)) return;
+      const v = OP.formData(root);
+      if (v.eta < v.etd){ const fe = root.querySelector('[name="eta"]').closest('.field'); fe.classList.add('err'); OP.toast('ETA must be on or after ETD', 'error'); return; }
+      let s;
+      const id = nextShipmentId();
+      if (kind === 'quote'){
+        const q = OP.quote(v.quoteId), r = OP.rfq(q.rfqId) || {}, deal = OP.deal(q.dealId), qm = quoteMode(q), co = OP.company(q.companyId);
+        s = { id, dealId:q.dealId, quoteId:q.id, companyId:q.companyId, customer:co ? co.name : '', mode:qm.mode, serviceType:qm.serviceType, route:`${cityOf(r.origin)} → ${cityOf(r.destination)}`,
+          status:'Active', ownerId:v.ownerId, supportingOwnerIds:[], carrier:q.carrier || null, vessel:null, bl:v.bl || null,
+          containers:(r.containers || []).map(c => `${c.count} × ${String(c.size).replace(' FT','FT')}`).join(', '), etd:v.etd, eta:v.eta, created:OP.fmt.iso(now()),
+          sell:D.quoteTotal(q), budget:D.quoteCost(q), currency:q.currency || 'USD', serviceId:v.serviceId, incoterm:r.incoterm || 'FOB',
+          origin:locFromRfq(r.origin), destination:locFromRfq(r.destination), pol:portFromRfq(r.origin), pod:portFromRfq(r.destination) };
+        if (deal) (deal.shipmentIds = deal.shipmentIds || []).push(id);
+      } else {
+        const co = OP.company(v.companyId);
+        s = { id, dealId:null, quoteId:null, companyId:v.companyId, customer:co.name, mode:v.mode, serviceType:v.serviceType, route:`${cityOf(v.origin)} → ${cityOf(v.destination)}`,
+          status:'Active', ownerId:v.ownerId, supportingOwnerIds:[], carrier:v.carrier || null, vessel:null, bl:v.bl || null, containers:'', etd:v.etd, eta:v.eta, created:OP.fmt.iso(now()),
+          sell:0, budget:0, currency:'USD', serviceId:v.serviceId, incoterm:v.incoterm, origin:v.origin, destination:v.destination, pol:portFromLabel(v.pol || ''), pod:portFromLabel(v.pod || '') };
+      }
+      D.shipments.push(s);
+      buildDetail(s, { done:0, lead:1, activatedAt:now(), docs:0 }, D.shipments.length + 2);
+      s.tracking.forEach(t => { t.done = false; t.at = null; });
+      close();
+      emitShip(id);
+      OP.notify({ text:`Shipment ${id} opened for ${s.customer}.`, href:OP.link('shipments', id) });
+      OP.toast(`Shipment ${id} created`);
+      OP.go('shipments', id);
+    } }] });
+}
+
+/* ==========================================================================
+   Detail view
+   ========================================================================== */
+const TABS = [['overview','Overview','layers'],['progress','Progress','activity'],['documents','Documents','doc'],['communications','Communications','mail']];
+function renderDetail(root, id, tab){
+  const s = ensure(OP.shipment(id));
+  if (!s){ OP.setCrumbs([{ label:'Shipments', href:OP.link('shipments') }, { label:id }]);
+    root.innerHTML = `<div class="empty"><div class="e-ico">${OP.icon('ship', 24)}</div><h3>Shipment ${esc(id)} not found</h3><p>It may have been removed. <a class="link" href="${OP.link('shipments')}">Back to Shipments</a></p></div>`; return; }
+  if (ui.lastShip !== id){ ui.lastShip = id; ui.commFilter = 'all'; ui.commSearch = ''; ui.selThread = null; }
+  ui.tab = TABS.some(t => t[0] === tab) ? tab : 'overview';
+  OP.setCrumbs([{ label:'Shipments', href:OP.link('shipments') }, { label:s.id }]);
+  root.innerHTML = `<a class="back" href="${OP.link('shipments')}">${OP.icon('arrowLeft', 15)}Back to Shipments</a>
+    <div class="card sh-head" id="sh-head"></div>
+    <div class="tabs-card"><div class="tabs" id="sh-tabs"></div></div>
+    <div id="sh-pane"></div>`;
+  const ctx = { root, s };
+  drawHeader(ctx); drawTabs(ctx); drawPane(ctx);
+  root.addEventListener('click', e => onDetailClick(e, ctx));
+}
+function drawTabs(ctx){
+  const s = ctx.s, counts = { documents:s.documents.length, communications:groupThreads(s.communications).length };
+  OP.qs('#sh-tabs', ctx.root).innerHTML = TABS.map(([k, l, ic]) => `<button class="tab ${ui.tab === k ? 'on' : ''}" data-tab="${k}">${OP.icon(ic, 16)}${l}${counts[k] != null ? ` <span class="count">(${counts[k]})</span>` : ''}</button>`).join('');
+}
+function drawHeader(ctx){
+  const s = ctx.s, p = productOf(s), co = OP.company(s.companyId);
+  OP.qs('#sh-head', ctx.root).innerHTML = `
+    <div class="sh-head-row">
+      <div class="sh-head-id"><h1>${esc(s.id)}</h1><span class="muted small">${esc(s.route)}</span></div>
+      <div class="row-tight sh-head-actions">
+        <button class="btn btn-outline btn-sm" data-act="simulate">${OP.icon('message', 16)}Simulate Communication</button>
+        <button class="btn btn-dark btn-sm" data-act="actions" ${gate()}>Actions${OP.icon('chevDown', 15)}</button>
+      </div>
+    </div>
+    <div class="sh-strip">
+      <div class="sh-cell"><div class="k">${OP.icon('building', 12)}Customer</div><div class="v">${co ? `<a class="sh-plain" href="${OP.link('crm','company',co.id)}">${esc(s.customer)}</a>` : esc(s.customer)}</div></div>
+      <div class="sh-cell"><div class="k">Product</div><div class="v">${esc(p.tier1)}<span class="sh-sub">${esc(p.tier2)}</span></div></div>
+      <div class="sh-cell"><div class="k">Transport Mode</div><div class="v">${esc(transportLabel(s))}</div></div>
+      <div class="sh-cell"><div class="k">POL</div><div class="v">${esc(portCode(s.pol))}</div></div>
+      <div class="sh-cell"><div class="k">POD</div><div class="v">${esc(portCode(s.pod))}</div></div>
+      <div class="sh-cell"><div class="k">Status</div><div class="v">${statusChip(s.status)}</div></div>
+      <div class="sh-cell"><div class="k">SLA</div><div class="v">${slaChip(slaOf(s))}</div></div>
+    </div>`;
+}
+function drawPane(ctx){
+  const pane = OP.qs('#sh-pane', ctx.root);
+  ({ overview:paneOverview, progress:paneProgress, documents:paneDocuments, communications:paneComms })[ui.tab](pane, ctx);
+}
+function refreshDetail(ctx){ drawHeader(ctx); drawTabs(ctx); drawPane(ctx); }
+
+function onDetailClick(e, ctx){
+  const t = e.target, s = ctx.s;
+  const tabBtn = t.closest('[data-tab]');
+  if (tabBtn){ ui.tab = tabBtn.dataset.tab; try { history.replaceState(null, '', OP.link('shipments', s.id, ui.tab === 'overview' ? null : ui.tab)); } catch(err){} drawTabs(ctx); drawPane(ctx); return; }
+  const act = t.closest('[data-act]');
+  if (!act || act.disabled) return;
+  const a = act.dataset.act;
+  if (a === 'simulate') return openSimulate(ctx);
+  if (a === 'actions') return OP.menu(act, [
+    { label:'Shipment Team', icon:'users', onClick:() => openTeam(ctx) },
+    { label:'Update Shipment Status', icon:'check', onClick:() => openStatus(ctx) },
+    { label:'Edit Shipment', icon:'edit', onClick:() => openEdit(ctx) } ]);
+  if (a === 'team') return openTeam(ctx);
+  if (a === 'add-container') return openContainer(ctx, null);
+  if (a === 'edit-container') return openContainer(ctx, act.dataset.id);
+  if (a === 'del-container'){ const c = s.containerList.find(x => x.id === act.dataset.id);
+    return OP.confirm({ title:'Remove container?', message:`Remove <b>${esc(c.number)}</b> from ${esc(s.id)}?`, confirmLabel:'Remove container', danger:true, onConfirm:() => {
+      s.containerList = s.containerList.filter(x => x !== c); if (s.containerList.length) s.containers = containerSummary(s.containerList); emitShip(s.id); drawPane(ctx); OP.toast('Container removed'); } }); }
+  if (a === 'task') return openTask(ctx, act.dataset.id);
+  if (a === 'upload') return openUpload(ctx);
+  if (a === 'doc-menu'){ const d = s.documents.find(x => x.id === act.dataset.id); const ce = canEdit();
+    return OP.menu(act, [
+      { label:'View', icon:'eye', onClick:() => d.fileUrl ? window.open(d.fileUrl, '_blank') : OP.toast('Preview unavailable — this demo document has no attached file', 'error') },
+      { label:'Update File', icon:'upload', onClick:() => ce ? openReplace(ctx, d) : OP.toast(NO_EDIT, 'error') },
+      { label:'Download', icon:'download', onClick:() => { if (!d.fileUrl) return OP.toast('Download unavailable — this demo document has no attached file', 'error'); const l = document.createElement('a'); l.href = d.fileUrl; l.download = d.name; l.click(); } },
+      '-',
+      { label:'Delete', icon:'trash', danger:true, onClick:() => ce ? OP.confirm({ title:'Delete document', message:`Are you sure you want to delete <b>${esc(d.name)}</b>? This can't be undone in this demo session.`, confirmLabel:'Delete', danger:true,
+        onConfirm:() => { s.documents = s.documents.filter(x => x !== d); drawTabs(ctx); drawPane(ctx); OP.toast('Document deleted'); } }) : OP.toast(NO_EDIT, 'error') } ]); }
+  if (a === 'comm-filter'){ ui.commFilter = act.dataset.f; drawComms(ctx); return; }
+  if (a === 'thread'){ ui.selThread = act.dataset.key; ui.readThreads.add(act.dataset.key); drawComms(ctx); return; }
+}
+
+/* ---------------- Overview ---------------- */
+function paneOverview(pane, ctx){
+  const s = ctx.s, p = productOf(s), deal = s.dealId && OP.deal(s.dealId), q = s.quoteId && OP.quote(s.quoteId);
+  const kv = (k, v, sub) => `<div><div class="k">${k}</div><div class="v">${v}${sub ? `<div class="sh-vsub">${sub}</div>` : ''}</div></div>`;
+  const team = teamIds(s);
+  const resp = uid => (s.responsibilities || {})[uid] || [];
+  pane.innerHTML = `
+    <div class="sh-ov">
+      <div class="card card-pad">
+        <div class="card-title">Shipment Details</div><p class="small muted sh-cap">Core reference data for this job.</p>
+        <div class="kv">
+          ${kv('Customer', s.companyId ? `<a class="link" href="${OP.link('crm','company',s.companyId)}">${esc(s.customer)}</a>` : esc(s.customer))}
+          ${kv('Linked deal', deal ? `<a class="link" href="${OP.link('crm','deal',deal.id)}">${esc(deal.id)}</a>` : '<span class="muted">Not linked</span>', deal ? esc(deal.product) : '')}
+          ${kv('Quote reference', q ? `<a class="link" href="${OP.link('quotes',q.id)}">${esc(q.id)}</a>` : '<span class="muted">Not linked</span>', q ? `${esc(q.status)} · ${OP.fmt.money(D.quoteTotal(q), q.currency)}` : '')}
+          ${kv('Payables', `<a class="link" href="${OP.link('expenses',s.id)}">View payables</a>`, s.budget ? `Budget ${OP.fmt.money(s.budget, s.currency)} · Sell ${OP.fmt.money(s.sell, s.currency)}` : '')}
+          ${kv('Bill of Lading (B/L)', esc(s.bl || '—'))}
+          ${kv('Product (Tier 1)', esc(p.tier1))}
+          ${kv('Service Combination (Tier 2)', esc(p.tier2), `${esc(s.serviceId)} · ${esc(p.sourceStatus)}`)}
+          ${kv('Transport Mode', esc(s.mode))}
+          ${kv('Shipment Type', esc(shipmentType(s)))}
+          ${kv('Service Type', esc(s.serviceType))}
+          ${kv('Incoterm', esc(s.incoterm || '—'))}
+          ${kv('Carrier', esc(s.carrier || '—'), s.vessel ? esc(s.vessel) : '')}
+          ${kv('Origin', esc(s.origin || '—'))}
+          ${kv('Destination', esc(s.destination || '—'))}
+          ${kv('Cargo / equipment', esc(s.containers || '—'))}
+          ${kv('Port of Loading', esc(portCode(s.pol)), esc(s.pol || ''))}
+          ${kv('Port of Discharge', esc(portCode(s.pod)), esc(s.pod || ''))}
+          ${kv('First set to Active', s.activatedAt ? fmtDT(s.activatedAt) : 'Not yet')}
+          ${kv('ETD', OP.fmt.dateLong(s.etd))}
+          ${kv('ETA', OP.fmt.dateLong(s.eta))}
+          ${kv('Created', OP.fmt.date(s.created))}
+        </div>
+        ${s.statusLog.length ? `<div class="sh-statuslog"><div class="label">Status notes</div>${s.statusLog.slice().reverse().map(l => `<div class="sh-log">${OP.avatar(userByName(l.by) || null)}<div><div class="small"><b>${esc(l.by)}</b> set status to <b>${esc(l.status)}</b> · <span class="muted">${fmtDT(l.at)}</span></div>${l.note ? `<div class="small ink2">${esc(l.note)}</div>` : ''}</div></div>`).join('')}</div>` : ''}
+      </div>
+      <div class="card card-pad sh-team">
+        <div class="row" style="justify-content:space-between"><div class="card-title" style="margin:0">Shipment Team</div><button class="btn btn-ghost btn-xs" data-act="team" ${gate()}>${OP.icon('edit', 14)}Edit</button></div>
+        <p class="small muted sh-cap">Who's assigned to this shipment.</p>
+        ${team.map((uid, i) => { const u = OP.user(uid); if (!u) return ''; return `
+          ${i === 1 ? '<div class="sh-divider"></div>' : ''}
+          <div class="sh-member ${i === 0 ? 'primary' : ''}">
+            ${i === 0 ? `<span class="sh-crown" title="Primary owner">${OP.icon('crown', 16)}</span>` : ''}
+            ${OP.avatar(u, i === 0 ? 'av-md' : '')}
+            <div class="sh-mname"><div class="${i === 0 ? 'strong' : ''}">${esc(u.name)}</div><div class="xs muted">${resp(uid).length ? esc(resp(uid).join(' · ')) : 'No responsibilities yet'}</div></div>
+          </div>`; }).join('')}
+        ${team.length < 2 ? '<div class="sh-divider"></div><div class="small muted">No supporting owners.</div>' : ''}
+      </div>
+    </div>
+    <div class="card sh-gap">
+      <div class="card-head"><div><h3>${OP.icon('box', 16)} Containers</h3><div class="small muted">Equipment assigned to this shipment.</div></div>
+        <button class="btn btn-primary btn-sm" data-act="add-container" ${gate()}>${OP.icon('plus', 16)}Add Container</button></div>
+      <div class="table-wrap sh-flat"><table class="tbl">
+        <thead><tr><th>Container Number</th><th>Size</th><th>Type</th><th>Seal Number</th><th>Weight</th><th class="actions">Actions</th></tr></thead>
+        <tbody>${s.containerList.map(c => `<tr><td class="t-main">${esc(c.number)}</td><td>${esc(c.size)}</td><td>${esc(c.type)}</td><td>${esc(c.seal || '—')}</td><td>${esc(c.weight || '—')}</td>
+          <td class="actions"><button class="btn btn-ghost btn-icon" data-act="edit-container" data-id="${c.id}" title="Edit container" aria-label="Edit container" ${gate()}>${OP.icon('edit', 16)}</button><button class="btn btn-ghost btn-icon" data-act="del-container" data-id="${c.id}" title="Remove container" aria-label="Remove container" ${gate()}>${OP.icon('trash', 16)}</button></td></tr>`).join('')
+          || emptyRow(6, /Ocean/.test(s.mode) && s.serviceType !== 'Ro-Ro' ? 'No containers added yet.' : `No containers — this is ${/Air/.test(s.mode) ? 'an air' : s.serviceType === 'Ro-Ro' ? 'a Ro-Ro' : 'a haulage'} shipment (${s.containers || 'no equipment'}).`)}</tbody></table></div>
+    </div>`;
+}
+
+/* ---------------- Progress ---------------- */
+function paneProgress(pane, ctx){
+  const s = ctx.s, p = productOf(s);
+  const rows = [];
+  PROGRESS_STAGES.forEach(stage => {
+    const ms = s.milestones.filter(m => m.stage === stage); if (!ms.length) return;
+    const done = ms.filter(m => m.status === 'Completed').length;
+    rows.push(`<tr class="sh-stage-row"><td colspan="5"><span class="stage-no ${done === ms.length ? 'dark' : ''}">${stage === 'Booking' ? 1 : 2}</span><b>${stage}</b><span class="small muted">${done} of ${ms.length} done</span></td></tr>`);
+    ms.forEach(m => rows.push(taskRow(s, m)));
+  });
+  const tr = s.tracking;
+  pane.innerHTML = `<div class="sh-prog">
+    <div class="card">
+      <div class="card-head"><div><h3>Service Delivery</h3><div class="small muted">Booking and Post-Booking tasks for this service combination, from the OnePort Service Workbook. Completion is logged manually.</div></div>
+        <span class="chip chip-grey chip-sq">${esc(p.tier1)} · ${esc(p.tier2)}</span></div>
+      <div class="sh-legend small"><span><i class="sh-bar bad"></i>Breached</span><span><i class="sh-bar warn"></i>At risk (due within 2 days)</span><span>${OP.icon('flag', 12)} Blocker flagged</span></div>
+      <div class="table-wrap sh-flat"><table class="tbl sh-tasks">
+        <thead><tr><th>Task</th><th>Owner</th><th>Due Date &amp; Time</th><th>Status</th><th class="actions">Actions</th></tr></thead>
+        <tbody>${rows.join('')}</tbody></table></div>
+    </div>
+    <div class="card card-pad">
+      <div class="card-title" style="margin-bottom:2px">Shipment Tracking</div>
+      <div class="xs muted" style="margin-bottom:18px">Powered by <b class="ink2">OneTrack365</b></div>
+      <div class="sh-timeline">${tr.map((ev, i) => `
+        <div class="sh-tl ${ev.done ? '' : 'pending'}">
+          <div class="sh-tl-rail"><span class="sh-tl-dot">${OP.icon(SRC_ICON[ev.source], 13)}</span>${i < tr.length - 1 ? '<span class="sh-tl-line"></span>' : ''}</div>
+          <div class="sh-tl-body"><div class="row-tight" style="flex-wrap:wrap"><span class="chip chip-sq sh-chip-sm ${SRC_TAG[ev.source]}">${ev.source}</span><span class="sh-tl-title">${esc(ev.label)}</span></div>
+            <div class="xs muted">${esc(ev.location || '—')} · ${ev.at ? fmtDT(ev.at) : 'Pending'}</div></div>
+        </div>`).join('')}</div>
+    </div></div>`;
+}
+function taskRow(s, m){
+  const owners = resolveOwners(s, m.responsibility), done = m.status === 'Completed';
+  const live = done ? null : liveHealth(m.dueDate);
+  const cls = !done && live === 'Breached' ? 'sh-breached' : !done && live === 'At-Risk' ? 'sh-atrisk' : '';
+  const hist = done && m.completedSlaHealth === 'Breached' ? '<div class="sh-hist bad">After breach</div>' : done && m.completedSlaHealth === 'At-Risk' ? '<div class="sh-hist warn">Completed while at risk</div>' : '';
+  const flags = (m.flagHistory || []).length;
+  const ownerCell = (isExternal(m.responsibility) ? '<span class="chip chip-grey chip-sq sh-chip-sm">External</span>'
+    : owners.length ? `<div class="sh-owners">${owners.map(o => `<span class="who">${OP.avatar(o)}<span class="nm">${esc(o.name.split(' ')[0])}</span></span>`).join('')}</div>` : '<span class="sh-unassigned">Unassigned</span>')
+    + `<div class="xs muted" style="margin-top:4px">${esc(m.responsibility)}</div>`;
+  return `<tr class="${cls}">
+    <td><div class="sh-tname"><span class="sh-tno">${m.no}</span><div><b>${esc(m.name)}</b>${m.draft ? ' <span class="chip chip-gold chip-sq sh-chip-xs" title="Not yet in an SOP: written from the nearest SOP for the team to check">Draft</span>' : ''}${m.flagged ? ` <span class="chip chip-red sh-chip-xs">${OP.icon('flag', 10)}${flags} flag${flags === 1 ? '' : 's'}</span>` : ''}
+      ${m.condition ? `<div class="xs muted">Only if: ${esc(m.condition)}</div>` : ''}</div></div></td>
+    <td>${ownerCell}</td>
+    <td class="nowrap"><div class="${cls ? 'strong' : ''}">${fmtDue(m.dueDate)}</div><div class="xs muted sh-sla">${m.slaLabel ? esc(m.slaLabel) : 'SLA not set'}</div></td>
+    <td>${done ? OP.chip('Completed', 'green') : OP.chip('Not Started', 'grey')}${hist}</td>
+    <td class="actions"><div class="row-tight" style="justify-content:flex-end">
+      ${done ? `<span class="green" title="Completed">${OP.icon('check', 18, 2.4)}</span>` : `<button class="btn btn-outline btn-xs" data-act="task" data-id="${m.id}" ${gate()}>Mark Complete</button>`}
+      <button class="btn btn-ghost btn-icon" data-act="task" data-id="${m.id}" title="View task details" aria-label="View task details">${OP.icon('eye', 16)}</button></div></td>
+  </tr>`;
+}
+
+/* Task Details & Completion */
+function openTask(ctx, msId){
+  const s = ctx.s, m = s.milestones.find(x => x.id === msId); if (!m) return;
+  const draw = root => {
+    const done = m.status === 'Completed';
+    const flags = (m.flagHistory || []).length;
+    const by = done ? userByName(m.completedBy) : null;
+    const list = a => a && a.length ? a.map(esc).join(', ') : '—';
+    const activity = [...(m.flagHistory || []).map(e => ({ kind:'flag', text:e.note, by:e.by, at:e.at })), ...(m.comments || []).map(e => ({ kind:'comment', text:e.text, by:e.by, at:e.at }))].sort((a, b) => a.at - b.at);
+    root.querySelector('.sh-task').innerHTML = `
+      <div class="sh-ms-status">
+        <div class="row-tight" style="flex-wrap:wrap"><span class="small strong ink2">Status:</span>${done ? OP.chip('Completed', 'green') : OP.chip('Not Started', 'grey')}
+          ${done && m.completedSlaHealth === 'Breached' ? OP.chip('After breach', 'red') : done && m.completedSlaHealth === 'At-Risk' ? OP.chip('Completed while at risk', 'gold') : ''}
+          ${!done ? slaChip(liveHealth(m.dueDate)) : ''}
+          ${m.flagged ? `<span class="chip chip-red">${OP.icon('flag', 11)}${flags} flag${flags === 1 ? '' : 's'}</span>` : ''}</div>
+        <div class="small muted">${m.slaLabel ? 'SLA: ' + esc(m.slaLabel) : 'SLA not set' + (m.slaNotSetReason ? ' (' + esc(m.slaNotSetReason) + ')' : '')}</div>
+      </div>
+      <div class="kv c2 sh-ms-info">
+        <div><div class="k">Completed by</div><div class="v">${done ? `<span class="who">${by ? OP.avatar(by) : avatarByName(m.completedBy)}<span class="nm">${esc(m.completedBy)}</span></span>` : '—'}</div></div>
+        <div><div class="k">Completed at</div><div class="v">${done ? fmtDue(m.completedAt) : '—'}</div></div>
+        <div><div class="k">Due date</div><div class="v">${fmtDue(m.dueDate)}</div></div>
+        <div><div class="k">Required role</div><div class="v">${esc(m.responsibility)}${isExternal(m.responsibility) ? ' (external)' : ''}</div></div>
+      </div>
+      <div class="sh-wb">
+        <div class="k">Stage</div><div>${esc(m.stage)} · task ${m.no} · ${esc(m.module || '')}</div>
+        <div class="k">Expected outcome</div><div>${esc(m.expectedOutcome || '—')}</div>
+        <div class="k">Documents</div><div>${list(m.documents)}</div>
+        <div class="k">Works with</div><div>${list(m.worksWith)}</div>
+        <div class="k">Hands off to</div><div>${list(m.handsOffTo)}</div>
+        ${m.condition ? `<div class="k">Only if</div><div>${esc(m.condition)}</div>` : ''}
+        ${m.lekkiVariant ? `<div class="k">At Lekki</div><div>${esc(m.lekkiVariant)}</div>` : ''}
+        ${m.draft ? '<div class="sh-wb-draft">Draft task: not yet in any SOP. It was written from the nearest SOP and needs the team to check it.</div>' : ''}
+      </div>
+      <div class="field" style="margin-top:16px"><label for="sh-ms-note">Completion note</label><textarea class="textarea" id="sh-ms-note" rows="2" placeholder="Add any relevant detail…" ${done ? 'readonly' : ''}>${esc(m.comment || '')}</textarea></div>
+      <div class="sh-act-head">${OP.icon('message', 14)} Field activity &amp; comments (${activity.length})</div>
+      <div class="sh-act-list">${activity.length ? activity.map(a => `<div class="sh-act">${avatarByName(a.by)}<div style="min-width:0;flex:1"><div class="row-tight" style="flex-wrap:wrap"><b class="small">${esc(a.by || 'Unknown')}</b>${a.kind === 'flag' ? `<span class="chip chip-red sh-chip-xs">${OP.icon('flag', 10)}Blocker flag</span>` : ''}<span class="xs muted" style="margin-left:auto">${timeAgo(a.at)}</span></div><div class="small ink2">${esc(a.text)}</div></div></div>`).join('') : '<div class="small muted">No activity yet.</div>'}</div>
+      <div class="sh-compose">
+        <textarea class="textarea" id="sh-ms-comment" rows="2" placeholder="Write a comment…"></textarea>
+        <div class="row" style="justify-content:space-between;margin-top:8px">
+          <label class="check sh-flagcheck" ${canEdit() ? '' : `title="${NO_EDIT}"`}><input type="checkbox" id="sh-ms-flag" ${canEdit() ? '' : 'disabled'}>${OP.icon('flag', 13)} Flag as blocker</label>
+          <button class="btn btn-outline btn-sm" id="sh-ms-post">Post</button>
+        </div>
+      </div>`;
+    const btn = root.querySelector('#sh-ms-complete'); if (btn) btn.style.display = done ? 'none' : '';
+    root.querySelector('#sh-ms-post').onclick = () => {
+      const text = root.querySelector('#sh-ms-comment').value.trim();
+      if (!text){ root.querySelector('#sh-ms-comment').closest('.sh-compose').classList.add('err'); OP.toast('Write something before posting.', 'error'); return; }
+      const isFlag = root.querySelector('#sh-ms-flag').checked, me = OP.me().name;
+      if (isFlag){ m.flagged = true; m.flagHistory = [...(m.flagHistory || []), { note:text, by:me, at:now() }];
+        OP.notify({ text:`Blocker flagged on ${s.id}: ${m.name}.`, href:OP.link('shipments', s.id, 'progress') }); }
+      else m.comments = [...(m.comments || []), { text, by:me, at:now() }];
+      draw(root); emitShip(s.id); refreshDetail(ctx);
+      OP.toast(isFlag ? 'Blocker flagged' : 'Comment added');
+    };
+  };
+  OP.modal({ title:'Task Details & Completion', sub:m.name, size:'wide', body:'<div class="sh-task"></div>',
+    onOpen:root => draw(root),
+    actions:[{ label:'Close' }, { label:'Mark Complete', kind:'primary', id:'sh-ms-complete', onClick:(close, root) => {
+      if (!canEdit()) return OP.toast(NO_EDIT, 'error');
+      m.status = 'Completed'; m.completedBy = OP.me().name; m.completedAt = now(); m.completedSlaHealth = liveHealth(m.dueDate);
+      m.comment = root.querySelector('#sh-ms-note').value.trim();
+      close(); emitShip(s.id); refreshDetail(ctx);
+      OP.toast(`Task marked complete${m.completedSlaHealth === 'Breached' ? ' (after breach)' : ''}`);
+    } }] });
+}
+
+/* ---------------- Documents ---------------- */
+const docTypeCell = d => !d.docType ? '<span class="muted">—</span>' : d.docType === OTHERS ? esc('Others' + (d.docTypeOther ? ' — ' + d.docTypeOther : '')) : esc(d.docType);
+function paneDocuments(pane, ctx){
+  const s = ctx.s;
+  const docs = s.documents.slice().sort((a, b) => b.uploadedOn - a.uploadedOn);
+  pane.innerHTML = `<div class="card">
+    <div class="card-head"><div class="sh-doccount"><span class="sh-docnum">${s.documents.length}</span><span class="small muted">document${s.documents.length === 1 ? '' : 's'} uploaded</span></div>
+      <button class="btn btn-primary" data-act="upload" ${gate()}>${OP.icon('upload', 17)}Upload Documents</button></div>
+    <div class="table-wrap sh-flat"><table class="tbl">
+      <thead><tr><th>File Name</th><th>Category</th><th>Document Type</th><th>Source</th><th>Uploaded By</th><th>Date &amp; Time</th><th class="actions">Actions</th></tr></thead>
+      <tbody>${docs.map(d => `<tr>
+        <td><div class="row-tight sh-fname">${OP.icon('doc', 16)}<b>${esc(d.name)}</b></div>${d.size ? `<div class="t-sub">${fmtBytes(d.size)}</div>` : ''}</td>
+        <td>${d.category ? `<span class="chip chip-grey chip-sq">${esc(d.category)}</span>` : '<span class="muted" style="font-style:italic">Uncategorised</span>'}</td>
+        <td>${docTypeCell(d)}</td><td>${sourceChip(d)}</td><td class="small">${esc(d.uploadedBy)}</td><td class="nowrap small">${fmtDT(d.uploadedOn)}</td>
+        <td class="actions"><button class="btn btn-ghost btn-icon" data-act="doc-menu" data-id="${d.id}" aria-label="Document actions">${OP.icon('more', 18)}</button></td></tr>`).join('')
+        || emptyRow(7, 'No documents uploaded yet.')}</tbody></table></div></div>`;
+}
+const MAX_MB = 25;
+function docPickers(dir, cat, type, other){
+  return `<div class="form-grid">
+    <div class="field"><label>Category <span class="req">*</span></label><select class="select" data-dp="cat">${OP.options(docCategories(dir), cat, 'Select category…')}</select></div>
+    <div class="field" data-dp-wrap="type" ${cat ? '' : 'hidden'}><label>Document type <span class="req">*</span></label><select class="select" data-dp="type">${cat ? OP.options(docTypes(dir, cat), type, 'Select document type…') : ''}</select></div>
+    <div class="field full" data-dp-wrap="other" ${type === OTHERS ? '' : 'hidden'}><label>Describe the document <span class="req">*</span></label><input class="input" data-dp="other" placeholder="e.g. Pre-shipment inspection waiver" value="${esc(other || '')}"></div>
+  </div>`;
+}
+function wirePickers(root, dir, onChange){
+  const cat = root.querySelector('[data-dp="cat"]'), type = root.querySelector('[data-dp="type"]'), other = root.querySelector('[data-dp="other"]');
+  cat.onchange = () => { type.innerHTML = cat.value ? OP.options(docTypes(dir, cat.value), '', 'Select document type…') : ''; root.querySelector('[data-dp-wrap="type"]').hidden = !cat.value; root.querySelector('[data-dp-wrap="other"]').hidden = true; other.value = ''; onChange(); };
+  type.onchange = () => { root.querySelector('[data-dp-wrap="other"]').hidden = type.value !== OTHERS; onChange(); };
+  other.oninput = onChange;
+  return () => { const c = cat.value, t = type.value, o = other.value.trim(); return { ok: !!c && !!t && (t !== OTHERS || !!o), category:c, docType:t, docTypeOther: t === OTHERS ? o : '' }; };
+}
+function wireDropzone(root, multiple, onFiles){
+  const dz = root.querySelector('.sh-dz'), input = dz.querySelector('input[type=file]');
+  dz.onclick = e => { if (e.target !== input) input.click(); };
+  dz.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); input.click(); } };
+  dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); };
+  dz.ondragleave = () => dz.classList.remove('over');
+  dz.ondrop = e => { e.preventDefault(); dz.classList.remove('over'); onFiles(Array.from(e.dataTransfer.files || []).slice(0, multiple ? 99 : 1)); };
+  input.onchange = () => { onFiles(Array.from(input.files || [])); input.value = ''; };
+}
+const dropzoneHtml = (multiple, title, sub) => `<div class="sh-dz" tabindex="0" role="button" aria-label="Choose files">${OP.icon('upload', 28)}<input type="file" ${multiple ? 'multiple' : ''} hidden>
+  <div class="strong">${title}</div><div class="small muted">${sub}</div></div>
+  <div class="xs muted" style="margin-top:8px">Supported formats: PDF, DOC, DOCX, XLS, XLSX, CSV, JPG, JPEG, PNG, GIF, ZIP · Maximum file size: ${MAX_MB} MB per file</div>`;
+function openUpload(ctx){
+  const s = ctx.s, dir = docDirection(s); let files = [];
+  OP.modal({ title:'Upload Documents', sub:`Add supporting files for ${s.id}. The checklist follows the ${dir.toLowerCase()} document list.`, size:'wide',
+    body:`${docPickers(dir, '', '', '')}<div style="margin-top:16px">${dropzoneHtml(true, 'Drag &amp; drop files here', 'or click to browse from your device')}</div><div class="sh-pills"></div>`,
+    onOpen(root){
+      const save = root.querySelector('#sh-up-save');
+      let read;
+      const sync = () => {
+        root.querySelector('.sh-pills').innerHTML = files.map((f, i) => `<div class="sh-pill">${OP.icon('doc', 14)}<span class="sh-pill-name">${esc(f.name)}</span><span class="xs muted">${fmtBytes(f.size)}</span><button class="op-x" data-rm="${i}" aria-label="Remove ${esc(f.name)}">${OP.icon('x', 14)}</button></div>`).join('');
+        save.disabled = !(files.length && read().ok);
+      };
+      read = wirePickers(root, dir, sync);
+      wireDropzone(root, true, list => { list.forEach(f => { if (f.size > MAX_MB * 1048576) OP.toast(`"${f.name}" exceeds the ${MAX_MB} MB limit`, 'error'); else files.push(f); }); sync(); });
+      root.querySelector('.sh-pills').onclick = e => { const b = e.target.closest('[data-rm]'); if (b){ files.splice(+b.dataset.rm, 1); sync(); } };
+      sync();
+    },
+    actions:[{ label:'Cancel' }, { label:'Upload Files', kind:'primary', id:'sh-up-save', onClick:(close, root) => {
+      const cat = root.querySelector('[data-dp="cat"]').value, type = root.querySelector('[data-dp="type"]').value, other = root.querySelector('[data-dp="other"]').value.trim();
+      if (!files.length || !cat || !type || (type === OTHERS && !other)) return;
+      files.forEach(f => s.documents.push({ id:makeId('doc'), name:f.name, category:cat, docType:type, docTypeOther: type === OTHERS ? other : '', uploadedBy:OP.me().name, uploadedOn:now(), fileUrl:URL.createObjectURL(f), size:f.size, source:null }));
+      close(); drawTabs(ctx); drawPane(ctx); OP.toast(`${files.length} document${files.length === 1 ? '' : 's'} uploaded`);
+    } }] });
+}
+function openReplace(ctx, d){
+  const s = ctx.s, dir = docDirection(s); let file = null;
+  OP.modal({ title:'Update File', sub:`Replacing the file for “${d.name}”`, body:`${docPickers(dir, d.category || '', d.docType || '', d.docTypeOther)}<div style="margin-top:16px">${dropzoneHtml(false, 'Select a replacement file', 'The file changes — category and document type can be corrected here too')}</div>`,
+    onOpen(root){
+      const save = root.querySelector('#sh-rp-save'); let read;
+      const sync = () => { save.disabled = !(file && read().ok); };
+      read = wirePickers(root, dir, sync);
+      wireDropzone(root, false, list => { const f = list[0]; if (!f) return; if (f.size > MAX_MB * 1048576) return OP.toast(`File exceeds the ${MAX_MB} MB limit`, 'error'); file = f; root.querySelector('.sh-dz .strong').textContent = f.name; sync(); });
+      sync();
+    },
+    actions:[{ label:'Cancel' }, { label:'Replace File', kind:'primary', id:'sh-rp-save', onClick:(close, root) => {
+      const cat = root.querySelector('[data-dp="cat"]').value, type = root.querySelector('[data-dp="type"]').value, other = root.querySelector('[data-dp="other"]').value.trim();
+      if (!file || !cat || !type) return;
+      Object.assign(d, { name:file.name, fileUrl:URL.createObjectURL(file), size:file.size, uploadedOn:now(), uploadedBy:OP.me().name, category:cat, docType:type, docTypeOther: type === OTHERS ? other : '', source:null });
+      close(); drawPane(ctx); OP.toast('File replaced');
+    } }] });
+}
+
+/* ---------------- Communications ---------------- */
+function paneComms(pane, ctx){
+  pane.innerHTML = `<div class="card card-pad">
+    <div class="card-title" style="margin-bottom:2px">Communications</div>
+    <p class="small muted sh-cap">Emails and WhatsApp messages matched to this shipment via ZELO ID or B/L Number.</p>
+    <div class="sh-inbox">
+      <div class="sh-ib-list">
+        <div class="sh-ib-head"><div class="seg light sh-ib-seg" id="sh-ib-seg"></div>
+          <label class="search sh-ib-search">${OP.icon('search', 16)}<input class="input" id="sh-ib-q" placeholder="Search messages…" value="${esc(ui.commSearch)}"></label></div>
+        <div class="sh-ib-scroll" id="sh-ib-items"></div>
+      </div>
+      <div class="sh-ib-detail"><div class="sh-ib-dhead" id="sh-ib-dhead"></div><div class="sh-ib-msgs" id="sh-ib-msgs"></div>
+        <div class="sh-ib-note" id="sh-ib-note" hidden>${OP.icon('lock', 13)} Read-only — replies aren't supported here. Continue this conversation in Outlook or WhatsApp.</div></div>
+    </div></div>`;
+  OP.qs('#sh-ib-q', pane).oninput = e => { ui.commSearch = e.target.value; drawComms(ctx); };
+  drawComms(ctx);
+}
+function drawComms(ctx){
+  const root = ctx.root, s = ctx.s;
+  if (!OP.qs('#sh-ib-items', root)) return;
+  const all = groupThreads(s.communications.slice().sort((a, b) => a.timestamp - b.timestamp));
+  const nE = all.filter(t => t[0].source === 'OUTLOOK').length, nW = all.length - nE;
+  OP.qs('#sh-ib-seg', root).innerHTML = [['all','All',all.length],['email','Email',nE],['whatsapp','WhatsApp',nW]].map(([k, l, n]) => `<button class="${ui.commFilter === k ? 'on' : ''}" data-act="comm-filter" data-f="${k}">${l} <span class="count-badge">${n}</span></button>`).join('');
+  let threads = all.filter(t => ui.commFilter === 'all' || (ui.commFilter === 'email') === (t[0].source === 'OUTLOOK'));
+  const q = ui.commSearch.trim().toLowerCase();
+  if (q) threads = threads.filter(t => { const c = threadContact(t); return [c.name, c.sub, ...t.map(m => m.content), ...t.map(m => m.subject || '')].join(' ').toLowerCase().includes(q); });
+  threads.sort((a, b) => b[b.length - 1].timestamp - a[a.length - 1].timestamp);
+  if (!threads.some(t => threadKey(t) === ui.selThread)) ui.selThread = threads[0] ? threadKey(threads[0]) : null;
+  if (ui.selThread) ui.readThreads.add(ui.selThread);
+  OP.qs('#sh-ib-items', root).innerHTML = threads.length ? threads.map(t => { const k = threadKey(t), c = threadContact(t), last = t[t.length - 1];
+    return `<button class="sh-ib-item ${ui.selThread === k ? 'on' : ''}" data-act="thread" data-key="${esc(k)}">${avatarByName(c.name)}
+      <span class="sh-ib-main"><span class="sh-ib-top"><b>${esc(c.name)}</b><span class="xs muted">${timeAgo(last.timestamp)}</span></span>
+      <span class="sh-ib-prev">${OP.icon(last.source === 'OUTLOOK' ? 'mail' : 'whatsapp', 12)}<span>${esc(last.subject || last.content)}</span></span></span>
+      ${ui.readThreads.has(k) ? '' : '<span class="sh-unread" aria-label="Unread"></span>'}</button>`; }).join('')
+    : `<div class="empty small" style="padding:36px 16px">${all.length ? 'No conversations match your search.' : 'No communications matched to this shipment yet.'}</div>`;
+  const th = threads.find(t => threadKey(t) === ui.selThread);
+  const dh = OP.qs('#sh-ib-dhead', root), msgs = OP.qs('#sh-ib-msgs', root), note = OP.qs('#sh-ib-note', root);
+  if (!th){ dh.innerHTML = ''; dh.hidden = true; msgs.innerHTML = '<div class="sh-ib-empty small muted">Select a conversation to view messages.</div>'; note.hidden = true; return; }
+  const c = threadContact(th), last = th[th.length - 1];
+  dh.hidden = false;
+  dh.innerHTML = `${avatarByName(c.name, 'av-md')}<div style="min-width:0;flex:1"><b class="sh-ib-dn">${esc(c.name)}</b><div class="xs muted sh-ib-ds">${esc(c.sub)} · Last message ${timeAgo(last.timestamp)}</div></div>
+    <span class="chip chip-grey">${th.length} ${th[0].source === 'OUTLOOK' ? (th.length === 1 ? 'mail' : 'mails') : (th.length === 1 ? 'message' : 'messages')}</span>`;
+  msgs.innerHTML = th.map(m => { const out = isOutgoing(m);
+    return `<div class="sh-bub-row ${out ? 'out' : ''}">${avatarByName(m.sender)}<div style="min-width:0"><div class="sh-bub">
+      ${m.source === 'OUTLOOK' && m.subject ? `<div class="strong small" style="margin-bottom:6px">${esc(m.subject)}</div>` : ''}<div class="sh-bub-body">${esc(m.content)}</div>
+      ${(m.attachments || []).map(a => `<div class="sh-att">${OP.icon('paperclip', 13)}<span>${esc(a.name)}</span><span class="xs muted" style="margin-left:auto">${fmtBytes(a.sizeBytes)}</span></div>`).join('')}</div>
+      <div class="sh-bub-meta xs muted">${OP.icon(m.source === 'OUTLOOK' ? 'mail' : 'whatsapp', 11)}${m.source === 'OUTLOOK' ? 'Email' : 'WhatsApp'} · ${esc(m.sender)} · ${fmtDT(m.timestamp)}</div></div></div>`; }).join('');
+  msgs.scrollTop = msgs.scrollHeight;
+  note.hidden = false;
+}
+
+/* ---------------- Simulate Communication ---------------- */
+function openSimulate(ctx){
+  const emailBits = EMAIL_WATCHLIST.map(r => `${r.address}${r.members.length ? ` (+ ${r.members.length} DL members)` : ''}`).join(', ');
+  const phoneBits = PHONE_WATCHLIST.map(r => `${r.number} — ${r.label}`).join(', ');
+  OP.modal({ title:'Simulate Incoming Communication', sub:'Draft a test email or WhatsApp message and run it through the same trigger policy and deterministic ZELO ID / B/L Number matcher used for real Outlook and WATI ingestion.', size:'wide',
+    body:`<div class="sh-watch small"><b>Active watch-list</b> (customer engagement trigger policy) — only messages sent or received by these are ingested at all.<br>Emails: ${esc(emailBits)}<br>Numbers: ${esc(phoneBits)}</div>
+    <div class="form-grid">
+      <div class="field"><label>Message type</label><select class="select" name="mode">${OP.options([{value:'new',label:'New conversation'},{value:'reply',label:'Reply to existing conversation'}], 'new')}</select></div>
+      <div class="field" data-w="thread" hidden><label>Existing conversation</label><select class="select" name="thread"></select></div>
+      <div class="field"><label>Source</label><select class="select" name="source">${OP.options([{value:'OUTLOOK',label:'Outlook (Email)'},{value:'WATI',label:'WATI (WhatsApp)'}], 'OUTLOOK')}</select></div>
+      <div class="field"><label>Sender <span class="req">*</span></label><input class="input" name="sender" placeholder="e.g. ops@carrier.com or +234 803 000 0000"></div>
+      <div class="field full" data-w="subject"><label>Subject</label><input class="input" name="subject" placeholder="e.g. RE: ${esc(ctx.s.id)} Vessel Update"></div>
+      <div class="field full" data-w="group" hidden><label>WhatsApp group name (optional)</label><input class="input" name="group" placeholder="e.g. Ops Team — Customer X"></div>
+      <div class="field full" data-w="phone" hidden><label>Phone number (used for trigger matching)</label><input class="input" name="phone" placeholder="e.g. +2348020001122"></div>
+      <div class="field full"><label>Recipients (comma-separated, optional)</label><input class="input" name="recipients" placeholder="e.g. ops@oneport365.com, finance@oneport365.com"></div>
+      <div class="field full"><label>Message content <span class="req">*</span></label><textarea class="textarea" name="content" rows="4" placeholder="Type the message body — include a ZELOxxxxxx ID or a shipment's Bill of Lading number to test matching…"></textarea></div>
+      <div class="field full"><label>Attachment file name(s) (comma-separated, optional)</label><input class="input" name="attachments" placeholder="e.g. Booking_Confirmation.pdf"></div>
+    </div>
+    <div class="sh-sim-result" hidden></div>`,
+    onOpen(root){
+      const f = n => root.querySelector(`[name="${n}"]`), w = n => root.querySelector(`[data-w="${n}"]`);
+      const vis = () => { const em = f('source').value === 'OUTLOOK'; w('subject').hidden = !em; w('group').hidden = em; w('phone').hidden = em; };
+      const prefill = () => { const th = allThreadsGlobal().find(t => threadKey(t) === f('thread').value); if (!th) return; const first = th[0];
+        f('source').value = first.source; f('source').disabled = true; vis();
+        f('subject').value = first.source === 'OUTLOOK' ? 'RE: ' + String(first.subject || '').replace(/^\s*(re|fwd?)\s*:\s*/i, '').trim() : '';
+        f('group').value = first.groupName || ''; f('phone').value = first.phone || ''; };
+      f('mode').onchange = () => { const reply = f('mode').value === 'reply'; w('thread').hidden = !reply; f('source').disabled = reply;
+        if (reply){ const ths = allThreadsGlobal().sort((a, b) => b[b.length - 1].timestamp - a[a.length - 1].timestamp);
+          f('thread').innerHTML = ths.map(t => { const refs = [...new Set(t.flatMap(c => c.matchedShipments || []))].join('/') || 'Unmatched'; const ch = t[0].source === 'OUTLOOK' ? 'Email' : (t[0].groupName ? 'WhatsApp group' : 'WhatsApp');
+            return `<option value="${esc(threadKey(t))}">[${esc(refs)}] ${esc(threadContact(t).name)} — ${ch}</option>`; }).join(''); prefill(); }
+        else { f('group').value = ''; f('phone').value = ''; f('subject').value = ''; } };
+      f('thread').onchange = prefill; f('source').onchange = vis; vis();
+    },
+    actions:[{ label:'Close' }, { label:'Ingest & Match', kind:'primary', onClick:(close, root) => {
+      const f = n => root.querySelector(`[name="${n}"]`);
+      const reply = f('mode').value === 'reply', source = f('source').value, sender = f('sender').value.trim(), content = f('content').value.trim();
+      f('sender').closest('.field').classList.toggle('err', !sender); f('content').closest('.field').classList.toggle('err', !content);
+      if (!sender || !content) return OP.toast('Sender and message content are required', 'error');
+      if (reply && !f('thread').value) return OP.toast('Choose an existing conversation to reply to', 'error');
+      const split = v => v.split(',').map(x => x.trim()).filter(Boolean);
+      let sourceThreadId = makeId('THREAD-SIM');
+      if (reply){ const th = allThreadsGlobal().find(t => threadKey(t) === f('thread').value); if (th) sourceThreadId = th[0].sourceThreadId || sourceThreadId; }
+      const attachments = split(f('attachments').value).map(name => ({ name, sizeBytes: 40000 + name.length * 500 }));
+      const c = { id:makeId('sim'), source, sender, recipients:split(f('recipients').value), subject: source === 'OUTLOOK' ? (f('subject').value.trim() || undefined) : undefined,
+        groupName: source === 'WATI' ? (f('group').value.trim() || undefined) : undefined, phone: source === 'WATI' ? (f('phone').value.trim() || undefined) : undefined,
+        content, timestamp:now(), sourceMessageId:makeId('MSG-SIM'), sourceThreadId, attachments };
+      const r = ingest(c);
+      const box = root.querySelector('.sh-sim-result'); box.hidden = false;
+      const pre = reply ? '<b>Added as a reply in the existing conversation.</b> ' : '';
+      const show = (html, bad) => { box.className = 'sh-sim-result ' + (bad ? 'bad' : 'ok'); box.innerHTML = pre + html; };
+      if (!r.triggered){ show("<b>Not ingested.</b> Sender and recipients aren't on the watched email/DL or phone list, so this message never entered the pipeline — per the customer engagement trigger policy, ZELO/B/L matching was not attempted.", true); OP.toast('Not on watch-list — communication not ingested', 'error'); }
+      else if (r.matches.length){ show(`<b>Matched to:</b> ${r.matches.map(id => `<a class="link" href="${OP.link('shipments', id, 'communications')}">${esc(id)}</a>`).join(', ')}${r.inherited ? ' (no ZELO ID/B-L Number in this message — inherited from its conversation trail)' : ''} — now visible in ${r.matches.length > 1 ? "each shipment's" : "the shipment's"} Communications tab${attachments.length ? ' and Documents tab' : ''}.`, false); OP.toast(`Communication matched to ${r.matches.join(', ')}`); }
+      else if (r.conflict){ show(`<b>Conflicting references detected</b> — the ZELO ID and B/L Number point to different shipments (ZELO → ${esc(r.zeloMatches.join(', ') || '—')}, B/L → ${esc(r.blMatches.join(', ') || '—')}). Per the matching rules, no association was made; the conflict is logged for review.`, true); OP.toast('Conflict detected — not associated', 'error'); }
+      else { show(`<b>No shipment reference recognised.</b>${r.invalidZelo.length ? ` ${esc(r.invalidZelo.join(', '))} doesn't exist.` : ''} This message was not stored against any shipment — there is no unmatched-communications queue in this MVP.`, true); OP.toast('No shipment reference recognised', 'error'); }
+      if (r.matches.includes(ctx.s.id)){ drawTabs(ctx); drawPane(ctx); }
+    } }] });
+}
+
+/* ---------------- Shipment Team ---------------- */
+function openTeam(ctx){
+  const s = ctx.s;
+  const st = { checked:new Set(teamIds(s)), primary:s.ownerId, resp:{}, open:null };
+  Object.keys(s.responsibilities || {}).forEach(uid => st.resp[uid] = [...s.responsibilities[uid]]);
+  const people = opsUsers();
+  const draw = root => {
+    root.querySelector('.sh-owners-list').innerHTML = people.map(u => {
+      const on = st.checked.has(u.id), prim = st.primary === u.id, mine = st.resp[u.id] || [];
+      return `<div class="sh-orow ${prim ? 'primary' : ''}">
+        <div class="sh-orow-main">
+          <input type="checkbox" class="sh-ocheck" data-o="check" data-u="${u.id}" ${on ? 'checked' : ''} aria-label="Include ${esc(u.name)}">
+          ${OP.avatar(u)}<div class="sh-oname"><b class="small">${esc(u.name)}</b><div class="xs muted">${esc(u.role)} · ${esc(u.branch)}</div></div>
+          ${on ? `<button type="button" class="sh-resp-btn" data-o="resp" data-u="${u.id}"><span>${mine.length ? esc(mine.join(', ')) : 'Add responsibility'}</span>${OP.icon(st.open === u.id ? 'chevDown' : 'chevRight', 13)}</button>
+            <button type="button" class="sh-crown-btn ${prim ? 'on' : ''}" data-o="primary" data-u="${u.id}" title="${prim ? 'Primary owner' : 'Make primary owner'}" aria-label="${prim ? 'Primary owner' : 'Make primary owner'}">${OP.icon('crown', 17)}</button>` : ''}
+        </div>
+        ${on && st.open === u.id ? `<div class="sh-resp-grid">${RESPONSIBILITIES.map(r => `<label class="check small"><input type="checkbox" data-o="toggle" data-u="${u.id}" data-r="${esc(r)}" ${mine.includes(r) ? 'checked' : ''}>${esc(r)}</label>`).join('')}</div>` : ''}
+      </div>`; }).join('');
+    const uncovered = RESPONSIBILITIES.filter(r => ![...st.checked].some(uid => (st.resp[uid] || []).includes(r)));
+    root.querySelector('.sh-uncovered').innerHTML = uncovered.length ? `${OP.icon('alert', 14)} Not covered by anyone: ${esc(uncovered.join(', '))}. Tasks for these roles will show as Unassigned.` : `${OP.icon('check', 14)} Every workbook role is covered.`;
+    root.querySelector('.sh-uncovered').className = 'sh-uncovered small ' + (uncovered.length ? 'warn' : 'ok');
+  };
+  OP.modal({ title:'Shipment Team', sub:'Select the people working on this shipment, assign responsibilities, and designate one Primary Owner.', size:'wide',
+    body:'<div class="sh-owners-list"></div><div class="sh-uncovered small"></div>',
+    onOpen(root){
+      draw(root);
+      root.querySelector('.sh-owners-list').addEventListener('click', e => {
+        const el = e.target.closest('[data-o]'); if (!el) return;
+        const uid = el.dataset.u, o = el.dataset.o;
+        if (o === 'check'){
+          if (!el.checked && uid === st.primary){ const rest = [...st.checked].filter(x => x !== uid); if (!rest.length){ el.checked = true; return OP.toast('A primary owner is required', 'error'); } st.checked.delete(uid); st.primary = rest[0]; OP.toast(`${OP.user(st.primary).name} is now the primary owner`); }
+          else if (el.checked) st.checked.add(uid); else st.checked.delete(uid);
+          if (st.open === uid && !el.checked) st.open = null;
+        } else if (o === 'primary'){ st.primary = uid; st.checked.add(uid); }
+        else if (o === 'resp'){ st.open = st.open === uid ? null : uid; }
+        else if (o === 'toggle'){ const arr = st.resp[uid] = st.resp[uid] || []; const r = el.dataset.r; const i = arr.indexOf(r); if (i >= 0) arr.splice(i, 1); else arr.push(r); }
+        else return;
+        draw(root);
+      });
+    },
+    actions:[{ label:'Cancel' }, { label:'Save', kind:'primary', onClick:close => {
+      s.ownerId = st.primary; s.supportingOwnerIds = [...st.checked].filter(id => id !== st.primary);
+      const fin = {}; st.checked.forEach(uid => fin[uid] = st.resp[uid] || []); s.responsibilities = fin;
+      close(); emitShip(s.id); refreshDetail(ctx); OP.toast('Shipment team updated');
+    } }] });
+}
+
+/* ---------------- Status ---------------- */
+function openStatus(ctx){
+  const s = ctx.s;
+  OP.modal({ title:'Update Shipment Status', sub:'Set the overall status of this job.',
+    body:`<div class="stack"><div class="field"><label for="sh-st">Shipment status</label><select class="select" id="sh-st">${OP.options(['Active','Completed','Cancelled'], s.status)}</select></div>
+      <div class="field"><label for="sh-st-note">Notes (optional)</label><textarea class="textarea" id="sh-st-note" rows="3" placeholder="Add context for this status change…"></textarea></div></div>`,
+    actions:[{ label:'Cancel' }, { label:'Save', kind:'primary', onClick:(close, root) => {
+      const v = root.querySelector('#sh-st').value, note = root.querySelector('#sh-st-note').value.trim();
+      if (v === s.status && !note) return close();
+      s.status = v; if (v === 'Active' && !s.activatedAt) s.activatedAt = now();
+      s.statusLog.push({ status:v, note, by:OP.me().name, at:now() });
+      close(); emitShip(s.id); refreshDetail(ctx);
+      if (v !== 'Active') OP.notify({ text:`${s.id} (${s.customer}) marked ${v}.`, href:OP.link('shipments', s.id) });
+      OP.toast(`Shipment status updated to ${v}`);
+    } }] });
+}
+
+/* ---------------- Edit ---------------- */
+function openEdit(ctx){
+  const s = ctx.s;
+  const quotes = D.quotes.filter(q => q.companyId === s.companyId || q.id === s.quoteId);
+  OP.modal({ title:'Edit Shipment', sub:'Update the core reference details for this job.', size:'wide',
+    body:`<div class="form-grid">
+      <div class="field"><label>Customer <span class="req">*</span></label><select class="select" name="companyId" required>${OP.options(D.companies.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(c => ({ value:c.id, label:c.name })), s.companyId, 'Select…')}</select></div>
+      <div class="field"><label>Quote reference</label><select class="select" name="quoteId">${OP.options(quotes.map(q => ({ value:q.id, label:`${q.id} · ${q.status}` })), s.quoteId || '', 'Not linked')}</select><span class="hint">Linking a quote also links its deal.</span></div>
+      <div class="field"><label>Bill of Lading (B/L)</label><input class="input" name="bl" value="${esc(s.bl || '')}"></div>
+      <div class="field"><label>Transport mode</label><select class="select" name="mode">${OP.options(TRANSPORT_MODES, s.mode)}</select></div>
+      <div class="field"><label>Service type</label><select class="select" name="serviceType">${OP.options(SERVICE_TYPES, s.serviceType)}</select></div>
+      <div class="field"><label>Incoterm</label><select class="select" name="incoterm">${OP.options(INCOTERMS, s.incoterm)}</select></div>
+      <div class="field"><label>Origin <span class="req">*</span></label><input class="input" name="origin" list="sh-dl-locs" value="${esc(s.origin || '')}" required></div>
+      <div class="field"><label>Destination <span class="req">*</span></label><input class="input" name="destination" list="sh-dl-locs" value="${esc(s.destination || '')}" required></div>
+      <div class="field"><label>Port of loading</label><input class="input" name="pol" list="sh-dl-ports" value="${esc(portLabel(s.pol))}"></div>
+      <div class="field"><label>Port of discharge</label><input class="input" name="pod" list="sh-dl-ports" value="${esc(portLabel(s.pod))}"></div>
+      <div class="field"><label>Carrier</label><input class="input" name="carrier" value="${esc(s.carrier || '')}"></div>
+      <div class="field"><label>Vessel / flight</label><input class="input" name="vessel" value="${esc(s.vessel || '')}"></div>
+      <div class="field"><label>ETD</label><input class="input" type="date" name="etd" value="${esc(s.etd || '')}"></div>
+      <div class="field"><label>ETA</label><input class="input" type="date" name="eta" value="${esc(s.eta || '')}"></div>
+    </div>${dataLists()}`,
+    actions:[{ label:'Cancel' }, { label:'Save Changes', kind:'primary', onClick:(close, root) => {
+      if (!OP.validate(root)) return;
+      const v = OP.formData(root);
+      if (v.etd && v.eta && v.eta < v.etd){ root.querySelector('[name="eta"]').closest('.field').classList.add('err'); return OP.toast('ETA must be on or after ETD', 'error'); }
+      const co = OP.company(v.companyId), q = v.quoteId ? OP.quote(v.quoteId) : null;
+      Object.assign(s, { companyId:v.companyId, customer:co ? co.name : s.customer, quoteId:q ? q.id : null, dealId:q ? q.dealId : (v.quoteId ? s.dealId : (s.quoteId ? null : s.dealId)),
+        bl:v.bl || null, mode:v.mode, serviceType:v.serviceType, incoterm:v.incoterm, origin:v.origin, destination:v.destination, pol:portFromLabel(v.pol), pod:portFromLabel(v.pod),
+        carrier:v.carrier || null, vessel:v.vessel || null, etd:v.etd || null, eta:v.eta || null, route:`${cityOf(v.origin)} → ${cityOf(v.destination)}` });
+      close(); emitShip(s.id); refreshDetail(ctx); OP.toast('Shipment details saved');
+    } }] });
+}
+
+/* ---------------- Containers ---------------- */
+function openContainer(ctx, cid){
+  const s = ctx.s, c = cid ? s.containerList.find(x => x.id === cid) : null;
+  OP.modal({ title: c ? 'Edit Container' : 'Add Container', sub:'Single-step entry — no assignment workflow.',
+    body:`<div class="form-grid">
+      <div class="field full"><label>Container number <span class="req">*</span></label><input class="input" name="number" required placeholder="e.g. OOCU7452209" value="${esc(c ? c.number : '')}"><span class="hint">Four-letter owner code followed by seven digits.</span></div>
+      <div class="field"><label>Size</label><select class="select" name="size">${OP.options(CONTAINER_SIZES, c ? c.size : '20ft')}</select></div>
+      <div class="field"><label>Type</label><select class="select" name="type">${OP.options(CONTAINER_TYPES, c ? c.type : 'Dry')}</select></div>
+      <div class="field"><label>Seal number (optional)</label><input class="input" name="seal" placeholder="e.g. SL-88213" value="${esc(c ? c.seal : '')}"></div>
+      <div class="field"><label>Weight (optional)</label><input class="input" name="weight" placeholder="e.g. 18,200 kg" value="${esc(c ? c.weight : '')}"></div>
+    </div>`,
+    actions:[{ label:'Cancel' }, { label: c ? 'Save Container' : 'Add Container', kind:'primary', onClick:(close, root) => {
+      if (!OP.validate(root)) return OP.toast('Container number is required', 'error');
+      const v = OP.formData(root); v.number = v.number.toUpperCase().replace(/\s+/g, '');
+      if (!/^[A-Z]{4}\d{6,7}$/.test(v.number)){ root.querySelector('[name="number"]').closest('.field').classList.add('err'); return OP.toast('Use four letters and seven digits, e.g. OOCU7452209', 'error'); }
+      if (s.containerList.some(x => x.number === v.number && x !== c)){ root.querySelector('[name="number"]').closest('.field').classList.add('err'); return OP.toast(`${v.number} is already on this shipment`, 'error'); }
+      if (c) Object.assign(c, v); else s.containerList.push(Object.assign({ id:makeId('cnt') }, v));
+      if (/Ocean/.test(s.mode)) s.containers = containerSummary(s.containerList);
+      close(); emitShip(s.id); drawPane(ctx); OP.toast(c ? 'Container updated' : 'Container added');
+    } }] });
+}
+
+/* ==========================================================================
+   Register
+   ========================================================================== */
+OP.register('shipments', {
+  title:'Shipments', icon:'ship',
+  badge: () => D.shipments.filter(s => slaOf(s) === 'Breached').length || null,
+  render(el, parts){
+    const root = OP.h('<div class="sh-root"></div>'); el.append(root);
+    if (!OP.can('shipments.view')){ root.innerHTML = `<div class="empty"><div class="e-ico">${OP.icon('lock', 24)}</div><h3>No access to Shipments</h3><p>Your role can't view shipments. Ask an admin to add the Shipments permission.</p></div>`; return; }
+    if (parts[0]) renderDetail(root, parts[0], parts[1]); else renderList(root);
+  },
+});
+})();
 
 </script>
 <script data-module="rfq">
@@ -6745,7 +8405,284 @@ OP.on('user', () => OP._renderRail?.());
 
 </script>
 <script data-module="leadership">
-OP.register('leadership', { title:'Leadership View', icon:'brain', render(el){ el.innerHTML = '<div class="empty"><div class="e-ico">'+OP.icon('brain',24)+'</div><h3>Leadership View</h3><p>Module being ported.</p></div>'; } });
+/* ==========================================================================
+   Leadership View — Key SLA Milestones
+   Ported from the Freight Operations Workspace. Every indicator reads the
+   same shipment.milestones that the Shipments Progress tab completes and
+   flags (OP.ship, set up by modules/shipments.js), so a Mark Complete or a
+   blocker flag there shows up here on the next render.
+   ========================================================================== */
+(function(){
+const D = OP.data;
+const esc = OP.esc;
+const DAY = 864e5;
+
+/* Leadership indicators for Booking and Post-Booking (numbers = steps on the
+   leadership process map). Trigger kinds: system event · whole stage · first
+   matching Progress task (missing → 'na' not part of service, or 'unset'). */
+const INDICATORS = [
+  { id:'job-opened', stage:'Booking', no:8, label:'Job opened', short:'Opened', trigger:{ kind:'system', event:'activated', note:'First time the shipment status is set to Active' } },
+  { id:'booking', stage:'Booking', no:9, label:'Booking', short:'Booking', trigger:{ kind:'stage', stage:'Booking', note:'Every Booking-stage task complete (ends at Gate 1)' } },
+  { id:'origin', stage:'Post-Booking', no:10, label:'Origin & sailing', short:'Origin', trigger:{ kind:'task', missing:'na', tasks:['Loading on vessel','Confirm flight departure to customer','Track flight; send ETA to customer','Track vessel; send ETA updates to customer','Exit warehouse or terminal; gate in to port','Pick up cargo; deliver to airport export warehouse','Load trucks at origin terminal'] } },
+  { id:'clearing', stage:'Post-Booking', no:11, label:'Pre-arrival & clearing', short:'Clearing', trigger:{ kind:'task', missing:'na', tasks:['Obtain exit and gate pass','Clear cargo: FA, IA, exit note, gate pass','Get Inspection Act; submit export documents to the shipping line','Export customs processing and inspection at the airport','Arrival notice to consignee','Clear border at Kraké / Seme'] } },
+  { id:'cost', stage:'Post-Booking', no:12, label:'Cost capture & check', short:'Cost', trigger:{ kind:'task', missing:'unset', note:'No cost task in the workbook for this service yet', tasks:['Reconcile costs against quote','Reconcile vendor costs against quote','Obtain airline invoice and pay','Obtain and pay freight invoice'] } },
+  { id:'invoice', stage:'Post-Booking', no:13, label:'Invoice & collect', short:'Invoice', trigger:{ kind:'task', missing:'unset', tasks:['Final invoice','Issue customer invoice','Issue final invoice'] } },
+  { id:'paid', stage:'Post-Booking', no:null, label:'Paid · docs released', short:'Paid', trigger:{ kind:'task', missing:'unset', note:'No document release task in the workbook for this service yet', tasks:['Release original documents after full payment or agreed terms','Approve and dispatch OBL / FECD to shipper','Approve dispatch of documents to customer','FECD closure; approve delivery of documents to customer','Release OBL or telex release to customer'] } },
+  { id:'delivery', stage:'Post-Booking', no:14, label:'Delivery & handover', short:'Delivery', trigger:{ kind:'task', missing:'na', skip:['VA-AFCBT-IMPORT'], tasks:['Return empty; get EIR; claim deposit refund','Obtain waybill from driver','Obtain Terminal Delivery Order','Pay air freight (prepaid or collect); release AWB','Approve and dispatch OBL / FECD to shipper','Deliver closing documents to shipper','Release OBL or telex release to customer'] } },
+  { id:'ack', stage:'Post-Booking', no:null, label:'Handover acknowledged', short:'Ack.', trigger:{ kind:'task', missing:'unset', note:'Customer portal click or signed form (not built yet)', tasks:['Dispatch documents; file customer acknowledgement','Deliver closing documents to shipper'] } },
+  { id:'survey', stage:'Post-Booking', no:null, label:'Survey answered', short:'Survey', trigger:{ kind:'system', event:'survey', note:'Auto-sent at handover; reminder at +3 days; closes at +7 days with no response' } },
+];
+const PRE_COLUMNS = [{ stage:'Prospecting', label:'Prospect' }, { stage:'Pre-Booking', label:'Pre-Booking' }];
+const STAGE_LABEL = { 'Booking':'Booking', 'Post-Booking':'Post Booking' };
+const SURVEY_REMIND = 3, SURVEY_CLOSE = 7;
+const SEV = { breached:4, atrisk:3, ontrack:2, upcoming:1, late:0, done:0, na:0, unset:0 };
+const STATE = {
+  done:{ label:'Hit SLA', chip:'green' }, late:{ label:'Completed after breach', chip:'red' }, breached:{ label:'Breached', chip:'red' }, atrisk:{ label:'At risk', chip:'gold' },
+  ontrack:{ label:'In progress', chip:'grey' }, upcoming:{ label:'Not started', chip:'grey' }, na:{ label:'Not applicable', chip:'grey' }, unset:{ label:'Trigger not set', chip:'grey' },
+};
+const HEALTH = { breached:{ label:'Breached', chip:'red' }, atrisk:{ label:'At risk', chip:'gold' }, ontrack:{ label:'On track', chip:'green' }, complete:{ label:'Complete', chip:'green' } };
+const G = {
+  check:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  bang:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><path d="M12 6v8M12 18.5v.5" stroke-linecap="round"/></svg>',
+  clock:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M12 7v5l3 2" stroke-linecap="round"/></svg>',
+  flag:'<svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M5 3v18h2v-7h9l-1.5-3.5L16 7H7V3z"/></svg>',
+};
+
+const S = () => OP.ship;
+const nowMs = () => S().nowMs();
+const done = m => m.status === 'Completed';
+function dur(ms){ const m = Math.max(1, Math.round(ms / 60000)); if (m < 60) return m + 'm'; const h = Math.round(m / 60); if (h < 24) return h + 'h'; const d = Math.floor(h / 24), rh = h % 24; return rh ? `${d}d ${rh}h` : `${d}d`; }
+const dayLbl = d => d ? d.toLocaleDateString('en-GB', { day:'2-digit', month:'short' }) : '—';
+const when = d => d ? S().fmtDue(d) : 'No due date';
+const lastFlag = m => { const h = m.flagHistory || []; return h.length ? h[h.length - 1] : null; };
+
+function triggerTasks(s, ind){
+  const tr = ind.trigger;
+  if (tr.kind === 'stage') return s.milestones.filter(m => m.stage === tr.stage);
+  if (tr.kind !== 'task' || (tr.skip || []).includes(s.serviceId)) return [];
+  for (const name of tr.tasks){ const m = s.milestones.find(x => x.name === name && S().isProgressStage(x.stage)); if (m) return [m]; }
+  return [];
+}
+/* One rule for every column: complete when all tasks are complete; breached as
+   soon as an open task is overdue; at risk when flagged or due within 2 days. */
+function evalGroup(tasks, prevDone){
+  const now = nowMs();
+  if (!tasks.length) return { state:'na', doneCount:0, total:0 };
+  const doneCount = tasks.filter(done).length, base = { doneCount, total:tasks.length };
+  const last = [...tasks].sort((a, b) => (a.dueDate || 0) - (b.dueDate || 0))[tasks.length - 1];
+  const due = last.dueDate || null;
+  if (doneCount === tasks.length){
+    const lastDone = [...tasks].sort((a, b) => a.completedAt - b.completedAt)[tasks.length - 1];
+    return { ...base, state: tasks.some(m => m.completedSlaHealth === 'Breached') ? 'late' : 'done', completedAt:lastDone.completedAt, due };
+  }
+  const open = tasks.filter(m => !done(m));
+  const overdue = open.filter(m => m.dueDate && m.dueDate.getTime() < now).sort((a, b) => a.dueDate - b.dueDate)[0];
+  const flagged = open.find(m => m.flagged);
+  if (overdue) return { ...base, state:'breached', due, overdueBy: now - overdue.dueDate, reason:`${overdue.name}: overdue by ${dur(now - overdue.dueDate)}`, flag:flagged };
+  if (flagged){ const f = lastFlag(flagged); return { ...base, state:'atrisk', due, reason:`Blocker flagged${f ? ': ' + f.note : ''}`, flag:flagged }; }
+  const soon = open.find(m => S().liveHealth(m.dueDate) === 'At-Risk');
+  if (soon) return { ...base, state:'atrisk', due, reason:`${soon.name}: due ${when(soon.dueDate)}` };
+  return { ...base, state: (prevDone || doneCount > 0) ? 'ontrack' : 'upcoming', due };
+}
+function evalActivated(s){ return s.activatedAt ? { state:'done', doneCount:1, total:1, completedAt:s.activatedAt, due:s.activatedAt } : { state:'upcoming', doneCount:0, total:1, due:null }; }
+function surveySentAt(evById){ const h = ['delivery','paid','invoice'].map(id => evById[id]).find(e => e && e.state !== 'na' && e.state !== 'unset'); return h && (h.state === 'done' || h.state === 'late') ? h.completedAt : null; }
+function evalSurvey(s, evById){
+  const sentAt = surveySentAt(evById);
+  if (!sentAt) return { state:'upcoming', doneCount:0, total:1, due:null, note:'Sent automatically at handover' };
+  const due = new Date(sentAt.getTime() + SURVEY_CLOSE * DAY), now = nowMs();
+  if (s.surveyResponse) return { state:'done', doneCount:1, total:1, completedAt:s.surveyResponse.at, due, note:`Customer responded · survey sent ${dayLbl(sentAt)}` };
+  if (now >= due.getTime()) return { state:'done', doneCount:1, total:1, completedAt:due, due, noResponse:true, note:`Closed with no response · survey sent ${dayLbl(sentAt)}` };
+  const age = (now - sentAt) / DAY;
+  if (age >= SURVEY_REMIND) return { state:'atrisk', doneCount:0, total:1, due, sentAt, reason:`No response ${Math.floor(age)} days after sending · reminder sent` };
+  return { state:'ontrack', doneCount:0, total:1, due, sentAt, note:`Survey sent ${S().fmtDT(sentAt)} · closes ${dayLbl(due)} if unanswered` };
+}
+function rollUp(inds){
+  const live = inds.filter(i => i.ev.state !== 'na' && i.ev.state !== 'unset');
+  const doneCount = live.filter(i => i.ev.state === 'done' || i.ev.state === 'late').length, base = { doneCount, total:live.length };
+  if (!live.length) return { ...base, state:'na' };
+  const dues = live.map(i => i.ev.due).filter(Boolean);
+  const due = dues.length ? new Date(Math.max(...dues)) : null;
+  if (doneCount === live.length) return { ...base, state: live.some(i => i.ev.state === 'late') ? 'late' : 'done', due, completedAt:new Date(Math.max(...live.map(i => i.ev.completedAt))) };
+  const br = live.filter(i => i.ev.state === 'breached').sort((x, y) => y.ev.overdueBy - x.ev.overdueBy)[0];
+  if (br) return { ...base, state:'breached', due, overdueBy:br.ev.overdueBy, reason:`${br.label}: ${br.ev.reason}` };
+  const risk = live.find(i => i.ev.state === 'atrisk');
+  if (risk) return { ...base, state:'atrisk', due, reason:`${risk.label}: ${risk.ev.reason}` };
+  return { ...base, state: live.some(i => i.ev.state === 'ontrack') || doneCount > 0 ? 'ontrack' : 'upcoming', due };
+}
+function analyse(s){
+  const evById = {}; let prevDone = true; const stages = [];
+  PRE_COLUMNS.forEach(c => { const tasks = s.milestones.filter(m => m.stage === c.stage); const ev = evalGroup(tasks, prevDone);
+    if (ev.state !== 'na') prevDone = ev.state === 'done' || ev.state === 'late'; stages.push({ label:c.label, stage:c.stage, tasks, indicators:null, ev }); });
+  ['Booking','Post-Booking'].forEach(stage => {
+    const indicators = INDICATORS.filter(i => i.stage === stage).map(ind => {
+      const tasks = triggerTasks(s, ind), tr = ind.trigger;
+      const ev = tr.event === 'activated' ? evalActivated(s) : tr.event === 'survey' ? evalSurvey(s, evById) : !tasks.length ? { state: tr.missing || 'na', doneCount:0, total:0 } : evalGroup(tasks, prevDone);
+      evById[ind.id] = ev;
+      if (ev.state !== 'na' && ev.state !== 'unset') prevDone = ev.state === 'done' || ev.state === 'late';
+      return { ind, label:ind.label, stage, tasks, ev };
+    });
+    stages.push({ label:STAGE_LABEL[stage], stage, tasks:indicators.flatMap(i => i.tasks), indicators, ev:rollUp(indicators) });
+  });
+  const tracked = stages.filter(c => c.ev.state !== 'na' && c.ev.state !== 'unset');
+  const worst = tracked.reduce((w, c) => SEV[c.ev.state] > SEV[w] ? c.ev.state : w, 'done');
+  const health = worst === 'breached' ? 'breached' : worst === 'atrisk' ? 'atrisk' : tracked.every(c => c.ev.state === 'done' || c.ev.state === 'late') ? 'complete' : 'ontrack';
+  const live = stages.filter(c => c.indicators).flatMap(c => c.indicators).filter(i => i.ev.state !== 'na' && i.ev.state !== 'unset');
+  const indCols = [...stages.slice(0, 2).map(c => ({ label:c.label, ev:c.ev, tasks:c.tasks })), ...stages.slice(2).flatMap(c => c.indicators.map(i => ({ label:i.label, ind:i.ind, ev:i.ev, tasks:i.tasks })))];
+  return { stages, indCols, health, done: live.filter(i => i.ev.state === 'done' || i.ev.state === 'late').length, total: live.length };
+}
+
+function glyph(state, flagged){
+  if (state === 'na') return '<span class="ld-glyph ld-g-na" aria-hidden="true">–</span>';
+  if (state === 'unset') return '<span class="ld-glyph ld-g-unset" aria-hidden="true">?</span>';
+  const inner = { done:G.check, late:G.check, breached:G.bang, atrisk:G.clock }[state] || '';
+  return `<span class="ld-glyph ld-g-${state}" aria-hidden="true">${inner}${flagged ? `<span class="ld-flagmark">${G.flag}</span>` : ''}</span>`;
+}
+function cellLabel(ev){
+  if (ev.state === 'na') return 'N/A';
+  if (ev.state === 'unset') return 'Not set';
+  if (ev.state === 'done') return dayLbl(ev.completedAt);
+  if (ev.state === 'late') return dayLbl(ev.completedAt) + ' · late';
+  if (ev.state === 'breached') return dur(ev.overdueBy) + ' over';
+  return dayLbl(ev.due);
+}
+const colFlag = c => (c.tasks || []).some(m => !done(m) && m.flagged);
+const chip = (st, map) => `<span class="chip chip-${map[st].chip}">${map[st].label}</span>`;
+
+const ui = { q:'', group:'health', view:'stages' };
+try { const v = localStorage.getItem('ld-view'); if (v === 'stages' || v === 'milestones') ui.view = v; const g = localStorage.getItem('ld-group'); if (g) ui.group = g; } catch(e){}
+const savePref = () => { try { localStorage.setItem('ld-view', ui.view); localStorage.setItem('ld-group', ui.group); } catch(e){} };
+
+function rowsFor(q){
+  const order = { breached:0, atrisk:1, ontrack:2, complete:3 };
+  S().ensureAll && S().ensureAll();
+  return D.shipments.filter(s => s.status === 'Active' && s.milestones && (!q || s.id.toLowerCase().includes(q) || String(s.customer).toLowerCase().includes(q) || String(s.route).toLowerCase().includes(q)))
+    .map(s => ({ s, a:analyse(s) })).sort((x, y) => order[x.a.health] - order[y.a.health] || x.s.id.localeCompare(y.s.id));
+}
+
+function drawKpis(root){
+  const all = rowsFor('');
+  const n = h => all.filter(r => r.a.health === h).length;
+  const breached = n('breached'), risk = n('atrisk'), ok = n('ontrack') + n('complete');
+  const pct = v => all.length ? Math.round(v / all.length * 100) + '% of active' : '—';
+  root.querySelector('#ld-kpis').innerHTML = `
+    <div class="kpi tint"><div class="k-label">Active shipments</div><div class="k-value">${all.length}</div><div class="k-meta">${D.shipments.filter(s => s.status === 'Completed').length} completed · ${D.shipments.filter(s => s.status === 'Cancelled').length} cancelled</div><span class="k-ico">${OP.icon('ship', 18)}</span></div>
+    <div class="kpi"><div class="k-label">On track</div><div class="k-value green">${ok}</div><div class="k-meta">${pct(ok)}</div><span class="k-ico">${OP.icon('check', 18)}</span></div>
+    <div class="kpi"><div class="k-label">At risk</div><div class="k-value gold">${risk}</div><div class="k-meta">Flagged or due within 2 days</div><span class="k-ico ld-ico-gold">${OP.icon('clock', 18)}</span></div>
+    <div class="kpi"><div class="k-label">Breached</div><div class="k-value red">${breached}</div><div class="k-meta">An open task is past its SLA</div><span class="k-ico ld-ico-red">${OP.icon('alert', 18)}</span></div>`;
+}
+
+function table(rows){
+  const cols = ui.view === 'stages' ? rows[0].a.stages : rows[0].a.indCols;
+  const keyHead = c => `<th class="key">${c.ind && c.ind.no ? `<small>${c.ind.no}</small>` : c.ind ? '<small>&nbsp;</small>' : ''}${esc(c.label)}</th>`;
+  return `<div class="ld-tbl-wrap"><table class="ld-matrix ${ui.view === 'milestones' ? 'wide' : ''}">
+    <thead><tr><th>Shipment</th><th>Product</th><th>Owner</th>${cols.map(keyHead).join('')}<th>Indicators</th><th>Health</th></tr></thead>
+    <tbody>${rows.map(({ s, a }) => { const lead = OP.user(s.ownerId), p = S().productOf(s); const cs = ui.view === 'stages' ? a.stages : a.indCols;
+      return `<tr class="ld-row" data-ref="${s.id}" tabindex="0" aria-label="Open ${esc(s.id)} milestones">
+        <td><div class="ld-ref">${esc(s.id)}</div><div class="ld-cust">${esc(s.customer)}</div><div class="ld-route">${esc(s.route)}</div></td>
+        <td><div class="ld-tier1">${esc(p.tier1)}</div><div class="ld-tier2">${esc(p.tier2)}</div></td>
+        <td>${lead ? `<span class="who">${OP.avatar(lead)}<span class="nm">${esc(lead.name)}</span></span>` : '<span class="muted">Unassigned</span>'}</td>
+        ${cs.map((c, i) => `<td class="${i === 0 ? 'ld-first' : ''}" title="${esc(c.label)}: ${STATE[c.ev.state].label}${c.ev.reason ? ' — ' + esc(c.ev.reason) : ''}"><div class="ld-ms ${c.ev.state}">${glyph(c.ev.state, colFlag(c))}<span class="lbl">${cellLabel(c.ev)}</span></div></td>`).join('')}
+        <td class="ld-tasks" title="${a.done} of ${a.total} indicators complete">${a.done} / ${a.total}<div class="ld-bar"><i style="width:${a.total ? a.done / a.total * 100 : 0}%"></i></div></td>
+        <td>${chip(a.health, HEALTH)}</td></tr>`; }).join('')}</tbody></table></div>`;
+}
+function drawMatrix(root){
+  const q = ui.q.trim().toLowerCase();
+  const rows = rowsFor(q);
+  const box = root.querySelector('#ld-pipeline');
+  if (!rows.length){ box.innerHTML = `<div class="empty"><div class="e-ico">${OP.icon('search', 22)}</div><h3>No active shipments match “${esc(ui.q)}”</h3><p>Try a shipment number, customer or route.</p></div>`; return; }
+  let groups;
+  if (ui.group === 'none') groups = [{ title:'All active shipments', rows }];
+  else {
+    const keyOf = ui.group === 'health' ? r => HEALTH[r.a.health].label : ui.group === 'product' ? r => S().productOf(r.s).tier1 : r => (OP.user(r.s.ownerId) || { name:'Unassigned' }).name;
+    const order = ui.group === 'health' ? ['Breached','At risk','On track','Complete'] : null;
+    const map = new Map(); rows.forEach(r => { const k = keyOf(r); if (!map.has(k)) map.set(k, []); map.get(k).push(r); });
+    groups = [...map.entries()].sort((a, b) => order ? order.indexOf(a[0]) - order.indexOf(b[0]) : a[0].localeCompare(b[0])).map(([title, rs]) => ({ title, rows:rs }));
+  }
+  box.innerHTML = groups.map(g => `<section class="ld-group"><div class="ld-group-head"><h3>${esc(g.title)}</h3><span>${g.rows.length} shipment${g.rows.length === 1 ? '' : 's'}</span></div>${table(g.rows)}</section>`).join('');
+}
+
+function legend(){
+  const items = [['done','Hit SLA'],['late','Done after breach'],['breached','Breached'],['atrisk','At risk'],['ontrack','In progress'],['upcoming','Not started'],['na','Not applicable'],['unset','Trigger not set']];
+  return `<div class="ld-legend">${items.map(([k, l]) => `<span class="ld-leg">${glyph(k)}${l}</span>`).join('')}<span class="ld-leg"><span class="ld-glyph ld-g-ontrack"><span class="ld-flagmark">${G.flag}</span></span>Blocker flagged</span></div>`;
+}
+
+/* ---------------- drawer ---------------- */
+function openDrawer(id, root){
+  const s = OP.ship.ensure(OP.shipment(id)); if (!s) return;
+  const dr = OP.drawer({ eyebrow:'', title:'', width:600, body:'<div class="ld-dbody"></div>', foot:`<div class="ld-dfoot"><span class="small muted ld-updated"></span><a class="btn btn-dark btn-sm" href="${OP.link('shipments', s.id, 'progress')}">Open Progress tab${OP.icon('arrowRight', 15)}</a></div>`,
+    onOpen(w){ w.querySelector('.op-drawer').classList.add('ld-drawer'); } });
+  const draw = () => {
+    const a = analyse(s), p = S().productOf(s), w = dr.root;
+    w.querySelector('.op-drawer-head > div').innerHTML = `<div class="eyebrow">${esc(p.tier1)} · ${esc(p.tier2)}</div><h3>${esc(s.id)} · ${esc(s.customer)}</h3>
+      <div class="ld-facts"><div><div class="k">Route</div><div class="v">${esc(s.route)}</div></div><div><div class="k">Primary owner</div><div class="v">${esc((OP.user(s.ownerId) || {}).name || '—')}</div></div>
+      <div><div class="k">Health</div><div class="v">${chip(a.health, HEALTH)}</div></div><div><div class="k">ETD</div><div class="v">${OP.fmt.date(s.etd)}</div></div></div>`;
+    const taskRow = m => {
+      const dn = done(m), over = !dn && m.dueDate && m.dueDate.getTime() < nowMs(), owner = S().resolveOwners(s, m.responsibility)[0], f = lastFlag(m);
+      const right = dn ? `<div class="td ${m.completedSlaHealth === 'Breached' ? 'bad' : 'ok'}">${m.completedSlaHealth === 'Breached' ? 'After breach' : 'Done'}<br><span>${m.completedAt ? dayLbl(m.completedAt) : ''}</span></div>`
+        : `<div class="td ${over ? 'bad' : ''}">${over ? dur(nowMs() - m.dueDate) + ' over' : 'Due'}<br><span>${when(m.dueDate)}</span></div>`;
+      return `<div class="ld-task"><span class="tick ${dn ? 'on' : ''}">${dn ? G.check : ''}</span>
+        <div><div class="tn">${esc(m.name)}</div><div class="tm">${owner ? esc(owner.name) + ' · ' : ''}${esc(m.responsibility)}</div>
+        ${!dn && m.flagged && f ? `<div class="tf">${OP.icon('flag', 11)} ${esc(f.note)} <span class="muted">— ${esc(f.by)}, ${S().fmtDT(new Date(f.at))}</span></div>` : ''}</div>${right}</div>`;
+    };
+    const whenLine = e => (e.state === 'done' || e.state === 'late') ? `Completed ${S().fmtDT(e.completedAt)}` : e.due ? `Due ${when(e.due)}` : '';
+    const indRow = c => { const e = c.ev, st = e.state, ind = c.ind;
+      const sub = e.note ? esc(e.note) : st === 'unset' ? `Trigger not set · ${esc(ind.trigger.note || 'to be defined')}` : st === 'na' ? `Not part of ${esc(p.tier2)}` : whenLine(e);
+      return `<div class="ld-ind ${st}"><div class="ld-ind-top">${glyph(st, colFlag(c))}
+        <div class="ld-ind-name"><b>${ind.no ? `<span class="ld-ind-no">${ind.no}</span>` : ''}${esc(ind.label)}</b><span>${sub}</span></div>${chip(st, STATE)}</div>
+        ${e.reason ? `<div class="ld-ind-body"><div class="ld-reason ${st === 'breached' ? 'bad' : 'warn'}">${esc(e.reason)}</div></div>` : ''}
+        ${ind.id === 'survey' && e.sentAt && st !== 'done' ? `<div class="ld-ind-body"><button class="btn btn-outline btn-xs" data-survey="1">Demo: record customer survey response</button></div>` : ''}
+        ${c.tasks.length && ind.trigger.kind !== 'system' ? `<details class="ld-team"><summary><span>Team tasks</span><span class="muted">${c.tasks.filter(done).length}/${c.tasks.length} done</span></summary>${c.tasks.map(taskRow).join('')}</details>` : ''}
+      </div>`; };
+    const stageBlock = c => { const e = c.ev, st = e.state;
+      const sub = c.indicators ? `${e.doneCount} of ${e.total} indicators complete${whenLine(e) ? ' · ' + whenLine(e) : ''}` : whenLine(e);
+      return `<div class="ld-stage"><div class="ld-spine">${glyph(st, colFlag(c))}<span class="line"></span></div><div class="ld-sbody">
+        <div class="ld-stop"><h4>${esc(c.label)}</h4>${chip(st, STATE)}</div><div class="ld-ssub">${sub}</div>
+        ${c.indicators ? `<div class="ld-ind-list">${c.indicators.filter(i => i.ev.state !== 'na').map(indRow).join('')}</div>`
+          : `<details class="ld-team"><summary><span>Tasks in this stage</span><span class="muted">${e.doneCount}/${e.total} done</span></summary>${c.tasks.map(taskRow).join('')}</details>`}
+      </div></div>`; };
+    w.querySelector('.ld-dbody').innerHTML = a.stages.map(stageBlock).join('');
+    w.querySelector('.ld-updated').textContent = `${a.done} of ${a.total} indicators complete`;
+  };
+  draw();
+  dr.root.querySelector('.op-drawer-body').addEventListener('click', e => {
+    if (e.target.closest('[data-survey]')){ s.surveyResponse = { at:S().now() }; OP.emit('data', { type:'shipment', id:s.id }); draw(); drawKpis(root); drawMatrix(root); OP.toast('Survey response recorded'); }
+  });
+  ui.drawer = { draw, close:dr.close };
+}
+
+let timer = null;
+OP.register('leadership', {
+  title:'Leadership View', icon:'brain',
+  render(el){
+    const root = OP.h('<div class="ld-root"></div>'); el.append(root);
+    OP.setCrumbs([{ label:'Leadership View' }]);
+    if (!OP.can('leadership.view')){ root.innerHTML = `<div class="empty"><div class="e-ico">${OP.icon('lock', 24)}</div><h3>No access to Leadership View</h3><p>Your role can't view leadership dashboards. Switch to a Leadership or Super Admin user to see it.</p></div>`; return; }
+    if (!OP.ship){ root.innerHTML = `<div class="empty"><div class="e-ico">${OP.icon('brain', 24)}</div><h3>Milestone data isn't loaded</h3><p>The Shipments module provides the task data this view reads.</p></div>`; return; }
+    root.innerHTML = `
+      <div class="ld-intro"><div><h2 class="ld-title">Key SLA Milestones</h2><p class="small muted">Leadership progress indicators for every active shipment, updated live from the Ops team's work in each shipment's Progress tab.</p></div></div>
+      <div class="kpis k4" id="ld-kpis"></div>
+      <div class="toolbar">
+        <label class="search">${OP.icon('search', 18)}<input class="input" id="ld-q" placeholder="Search shipment, customer or route…" value="${esc(ui.q)}"></label>
+        <select class="select" id="ld-group" aria-label="Group by">${OP.options([{value:'health',label:'Group by health'},{value:'product',label:'Group by product'},{value:'owner',label:'Group by owner'},{value:'none',label:'No grouping'}], ui.group)}</select>
+        <div class="seg" role="tablist" aria-label="Columns"><button class="${ui.view === 'stages' ? 'on' : ''}" data-view="stages">Stages</button><button class="${ui.view === 'milestones' ? 'on' : ''}" data-view="milestones">Milestones</button></div>
+      </div>
+      ${legend()}
+      <div class="card ld-card" id="ld-pipeline"></div>`;
+    drawKpis(root); drawMatrix(root);
+    root.querySelector('#ld-q').oninput = e => { ui.q = e.target.value; drawMatrix(root); };
+    root.querySelector('#ld-group').onchange = e => { ui.group = e.target.value; savePref(); drawMatrix(root); };
+    root.addEventListener('click', e => {
+      const v = e.target.closest('[data-view]');
+      if (v){ ui.view = v.dataset.view; savePref(); root.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b === v)); drawMatrix(root); return; }
+      const r = e.target.closest('tr[data-ref]'); if (r) openDrawer(r.dataset.ref, root);
+    });
+    root.addEventListener('keydown', e => { const r = e.target.closest && e.target.closest('tr[data-ref]'); if (r && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); openDrawer(r.dataset.ref, root); } });
+    clearInterval(timer);
+    timer = setInterval(() => { if (!document.body.contains(root)){ clearInterval(timer); return; } drawKpis(root); drawMatrix(root); }, 60000);
+  },
+});
+OP.on('data', p => { if (p && p.type === 'shipment' && OP.current && OP.current.mod === 'leadership' && !document.querySelector('.op-drawer-wrap,.op-overlay')) OP.refresh(); });
+})();
 
 </script>
 <script data-module="boot">
