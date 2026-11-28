@@ -310,5 +310,5 @@ OP.switchUser = () => {
     actions:[{label:'Cancel'},{label:'Switch', kind:'dark', onClick:(close, root)=>{ OP.data.currentUserId = root.querySelector('#sw-user').value; close(); OP.qs('#rail-me').textContent = OP.me().initials; OP.emit('user', OP.me()); OP.toast(`Now viewing as ${OP.me().name}`); OP.refresh(); }}]});
 };
 /** role-based permission check used by modules: OP.can('rates.upload') */
-OP.can = (perm) => { const me = OP.me(); if (!me) return false; const role = (OP.data.roles||[]).find(r => r.name === me.role); if (!role) return true; return role.permissions.includes('*') || role.permissions.includes(perm) || role.permissions.includes(perm.split('.')[0]+'.*'); };
+OP.can = (perm) => { const me = OP.me(); if (!me) return false; const role = (OP.data.roles||[]).find(r => r.name === me.role); if (!role) return false; return role.permissions.includes('*') || role.permissions.includes(perm) || role.permissions.includes(perm.split('.')[0]+'.*'); };
 })();
