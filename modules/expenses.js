@@ -1,0 +1,1 @@
+OP.register('expenses', { title:'Expense & Payables', icon:'money', render(el){ el.innerHTML = '<div class="empty"><div class="e-ico">'+OP.icon('money',24)+'</div><h3>Expense & Payables</h3><p>Module being ported.</p></div>'; } });

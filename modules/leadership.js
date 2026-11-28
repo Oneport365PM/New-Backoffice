@@ -1,0 +1,1 @@
+OP.register('leadership', { title:'Leadership View', icon:'brain', render(el){ el.innerHTML = '<div class="empty"><div class="e-ico">'+OP.icon('brain',24)+'</div><h3>Leadership View</h3><p>Module being ported.</p></div>'; } });

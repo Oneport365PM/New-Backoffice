@@ -1,0 +1,1 @@
+OP.register('quotes', { title:'Quotes', icon:'quote', render(el){ el.innerHTML = '<div class="empty"><div class="e-ico">'+OP.icon('quote',24)+'</div><h3>Quotes</h3><p>Module being ported.</p></div>'; } });

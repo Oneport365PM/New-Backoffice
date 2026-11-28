@@ -1,0 +1,918 @@
+<title>OnePort 365 Backoffice</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
+<style>
+/* ==========================================================================
+   OnePort 365 Backoffice — shared design system
+   Layout: narrow dark-green icon rail (expands with labels) + white top bar
+   with page title and wordmark; content on a light warm-grey ground.
+   Single light look on purpose: it mirrors the live Backoffice.
+   Every module uses these tokens + components. Module-specific CSS must be
+   scoped with the module's prefix (crm-, rt-, um-, sh-, rq-, qt-, ex-, ld-).
+   ========================================================================== */
+:root{
+  color-scheme: light;
+  /* brand */
+  --rail:#023819;          /* sidebar rail, dark buttons, headings */
+  --rail-2:#0a4a25;        /* rail hover */
+  --ink:#0f2a1a;           /* primary text / titles */
+  --ink-2:#3c4a40;         /* secondary text */
+  --muted:#7a8278;         /* captions, meta */
+  --lime:#BFFB4F;          /* primary action */
+  --lime-hover:#abe83a;
+  --lime-soft:#eef8d9;
+  --gold:#F5B818;          /* active rail tile */
+  --gold-ink:#c99a06;      /* money amounts on cards, Spot/Growth chips */
+  --gold-soft:#fff6df;
+  --gold-line:#f0cf6e;
+  /* surfaces */
+  --bg:#f6f6f3;
+  --surface:#ffffff;
+  --surface-2:#f4f6ef;     /* table header, tinted rows */
+  --tint:#eef3e6;          /* highlighted KPI card */
+  --tint-ico:#e2efcd;      /* KPI icon tile */
+  --line:#e7e9e2;
+  --line-2:#d9ddd3;
+  /* semantic */
+  --ok:#1f8a3b;  --ok-soft:#e6f4e4; --ok-line:#a9d7a8;
+  --bad:#d92d20; --bad-soft:#fdeceb; --bad-line:#f3b2ad; --bad-row:#fdf0f0;
+  --warn:#9a6a00;--warn-soft:#fff3d6;
+  --info:#22579a;--info-soft:#e5eefb;
+  --grey-chip:#f0f1ec; --grey-chip-line:#c9ccc4;
+  /* type */
+  --font:"Poppins","Segoe UI",system-ui,-apple-system,sans-serif;
+  --radius:12px; --radius-sm:8px; --radius-xs:6px;
+  --shadow-1:0 1px 2px rgba(16,40,24,.05),0 1px 3px rgba(16,40,24,.04);
+  --shadow-2:0 2px 6px rgba(16,40,24,.06),0 8px 24px -10px rgba(16,40,24,.18);
+  --shadow-3:0 6px 16px rgba(16,40,24,.08),0 24px 48px -18px rgba(16,40,24,.28);
+  --rail-w:78px; --rail-w-open:232px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+h1,h2,h3,h4{margin:0;color:var(--ink);text-wrap:balance}
+:focus-visible{outline:2px solid var(--rail);outline-offset:2px}
+.tnum{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)} .ink2{color:var(--ink-2)} .strong{font-weight:600}
+.gold{color:var(--gold-ink)} .red{color:var(--bad)} .green{color:var(--ok)}
+.small{font-size:12px} .xs{font-size:11px}
+.nowrap{white-space:nowrap}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.row-tight{display:flex;align-items:center;gap:6px}
+.spacer{flex:1}
+.stack{display:flex;flex-direction:column;gap:16px}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media (max-width:900px){.grid-3,.grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:rgba(2,56,25,.18);border-radius:10px}
+::-webkit-scrollbar-track{background:transparent}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------------- App shell ---------------- */
+.app{display:flex;min-height:100%}
+.rail{width:var(--rail-w);flex:none;background:var(--rail);display:flex;flex-direction:column;align-items:stretch;gap:6px;
+  padding:22px 17px 20px;position:sticky;top:0;height:100vh;z-index:40;transition:width .18s ease}
+.rail .r-item{display:flex;align-items:center;gap:12px;height:44px;border-radius:10px;color:#eef3ea;text-decoration:none;padding:0 12px;
+  white-space:nowrap;overflow:hidden;position:relative}
+.rail .r-item svg{flex:none}
+.rail .r-item .r-label{font-size:13.5px;font-weight:500;opacity:0;transition:opacity .12s}
+.rail .r-item:hover{background:var(--rail-2)}
+.rail .r-item.on{background:var(--gold);color:var(--rail)}
+.rail .r-item .r-badge{position:absolute;top:6px;left:28px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--bad);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center}
+.rail .r-tip{position:fixed;left:calc(var(--rail-w) + 6px);background:var(--ink);color:#fff;font-size:12px;font-weight:500;padding:6px 10px;border-radius:6px;pointer-events:none;z-index:100;white-space:nowrap}
+.rail .r-gap{height:10px}
+.rail .me{margin-top:auto;width:40px;height:40px;border-radius:50%;background:#3aa34c;color:#fff;font-size:12.5px;font-weight:600;display:grid;place-items:center;border:0;align-self:flex-start;margin-left:2px}
+.app.rail-open .rail{width:var(--rail-w-open)}
+.app.rail-open .rail .r-item .r-label{opacity:1}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{background:var(--surface);display:flex;align-items:center;gap:14px;min-height:82px;position:sticky;top:env(safe-area-inset-top,0px);z-index:30;
+  padding-block:14px;padding-left:max(28px,env(safe-area-inset-left,0px));padding-right:max(28px,env(safe-area-inset-right,0px))}
+.topbar .tb-toggle{width:36px;height:36px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);display:grid;place-items:center;color:var(--ink-2)}
+.topbar .tb-toggle:hover{border-color:var(--rail);color:var(--rail)}
+.topbar .tb-title{font-size:17px;font-weight:700;color:var(--ink)}
+.topbar .tb-crumbs{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);flex-wrap:wrap}
+.topbar .tb-crumbs a{text-decoration:none;color:var(--muted)} .topbar .tb-crumbs a:hover{color:var(--rail)}
+.topbar .tb-crumbs .cur{color:var(--ink);font-weight:600}
+.topbar .tb-actions{margin-left:auto;display:flex;align-items:center;gap:14px}
+.wordmark{display:flex;align-items:center;gap:6px;color:var(--rail);text-decoration:none}
+.wordmark .wm-text{display:flex;flex-direction:column;line-height:1;align-items:flex-end}
+.wordmark .wm-text span{font-size:19px;font-weight:500;letter-spacing:-.3px}
+.wordmark .wm-text b{font-size:19px;font-weight:800;letter-spacing:-.5px;margin-top:-2px}
+.content{flex:1;min-width:0;padding-block:24px 56px;padding-left:max(28px,env(safe-area-inset-left,0px));padding-right:max(28px,env(safe-area-inset-right,0px))}
+@media (max-width:760px){
+  :root{--rail-w:60px}
+  .rail{padding:16px 8px}
+  .rail .r-item{padding:0 10px}
+  .topbar{min-height:64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .content{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .wordmark .wm-text{display:none}
+}
+
+/* ---------------- Page header / tabs ---------------- */
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.page-head h1{font-size:22px;font-weight:700}
+.page-head .sub{font-size:13px;color:var(--muted);margin-top:2px}
+.back{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--muted);text-decoration:none;background:none;border:0;padding:0;margin-bottom:14px}
+.back:hover{color:var(--rail)}
+.tabs-card{background:var(--surface);border-radius:var(--radius);padding:0 10px;margin-bottom:20px;overflow-x:auto}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs-card .tabs{border-bottom:0}
+.tab{background:none;border:0;padding:16px 18px 14px;color:var(--ink-2);font-size:14.5px;font-weight:500;display:inline-flex;align-items:center;gap:8px;
+  border-bottom:2.5px solid transparent;white-space:nowrap;text-decoration:none}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--rail);font-weight:600;border-bottom-color:var(--rail)}
+.tab .count{font-weight:500}
+
+/* ---------------- KPI cards ---------------- */
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-bottom:20px}
+.kpis.k4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1000px){.kpis,.kpis.k4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.kpis,.kpis.k4{grid-template-columns:1fr}}
+.kpi{background:var(--surface);border-radius:var(--radius);padding:22px 20px 20px;position:relative;min-width:0}
+.kpi.tint{background:var(--tint)}
+.kpi .k-label{font-size:13.5px;color:var(--ink-2);font-weight:500}
+.kpi .k-value{font-size:27px;font-weight:700;color:var(--rail);margin-top:14px;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi .k-value.gold{color:var(--gold-ink)} .kpi .k-value.red{color:var(--bad)}
+.kpi .k-meta{font-size:13px;color:var(--ink-2);margin-top:6px}
+.kpi .k-ico{position:absolute;top:18px;right:18px;width:32px;height:32px;border-radius:8px;background:var(--tint-ico);display:grid;place-items:center;color:var(--rail)}
+
+/* ---------------- Cards ---------------- */
+.card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--line);min-width:0}
+.card-pad{padding:20px 22px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px;border-bottom:1px solid var(--line)}
+.card-head h3{font-size:15px;font-weight:600}
+.card-title{font-size:15px;font-weight:600;margin-bottom:12px}
+.section-title{font-size:16px;font-weight:600;margin:0 0 12px}
+
+/* ---------------- Buttons ---------------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:var(--radius-sm);
+  height:44px;padding:0 18px;font-size:14px;font-weight:600;white-space:nowrap;transition:background .12s,border-color .12s,color .12s;text-decoration:none}
+.btn svg{flex:none}
+.btn-primary{background:var(--lime);color:var(--rail)} .btn-primary:hover{background:var(--lime-hover)}
+.btn-dark{background:var(--rail);color:#fff} .btn-dark:hover{background:var(--rail-2)}
+.btn-outline{background:var(--surface);color:var(--ink);border-color:var(--line-2)} .btn-outline:hover{border-color:var(--rail)}
+.btn-ghost{background:transparent;color:var(--ink-2);padding:0 10px} .btn-ghost:hover{background:var(--surface-2);color:var(--ink)}
+.btn-danger{background:var(--bad);color:#fff} .btn-danger:hover{background:#b8241a}
+.btn-danger-outline{background:var(--surface);color:var(--bad);border-color:var(--bad-line)} .btn-danger-outline:hover{background:var(--bad-soft)}
+.btn-sm{height:34px;padding:0 12px;font-size:13px}
+.btn-xs{height:28px;padding:0 10px;font-size:12px;border-radius:6px}
+.btn-icon{width:36px;height:36px;padding:0}
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+.link{color:var(--rail);font-weight:600;text-decoration:underline;text-decoration-color:rgba(2,56,25,.3);text-underline-offset:2px;cursor:pointer;background:none;border:0;padding:0}
+.link:hover{text-decoration-color:var(--rail)}
+
+/* segmented toggle (Board/List, FCL/LCL) */
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-sm);padding:3px;height:44px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:6px;padding:0 16px;font-weight:500;color:var(--ink-2);font-size:14px}
+.seg button.on{background:var(--rail);color:#fff;font-weight:600}
+.seg.light button.on{background:var(--surface-2);color:var(--rail)}
+
+/* ---------------- Form controls ---------------- */
+.input,.select,.textarea{width:100%;height:44px;border:1px solid var(--line-2);border-radius:var(--radius-sm);background:var(--surface);padding:0 14px;font-size:14px;color:var(--ink);outline:none}
+.input:focus,.select:focus,.textarea:focus{border-color:var(--rail);box-shadow:0 0 0 3px rgba(191,251,79,.35)}
+.input::placeholder,.textarea::placeholder{color:#9aa097}
+.select{appearance:none;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%233c4a40' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+.textarea{height:auto;min-height:88px;padding:12px 14px;resize:vertical}
+.search{position:relative;flex:1;min-width:200px}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--ink-2);pointer-events:none}
+.search .input{padding-left:42px}
+.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.toolbar .select{width:auto;min-width:170px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>label,.label{font-size:12.5px;font-weight:500;color:var(--ink-2)}
+.field .hint{font-size:11.5px;color:var(--muted)}
+.field.err .input,.field.err .select,.field.err .textarea{border-color:var(--bad)}
+.field .err-msg{font-size:11.5px;color:var(--bad)}
+.req{color:var(--bad)}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.form-grid .full{grid-column:1/-1}
+@media (max-width:640px){.form-grid{grid-template-columns:1fr}}
+.check{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}
+.check input{width:16px;height:16px;accent-color:var(--rail)}
+.switch{position:relative;display:inline-block;width:38px;height:22px;flex:none}
+.switch input{opacity:0;width:0;height:0}
+.switch span{position:absolute;inset:0;background:#cfd3c9;border-radius:999px;transition:.15s;cursor:pointer}
+.switch span::before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.switch input:checked+span{background:var(--rail)}
+.switch input:checked+span::before{transform:translateX(16px)}
+
+/* ---------------- Tables ---------------- */
+.table-wrap{background:var(--surface);border-radius:var(--radius);border:1px solid var(--line);overflow:auto;max-width:100%}
+table.tbl{width:100%;border-collapse:collapse}
+.tbl thead th{text-align:left;font-size:13px;font-weight:600;color:var(--ink-2);background:var(--surface-2);padding:16px 18px;white-space:nowrap;position:sticky;top:0;z-index:1}
+.tbl tbody td{padding:16px 18px;border-top:1px solid var(--line);font-size:14px;vertical-align:middle}
+.tbl tbody tr.click{cursor:pointer}
+.tbl tbody tr.click:hover td{background:#fafbf7}
+.tbl tbody tr.expired td{background:var(--bad-row)}
+.tbl tbody tr.expired:hover td{background:#fbe6e6}
+.tbl .t-main{font-weight:600;color:var(--rail)}
+.tbl .t-sub{font-size:12.5px;color:var(--muted)}
+.tbl td.num,.tbl th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl .actions{text-align:right;white-space:nowrap}
+.tbl-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);flex-wrap:wrap}
+.pager{display:flex;gap:6px}
+.pager button{min-width:32px;height:32px;border-radius:6px;border:1px solid var(--line-2);background:var(--surface);font-size:13px}
+.pager button.on{background:var(--rail);color:#fff;border-color:var(--rail)}
+.pager button:disabled{opacity:.4;cursor:default}
+
+/* ---------------- Chips & badges ---------------- */
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;padding:3px 11px;border-radius:999px;border:1px solid transparent;white-space:nowrap;line-height:1.5}
+.chip svg{flex:none}
+.chip-grey{background:var(--grey-chip);border-color:var(--grey-chip-line);color:var(--ink-2)}
+.chip-gold{background:var(--gold-soft);border-color:var(--gold-line);color:var(--gold-ink)}
+.chip-green{background:var(--ok-soft);border-color:var(--ok-line);color:var(--ok)}
+.chip-red{background:var(--bad-soft);border-color:var(--bad-line);color:var(--bad)}
+.chip-blue{background:var(--info-soft);border-color:#b7cdee;color:var(--info)}
+.chip-dark{background:var(--rail);color:#fff}
+.chip-lime{background:var(--lime-soft);border-color:#cfe9a0;color:#2f6a12}
+.chip-sq{border-radius:6px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.stage-no{width:22px;height:22px;border-radius:50%;background:var(--lime);color:var(--rail);font-size:11.5px;font-weight:700;display:inline-grid;place-items:center;flex:none}
+.stage-no.dark{background:var(--rail);color:#fff}
+.count-badge{min-width:20px;height:20px;border-radius:999px;background:var(--surface-2);color:var(--ink-2);font-size:11.5px;font-weight:600;display:inline-grid;place-items:center;padding:0 6px}
+
+/* avatars */
+.av{width:28px;height:28px;border-radius:50%;background:#8a9a8c;color:#fff;font-size:10.5px;font-weight:600;display:inline-grid;place-items:center;flex:none;letter-spacing:.2px}
+.av-md{width:36px;height:36px;font-size:12px}
+.av-lg{width:52px;height:52px;font-size:16px}
+.who{display:flex;align-items:center;gap:10px;min-width:0}
+.who .nm{font-size:13.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* key-value detail grid */
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 24px}
+.kv.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kv.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:760px){.kv,.kv.c4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kv .k{font-size:12px;color:var(--muted);margin-bottom:4px}
+.kv .v{font-size:14px;font-weight:500;color:var(--ink);overflow-wrap:anywhere}
+
+/* empty state */
+.empty{text-align:center;padding:48px 20px;color:var(--muted)}
+.empty .e-ico{width:52px;height:52px;border-radius:14px;background:var(--surface-2);display:grid;place-items:center;margin:0 auto 14px;color:var(--rail)}
+.empty h3{font-size:16px;margin-bottom:6px}
+
+/* ---------------- Overlays (built by core.js) ---------------- */
+.op-overlay{position:fixed;inset:0;background:rgba(8,28,16,.42);z-index:1000;display:flex;align-items:center;justify-content:center;padding:24px;animation:op-fade .14s ease-out}
+.op-modal{background:var(--surface);border-radius:16px;box-shadow:var(--shadow-3);width:100%;max-width:540px;max-height:90vh;display:flex;flex-direction:column}
+.op-modal.wide{max-width:760px} .op-modal.xwide{max-width:980px}
+.op-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:22px 24px 16px;border-bottom:1px solid var(--line)}
+.op-modal-head h3{font-size:18px;font-weight:600}
+.op-modal-head p{font-size:13px;color:var(--muted);margin:4px 0 0}
+.op-x{background:none;border:0;padding:6px;border-radius:8px;color:var(--muted);line-height:0}
+.op-x:hover{background:var(--surface-2);color:var(--ink)}
+.op-modal-body{padding:20px 24px;overflow-y:auto}
+.op-modal-foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 24px;border-top:1px solid var(--line);flex-wrap:wrap}
+.op-drawer-wrap{position:fixed;inset:0;z-index:1000}
+.op-drawer-wrap .op-scrim{position:absolute;inset:0;background:rgba(8,28,16,.38);animation:op-fade .14s ease-out}
+.op-drawer{position:absolute;top:0;right:0;bottom:0;width:min(560px,100vw);background:var(--bg);box-shadow:var(--shadow-3);display:flex;flex-direction:column;animation:op-slide .18s ease-out}
+.op-drawer-head{background:var(--surface);padding:20px 24px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.op-drawer-head .eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.op-drawer-head h3{font-size:18px;font-weight:600}
+.op-drawer-body{flex:1;overflow-y:auto;padding:20px 24px}
+.op-drawer-foot{background:var(--surface);border-top:1px solid var(--line);padding:14px 24px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.op-menu{position:fixed;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-3);padding:6px;min-width:190px;z-index:1100}
+.op-menu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;padding:9px 12px;border-radius:6px;font-size:13.5px;color:var(--ink)}
+.op-menu button:hover{background:var(--surface-2)}
+.op-menu button.danger{color:var(--bad)} .op-menu button.danger:hover{background:var(--bad-soft)}
+.op-menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+#op-toasts{position:fixed;right:max(24px,env(safe-area-inset-right,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:2000;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.op-toast{background:var(--rail);color:#fff;padding:12px 16px;border-radius:10px;font-size:13.5px;font-weight:500;box-shadow:var(--shadow-3);display:flex;align-items:center;gap:10px;max-width:420px;animation:op-up .18s ease-out}
+.op-toast.error{background:#5a1410}
+.op-toast .t-ico{width:20px;height:20px;border-radius:50%;background:var(--lime);color:var(--rail);display:grid;place-items:center;flex:none}
+.op-toast.error .t-ico{background:#ff8a80;color:#5a1410}
+@keyframes op-fade{from{opacity:0}to{opacity:1}}
+@keyframes op-slide{from{transform:translateX(30px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes op-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* notifications bell (topbar) */
+.bell{position:relative;width:38px;height:38px;border-radius:10px;border:1px solid var(--line-2);background:var(--surface);display:grid;place-items:center;color:var(--ink-2)}
+.bell .b-dot{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:999px;background:var(--bad);color:#fff;font-size:10.5px;font-weight:700;display:grid;place-items:center;padding:0 4px;border:2px solid #fff}
+.notif-panel{position:fixed;top:72px;right:24px;width:min(380px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-3);z-index:1100}
+.notif-panel .np-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);font-weight:600}
+.notif-item{display:flex;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}
+.notif-item:hover{background:var(--surface-2)}
+.notif-item.unread{background:#fbfdf5}
+.notif-item .n-time{font-size:11.5px;color:var(--muted);margin-top:2px}
+
+</style>
+<div class="app">
+  <nav class="rail" aria-label="Modules">
+    <div id="rail-items" style="display:flex;flex-direction:column;gap:8px"></div>
+    <button class="me" id="rail-me" aria-label="Account menu">FU</button>
+  </nav>
+  <div class="main">
+    <header class="topbar">
+      <button class="tb-toggle" id="tb-toggle" aria-label="Expand sidebar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg></button>
+      <div class="tb-title" id="tb-title">CRM</div>
+      <div class="tb-actions">
+        <button class="bell" id="tb-bell" aria-label="Notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
+        <a class="wordmark" href="#crm" aria-label="OnePort 365 home">
+          <svg width="40" height="34" viewBox="0 0 40 34" aria-hidden="true"><path d="M2 14h10M0 18h12M4 22h8" stroke="#023819" stroke-width="2.2" stroke-linecap="round"/><path d="M24 2l12 7v14l-12 7-12-7V9z" fill="#023819"/><path d="M24 6.5l8.2 4.8v9.4L24 25.5l-8.2-4.8v-9.4z" fill="#BFFB4F"/><path d="M24 11l4.4 2.6v5L24 21.2l-4.4-2.6v-5z" fill="#023819"/></svg>
+          <span class="wm-text"><span>nePort</span><b>365</b></span>
+        </a>
+      </div>
+    </header>
+    <main class="content" id="content"></main>
+  </div>
+</div>
+<script data-module="core">
+/* ==========================================================================
+   OnePort 365 Backoffice — core runtime (window.OP)
+   Router, module registry, overlays (modal/drawer/menu/confirm/toast),
+   formatting + lookup helpers, icon set, pub/sub, notifications.
+   ========================================================================== */
+(function(){
+const OP = window.OP = window.OP || {};
+OP.modules = {};
+OP.data = OP.data || {};
+OP.TODAY = new Date(2026, 10, 28); // demo "today": 28 Nov 2026
+
+/* ---------- utils ---------- */
+OP.esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+OP.h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+OP.uid = (p='id') => p + '-' + Math.random().toString(36).slice(2, 8);
+OP.qs = (sel, root=document) => root.querySelector(sel);
+OP.qsa = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+OP.debounce = (fn, ms=160) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+/* ---------- formatting ---------- */
+const CUR = { USD:'$', NGN:'₦', EUR:'€', GBP:'£' };
+OP.curSymbol = c => CUR[c] ?? c ?? '$';
+OP.fmt = {
+  /** money(1234.5,'USD') -> "$1,234.50" ; whole numbers drop decimals */
+  money(n, cur='USD', opts={}){
+    if (n == null || isNaN(n)) return '—';
+    const dec = opts.decimals ?? (Math.round(n) === n ? 0 : 2);
+    const s = Math.abs(n).toLocaleString('en-US', {minimumFractionDigits:dec, maximumFractionDigits:dec});
+    return (n < 0 ? '-' : '') + OP.curSymbol(cur) + s;
+  },
+  num(n, dec=0){ return n == null ? '—' : Number(n).toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec}); },
+  /** compact: 94109040 -> "$94.1M" */
+  compact(n, cur='USD'){ if(n==null) return '—'; const a=Math.abs(n); const s = a>=1e9?(n/1e9).toFixed(1)+'B':a>=1e6?(n/1e6).toFixed(1)+'M':a>=1e3?(n/1e3).toFixed(1)+'K':String(n); return OP.curSymbol(cur)+s; },
+  toDate(d){ if(!d) return null; if(d instanceof Date) return d; if(/^\d{4}-\d{2}-\d{2}$/.test(d)) { const [y,m,dd]=d.split('-').map(Number); return new Date(y,m-1,dd); } return new Date(d); },
+  /** "27-11-2026" — the Backoffice list/card format */
+  date(d){ d = OP.fmt.toDate(d); if(!d||isNaN(d)) return '—'; return String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear(); },
+  /** "Nov 30, 2026" — validity / long dates */
+  dateLong(d){ d = OP.fmt.toDate(d); if(!d||isNaN(d)) return '—'; return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); },
+  /** "27 Nov 2026, 14:05" */
+  dateTime(d){ d = OP.fmt.toDate(d); if(!d||isNaN(d)) return '—'; return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+', '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); },
+  /** "3d ago", "in 5d" relative to OP.TODAY */
+  rel(d){ d = OP.fmt.toDate(d); if(!d) return '—'; const days = Math.round((d - OP.TODAY)/864e5); if(days===0) return 'today'; return days<0 ? `${-days}d ago` : `in ${days}d`; },
+  daysFromToday(d){ d = OP.fmt.toDate(d); return d ? Math.round((d - OP.TODAY)/864e5) : null; },
+  iso(d){ d = OP.fmt.toDate(d); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); },
+  pct(n, dec=1){ return n==null?'—':(n*100).toFixed(dec)+'%'; },
+  initials(name){ return String(name||'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join(''); },
+};
+
+/* ---------- lookups (data lives in OP.data, see data.js) ---------- */
+const byId = (arr, id) => (OP.data[arr]||[]).find(x => x.id === id);
+OP.user = id => byId('users', id);
+OP.company = id => byId('companies', id);
+OP.contact = id => byId('contacts', id);
+OP.deal = id => byId('deals', id);
+OP.rfq = id => byId('rfqs', id);
+OP.quote = id => byId('quotes', id);
+OP.shipment = id => byId('shipments', id);
+OP.me = () => OP.user(OP.data.currentUserId);
+OP.avatar = (userOrId, size='') => {
+  const u = typeof userOrId === 'string' ? OP.user(userOrId) : userOrId;
+  if (!u) return `<span class="av ${size}" style="background:#c3c8bf">?</span>`;
+  return `<span class="av ${size}" style="background:${u.color||'#8a9a8c'}" title="${OP.esc(u.name)}">${OP.esc(u.initials||OP.fmt.initials(u.name))}</span>`;
+};
+OP.who = (userId, size='') => { const u = OP.user(userId); return `<span class="who">${OP.avatar(u,size)}<span class="nm">${OP.esc(u?u.name:'Unassigned')}</span></span>`; };
+OP.chip = (text, kind='grey', icon='') => `<span class="chip chip-${kind}">${icon?OP.icon(icon,12):''}${OP.esc(text)}</span>`;
+
+/* ---------- icons (24px stroke set) ---------- */
+const P = {
+  crm:'<path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/>',
+  rates:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.5 3.3-5.5 6.5-5.5s5.9 2 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.7.8 2.8 2.6 3 5.2"/>',
+  ship:'<path d="M3 15h18l-2.2 4.5H5.2z"/><path d="M6 15V9.5h12V15"/><path d="M9.5 9.5V6.5h5v3"/><path d="M12 3.5v3"/>',
+  rfq:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/>',
+  quote:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h3M9 16h6"/>',
+  money:'<circle cx="12" cy="12" r="9"/><path d="M15 9c-.5-1-1.6-1.6-3-1.6-1.8 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.4-1.3 2.3-3 2.3-1.5 0-2.6-.6-3.1-1.7M12 6v1.4M12 16.6V18"/>',
+  brain:'<path d="M12 4.5v15"/><path d="M12 6.5a3 3 0 0 0-5.6-1.4A3 3 0 0 0 4 9.5a3 3 0 0 0 .4 4.6A3 3 0 0 0 7 19a3 3 0 0 0 5-1.2"/><path d="M12 6.5a3 3 0 0 1 5.6-1.4A3 3 0 0 1 20 9.5a3 3 0 0 1-.4 4.6A3 3 0 0 1 17 19a3 3 0 0 1-5-1.2"/>',
+  panel:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  chevDown:'<path d="M6 9l6 6 6-6"/>', chevRight:'<path d="M9 6l6 6-6 6"/>', chevLeft:'<path d="M15 6l-6 6 6 6"/>',
+  arrowLeft:'<path d="M19 12H5M11 18l-6-6 6-6"/>', arrowRight:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  download:'<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>', upload:'<path d="M12 20V9M7 14l5-5 5 5M4 4h16"/>',
+  more:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  moreV:'<circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  bell:'<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M9 17h6"/>',
+  layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  anchor:'<circle cx="12" cy="5" r="2"/><path d="M12 7v14M5 13a7 7 0 0 0 14 0M8 11h8"/>',
+  plane:'<path d="M2.5 13.5l7-1.5 4-7.5 2 .5-1.5 7 5.5 1-1 2.5-12.5-.5z"/><path d="M4 20h16"/>',
+  truck:'<rect x="1.5" y="6" width="13" height="10" rx="1.2"/><path d="M14.5 9.5h4l3 3.5v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/>',
+  truckIn:'<rect x="1.5" y="6" width="13" height="10" rx="1.2"/><path d="M14.5 9.5h4l3 3.5v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/><path d="M5 11h6M8.5 8.5L11 11l-2.5 2.5"/>',
+  charges:'<path d="M12 3v18M7 8h10M5 13h14M8 18h8"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  filter:'<path d="M4 5h16l-6 7.5V19l-4 2v-8.5z"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6l8.5 7 8.5-7"/>',
+  phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+  building:'<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2M10 21v-3h4v3"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5"/>',
+  shield:'<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>',
+  doc:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
+  paperclip:'<path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.2a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7"/>',
+  flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  alert:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
+  eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  refresh:'<path d="M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4"/>',
+  send:'<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>',
+  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  box:'<path d="M3 7.5l9-4.5 9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/>',
+  container:'<rect x="2" y="6" width="20" height="12" rx="1"/><path d="M6 9v6M10 9v6M14 9v6M18 9v6"/>',
+  pin:'<path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+  activity:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+  logout:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  star:'<path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.4l-5.5 2.9 1-6.2L3 9.7l6.2-.9z"/>',
+  crown:'<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>',
+  message:'<path d="M4 5h16v11H9l-5 4z"/>',
+  whatsapp:'<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1a4 4 0 0 1-2-2l1-1-1-2z"/>',
+  wallet:'<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/><path d="M6 6V4h12v2"/>',
+  receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  bank:'<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>',
+  thumbUp:'<path d="M7 11v9H4v-9zM7 11l4-8a2 2 0 0 1 2 2v4h6a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 20H7"/>',
+  thumbDown:'<path d="M7 13V4H4v9zM7 13l4 8a2 2 0 0 0 2-2v-4h6a2 2 0 0 0 2-2.3l-1.2-7A2 2 0 0 0 17.8 4H7"/>',
+};
+OP.icon = (name, size=18, sw=1.8) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name]||P.info}</svg>`;
+OP.icons = P;
+
+/* ---------- pub/sub ---------- */
+const subs = {};
+OP.on = (evt, fn) => { (subs[evt] ||= []).push(fn); return () => subs[evt] = subs[evt].filter(f => f !== fn); };
+OP.emit = (evt, payload) => (subs[evt]||[]).slice().forEach(fn => { try { fn(payload); } catch(e){ console.error(e); } });
+
+/* ---------- module registry + router ----------
+   Hash format (letters/digits/hyphens only, so links survive sharing):
+     #<module>                 e.g. #crm
+     #<module>--<a>--<b>       e.g. #crm--deal--OP-26-11-023, #shipments--ZELO000004
+   OP.register('crm', { title:'CRM', icon:'crm', render(el, parts, ctx){...}, crumbs?(parts) })
+   OP.go('crm','deal','OP-26-11-023')  or  OP.go('#crm--deal--OP-26-11-023')
+*/
+OP.RAIL = ['crm','rates','users','shipments','rfq','quotes','expenses','leadership'];
+OP.register = (key, def) => { OP.modules[key] = Object.assign({ key }, def); if (OP._booted) OP._renderRail(); };
+OP.link = (...parts) => '#' + parts.filter(p => p != null && p !== '').join('--');
+OP.go = (...parts) => {
+  const h = parts.length === 1 && String(parts[0]).startsWith('#') ? parts[0] : OP.link(...parts);
+  if (location.hash === h) OP._route(); else location.hash = h;
+};
+OP.parse = () => { const raw = decodeURIComponent(location.hash.replace(/^#/, '')); const parts = raw ? raw.split('--') : []; return { mod: parts[0] || 'crm', parts: parts.slice(1) }; };
+OP.setCrumbs = (items) => {
+  // items: [{label, href?}] — last is current. Replaces the topbar title.
+  const el = OP.qs('#tb-title'); if (!el) return;
+  if (!items || items.length <= 1) { el.className = 'tb-title'; el.textContent = items?.[0]?.label || ''; return; }
+  el.className = 'tb-crumbs';
+  el.innerHTML = items.map((c,i) => i === items.length-1 ? `<span class="cur">${OP.esc(c.label)}</span>` : `<a href="${c.href||'#'}">${OP.esc(c.label)}</a><span>${OP.icon('chevRight',14)}</span>`).join('');
+};
+OP._route = () => {
+  OP.closeAll();
+  const { mod, parts } = OP.parse();
+  const def = OP.modules[mod] || OP.modules.crm;
+  if (!def) return;
+  OP.current = { mod: def.key, parts };
+  OP.qsa('.rail .r-item').forEach(a => a.classList.toggle('on', a.dataset.mod === def.key));
+  const content = OP.qs('#content');
+  content.innerHTML = '';
+  content.className = 'content mod-' + def.key;
+  OP.setCrumbs([{ label: def.title }]);
+  document.title = def.title + ' · OnePort 365 Backoffice';
+  try { def.render(content, parts, { mod: def.key }); }
+  catch (e) { console.error(e); content.innerHTML = `<div class="empty"><h3>Something went wrong in ${OP.esc(def.title)}</h3><p>${OP.esc(e.message)}</p></div>`; }
+  OP.qs('.main').scrollTo?.(0,0); window.scrollTo(0,0);
+  OP.emit('route', OP.current);
+};
+OP.refresh = () => OP._route();
+
+/* ---------- overlays ---------- */
+const stack = [];
+OP.closeAll = () => { while (stack.length) stack.pop().remove(); OP.qsa('.op-menu,.notif-panel').forEach(m => m.remove()); };
+function trapEsc(e){ if (e.key === 'Escape' && stack.length) { const top = stack[stack.length-1]; top._close?.(); } }
+document.addEventListener('keydown', trapEsc);
+const toNode = b => typeof b === 'string' ? Object.assign(document.createElement('div'), { innerHTML: b }) : b;
+
+/** OP.modal({title, sub, body, size:'wide'|'xwide', actions:[{label, kind:'primary'|'dark'|'outline'|'danger', onClick(close, root)=>(false to keep open), id}] , onOpen(root, close)}) */
+OP.modal = (o) => {
+  const ov = OP.h(`<div class="op-overlay" role="dialog" aria-modal="true"><div class="op-modal ${o.size||''}">
+    <div class="op-modal-head"><div><h3>${OP.esc(o.title||'')}</h3>${o.sub?`<p>${OP.esc(o.sub)}</p>`:''}</div><button class="op-x" aria-label="Close">${OP.icon('x',20)}</button></div>
+    <div class="op-modal-body"></div>${o.actions?.length?'<div class="op-modal-foot"></div>':''}</div></div>`);
+  const close = () => { ov.remove(); const i = stack.indexOf(ov); if (i>-1) stack.splice(i,1); o.onClose?.(); };
+  ov._close = close;
+  ov.querySelector('.op-modal-body').append(toNode(o.body||''));
+  ov.querySelector('.op-x').onclick = close;
+  ov.addEventListener('mousedown', e => { if (e.target === ov && !o.sticky) close(); });
+  const foot = ov.querySelector('.op-modal-foot');
+  (o.actions||[]).forEach(a => {
+    const b = OP.h(`<button class="btn btn-${a.kind||'outline'}" ${a.id?`id="${a.id}"`:''}>${a.icon?OP.icon(a.icon,16):''}${OP.esc(a.label)}</button>`);
+    b.onclick = () => { if (!a.onClick) return close(); const r = a.onClick(close, ov); if (r !== false && a.autoClose !== false) {/* handler decides */} };
+    foot.append(b);
+  });
+  document.body.append(ov); stack.push(ov);
+  o.onOpen?.(ov, close);
+  setTimeout(() => ov.querySelector('input:not([type=hidden]),select,textarea')?.focus(), 30);
+  return { root: ov, close };
+};
+/** OP.drawer({eyebrow, title, head(html extra), body, foot(html|node), width, onOpen(root, close)}) */
+OP.drawer = (o) => {
+  const w = OP.h(`<div class="op-drawer-wrap"><div class="op-scrim"></div><aside class="op-drawer" style="${o.width?`width:min(${o.width}px,100vw)`:''}">
+    <div class="op-drawer-head"><div style="min-width:0;flex:1">${o.eyebrow?`<div class="eyebrow">${OP.esc(o.eyebrow)}</div>`:''}<h3>${OP.esc(o.title||'')}</h3>${o.head||''}</div><button class="op-x" aria-label="Close">${OP.icon('x',20)}</button></div>
+    <div class="op-drawer-body"></div>${o.foot?'<div class="op-drawer-foot"></div>':''}</aside></div>`);
+  const close = () => { w.remove(); const i = stack.indexOf(w); if (i>-1) stack.splice(i,1); o.onClose?.(); };
+  w._close = close;
+  w.querySelector('.op-drawer-body').append(toNode(o.body||''));
+  if (o.foot) w.querySelector('.op-drawer-foot').append(toNode(o.foot));
+  w.querySelector('.op-x').onclick = close; w.querySelector('.op-scrim').onclick = close;
+  document.body.append(w); stack.push(w);
+  o.onOpen?.(w, close);
+  return { root: w, close };
+};
+/** OP.confirm({title, message, confirmLabel, danger, onConfirm}) — in-page (window.confirm is blocked) */
+OP.confirm = (o) => OP.modal({ title:o.title||'Are you sure?', body:`<p style="margin:0;color:var(--ink-2)">${o.message||''}</p>`,
+  actions:[{label:o.cancelLabel||'Cancel', kind:'outline'}, {label:o.confirmLabel||'Confirm', kind:o.danger?'danger':'dark', onClick:(close)=>{ close(); o.onConfirm?.(); }}]});
+/** OP.menu(anchorEl, [{label, icon, danger, onClick} | '-']) */
+OP.menu = (anchor, items) => {
+  OP.qsa('.op-menu').forEach(m => m.remove());
+  const m = OP.h(`<div class="op-menu" role="menu"></div>`);
+  items.forEach(it => { if (it === '-') return m.append(document.createElement('hr')); const b = OP.h(`<button class="${it.danger?'danger':''}">${it.icon?OP.icon(it.icon,16):''}<span>${OP.esc(it.label)}</span></button>`); b.onclick = (e) => { e.stopPropagation(); m.remove(); it.onClick?.(); }; m.append(b); });
+  document.body.append(m);
+  const r = anchor.getBoundingClientRect(); const mw = m.offsetWidth, mh = m.offsetHeight;
+  let left = Math.min(r.right - mw, innerWidth - mw - 8); left = Math.max(8, left);
+  let top = r.bottom + 6; if (top + mh > innerHeight - 8) top = Math.max(8, r.top - mh - 6);
+  Object.assign(m.style, { left: left+'px', top: top+'px' });
+  setTimeout(() => document.addEventListener('click', function off(e){ if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', off); } }), 0);
+  return m;
+};
+OP.toast = (msg, type='success') => {
+  let wrap = OP.qs('#op-toasts'); if (!wrap) { wrap = OP.h('<div id="op-toasts" aria-live="polite"></div>'); document.body.append(wrap); }
+  const t = OP.h(`<div class="op-toast ${type}"><span class="t-ico">${OP.icon(type==='error'?'x':'check',13,2.6)}</span><span></span></div>`);
+  t.lastElementChild.textContent = msg; wrap.append(t);
+  setTimeout(() => { t.style.transition='opacity .25s'; t.style.opacity='0'; setTimeout(()=>t.remove(),260); }, 3200);
+};
+
+/* ---------- form helpers ---------- */
+/** read named inputs inside root into an object */
+OP.formData = (root) => { const o = {}; OP.qsa('[name]', root).forEach(el => { if (el.type === 'checkbox') o[el.name] = el.checked; else if (el.type === 'radio') { if (el.checked) o[el.name] = el.value; } else o[el.name] = el.value.trim(); }); return o; };
+/** mark required fields empty -> .field.err ; returns true if valid */
+OP.validate = (root) => { let ok = true; OP.qsa('[required]', root).forEach(el => { const f = el.closest('.field'); const bad = !String(el.value||'').trim(); f?.classList.toggle('err', bad); if (bad) ok = false; }); if (!ok) OP.qs('.field.err [required]', root)?.focus(); return ok; };
+OP.options = (list, sel, placeholder) => (placeholder!=null?`<option value="">${OP.esc(placeholder)}</option>`:'') + list.map(o => { const v = typeof o === 'object' ? o.value : o, l = typeof o === 'object' ? o.label : o; return `<option value="${OP.esc(v)}" ${String(v)===String(sel)?'selected':''}>${OP.esc(l)}</option>`; }).join('');
+
+/* ---------- notifications ---------- */
+OP.notify = (n) => { // {text, href, module}
+  OP.data.notifications = OP.data.notifications || [];
+  OP.data.notifications.unshift(Object.assign({ id: OP.uid('n'), at: new Date(), unread: true }, n));
+  OP._renderBell();
+};
+OP._renderBell = () => {
+  const b = OP.qs('#tb-bell'); if (!b) return;
+  const n = (OP.data.notifications||[]).filter(x => x.unread).length;
+  b.querySelector('.b-dot')?.remove();
+  if (n) b.append(OP.h(`<span class="b-dot">${n}</span>`));
+};
+OP._openNotifs = () => {
+  if (OP.qs('.notif-panel')) return OP.qs('.notif-panel').remove();
+  const list = OP.data.notifications || [];
+  const p = OP.h(`<div class="notif-panel"><div class="np-head"><span>Notifications</span><button class="link" id="np-all">Mark all read</button></div>
+    ${list.length ? list.map(n => `<div class="notif-item ${n.unread?'unread':''}" data-id="${n.id}">${n.unread?'<span class="dot" style="background:var(--lime-hover);margin-top:6px"></span>':'<span class="dot"></span>'}<div><div>${OP.esc(n.text)}</div><div class="n-time">${OP.fmt.dateTime(n.at)}</div></div></div>`).join('') : '<div class="empty">You\'re all caught up.</div>'}</div>`);
+  p.querySelector('#np-all').onclick = (e) => { e.stopPropagation(); list.forEach(n => n.unread = false); p.remove(); OP._renderBell(); };
+  OP.qsa('.notif-item', p).forEach(el => el.onclick = () => { const n = list.find(x => x.id === el.dataset.id); n.unread = false; p.remove(); OP._renderBell(); if (n.href) OP.go(n.href); });
+  document.body.append(p);
+  setTimeout(() => document.addEventListener('click', function off(e){ if (!p.contains(e.target) && !e.target.closest('#tb-bell')) { p.remove(); document.removeEventListener('click', off); } }), 0);
+};
+
+/* ---------- shell ---------- */
+OP._renderRail = () => {
+  const nav = OP.qs('#rail-items'); if (!nav) return;
+  nav.innerHTML = OP.RAIL.map(k => { const m = OP.modules[k]; if (!m) return ''; const badge = m.badge?.(); return `<a class="r-item" data-mod="${k}" href="${OP.link(k)}" aria-label="${OP.esc(m.title)}">${OP.icon(m.icon||'info',21,1.8)}<span class="r-label">${OP.esc(m.title)}</span>${badge?`<span class="r-badge">${badge}</span>`:''}</a>`; }).join('');
+  OP.qsa('.r-item', nav).forEach(a => {
+    a.classList.toggle('on', OP.current?.mod === a.dataset.mod);
+    a.addEventListener('mouseenter', () => { if (OP.qs('.app').classList.contains('rail-open')) return; const r = a.getBoundingClientRect(); const t = OP.h(`<div class="r-tip">${OP.esc(a.getAttribute('aria-label'))}</div>`); t.style.top = (r.top + r.height/2 - 14)+'px'; a.closest('.rail').append(t); a._tip = t; });
+    a.addEventListener('mouseleave', () => a._tip?.remove());
+    a.addEventListener('click', () => a._tip?.remove());
+  });
+};
+OP.boot = () => {
+  OP._booted = true;
+  const me = OP.me();
+  OP.qs('#rail-me').textContent = me ? me.initials : '?';
+  OP.qs('#rail-me').onclick = (e) => OP.menu(e.currentTarget, [
+    { label: me ? `${me.name} · ${me.role}` : 'Profile', icon:'user', onClick: () => OP.go('users','user',me.id) },
+    { label: 'Switch demo user', icon:'refresh', onClick: () => OP.switchUser() },
+    '-', { label:'Reset demo data', icon:'refresh', onClick: () => location.reload() },
+  ]);
+  OP.qs('#tb-toggle').onclick = () => { OP.qs('.app').classList.toggle('rail-open'); try{ localStorage.setItem('op-rail', OP.qs('.app').classList.contains('rail-open')?'1':'0'); }catch(e){} };
+  try { if (localStorage.getItem('op-rail') === '1') OP.qs('.app').classList.add('rail-open'); } catch(e){}
+  OP.qs('#tb-bell').onclick = (e) => { e.stopPropagation(); OP._openNotifs(); };
+  OP._renderRail(); OP._renderBell();
+  window.addEventListener('hashchange', OP._route);
+  OP._route();
+};
+OP.switchUser = () => {
+  const users = (OP.data.users||[]).filter(u => u.status === 'Active');
+  OP.modal({ title:'Switch demo user', sub:'See the Backoffice as another team member. Permissions follow their role.', body:`<div class="field"><label for="sw-user">User</label><select class="select" id="sw-user">${OP.options(users.map(u=>({value:u.id,label:`${u.name} — ${u.role}`})), OP.data.currentUserId)}</select></div>`,
+    actions:[{label:'Cancel'},{label:'Switch', kind:'dark', onClick:(close, root)=>{ OP.data.currentUserId = root.querySelector('#sw-user').value; close(); OP.qs('#rail-me').textContent = OP.me().initials; OP.emit('user', OP.me()); OP.toast(`Now viewing as ${OP.me().name}`); OP.refresh(); }}]});
+};
+/** role-based permission check used by modules: OP.can('rates.upload') */
+OP.can = (perm) => { const me = OP.me(); if (!me) return false; const role = (OP.data.roles||[]).find(r => r.name === me.role); if (!role) return true; return role.permissions.includes('*') || role.permissions.includes(perm) || role.permissions.includes(perm.split('.')[0]+'.*'); };
+})();
+
+</script>
+<script data-module="data">
+/* ==========================================================================
+   OnePort 365 Backoffice — shared sample data (window.OP.data)
+   One linked chain runs through every module:
+     company → contact → deal (CRM) → RFQ → quote → shipment → payables
+   Modules may ADD their own collections/fields (e.g. OP.data.payables,
+   shipment.milestones) but must not rename the fields defined here.
+   All records are fictional demo data.
+   ========================================================================== */
+(function(){
+const D = window.OP.data;
+D.currentUserId = 'u-fu';
+
+/* ---------- roles & permissions (used by User Management + OP.can) ---------- */
+D.permissionGroups = [
+  { module:'CRM', perms:[['crm.view','View pipeline & deals'],['crm.edit','Create & edit deals'],['crm.finance','Finance customer review']] },
+  { module:'Rates', perms:[['rates.view','View rates'],['rates.upload','Upload & edit rates'],['rates.export','Export rates']] },
+  { module:'User Management', perms:[['users.view','View users'],['users.manage','Invite, edit & deactivate users'],['roles.manage','Manage roles & permissions']] },
+  { module:'RFQ', perms:[['rfq.view','View RFQs'],['rfq.create','Create & edit RFQs']] },
+  { module:'Quotes', perms:[['quotes.view','View quotes'],['quotes.create','Build & send quotes'],['quotes.approve','Approve below-margin quotes']] },
+  { module:'Shipments', perms:[['shipments.view','View shipments'],['shipments.edit','Update milestones, team & documents']] },
+  { module:'Expense & Payables', perms:[['expenses.view','View payables'],['expenses.request','Raise payment requests'],['expenses.approve','Approve / reject payables'],['expenses.pay','Record payments']] },
+  { module:'Leadership View', perms:[['leadership.view','View leadership dashboards']] },
+];
+D.roles = [
+  { id:'r-admin', name:'Super Admin', desc:'Full access to every module and to user administration.', permissions:['*'], system:true },
+  { id:'r-salesmgr', name:'Sales Manager', desc:'Owns the pipeline, reassigns deals and approves low-margin quotes.', permissions:['crm.*','rates.view','rates.export','rfq.*','quotes.*','shipments.view','leadership.view'] },
+  { id:'r-sales', name:'Sales Executive', desc:'Works deals, raises RFQs and sends quotes to customers.', permissions:['crm.view','crm.edit','rates.view','rfq.*','quotes.view','quotes.create','shipments.view'] },
+  { id:'r-pricing', name:'Pricing', desc:'Maintains carrier rates and prices RFQs.', permissions:['rates.*','rfq.view','quotes.view','quotes.create'] },
+  { id:'r-ops', name:'Operations', desc:'Runs shipments end to end and raises payment requests for vendors.', permissions:['shipments.*','rfq.view','quotes.view','expenses.view','expenses.request'] },
+  { id:'r-finance', name:'Finance', desc:'Reviews customers, approves and pays shipment payables.', permissions:['crm.view','crm.finance','expenses.*','shipments.view','quotes.view'] },
+  { id:'r-lead', name:'Leadership', desc:'Read-only view across modules plus leadership dashboards.', permissions:['crm.view','rates.view','rfq.view','quotes.view','shipments.view','expenses.view','leadership.view'] },
+];
+
+/* ---------- staff users ---------- */
+const U = (id, name, role, dept, branch, color, email, status='Active', lastActive='2026-11-28T09:12', extra={}) =>
+  ({ id, name, initials: name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase(), role, dept, branch, color, status, lastActive,
+     email: email || name.toLowerCase().replace(/[^a-z ]/g,'').replace(/ /g,'.') + '@oneport365.com', phone:'+234 80' + (Math.abs(hash(id))%90000000+10000000), joined:'2025-03-10', mfa:true, ...extra });
+function hash(s){ let h=0; for (const c of s) h = (h*31 + c.charCodeAt(0))|0; return h; }
+D.users = [
+  U('u-fu','Funmi Usman','Super Admin','Product & Technology','Lagos','#3aa34c'),
+  U('u-ka','Kayode Akintade','Sales Manager','Sales','Lagos','#123b20'),
+  U('u-nm','Nkechi Moses','Sales Executive','Sales','Lagos','#8a9a8c'),
+  U('u-ku','Kimeen Ugwu','Sales Executive','Sales','Lagos','#4f6455'),
+  U('u-ft','Fuad Tayo-Subair','Sales Executive','Sales','Lagos','#8a9a8c'),
+  U('u-mo','Micheal Olaniran','Sales Executive','Sales','Abuja','#123b20'),
+  U('u-aj','Aishat Jimoh','Sales Executive','Sales','Lagos','#123b20'),
+  U('u-go','Gift Osaremen','Sales Executive','Sales','Port Harcourt','#4f6455'),
+  U('u-ea','Emmanuel Akinrodolu','Pricing','Pricing','Lagos','#6b7f3a'),
+  U('u-se','Sotonye Ebadan','Pricing','Pricing','Port Harcourt','#6b7f3a'),
+  U('u-sa','Sarah Adeyemi','Operations','Operations','Lagos','#22579a'),
+  U('u-mi','Michael Ibe','Operations','Operations','Lagos','#22579a'),
+  U('u-ce','Chidi Eze','Operations','Operations','Port Harcourt','#3c6e91'),
+  U('u-ao','Amaka Okoro','Operations','Operations','Lagos','#3c6e91'),
+  U('u-td','Tobi Daramola','Operations','Operations','Kano','#3c6e91'),
+  U('u-fa','Folake Adebayo','Finance','Finance','Lagos','#9a6a00'),
+  U('u-to','Tunde Ojo','Finance','Finance','Lagos','#9a6a00'),
+  U('u-hs','Halima Sule','Leadership','Executive','Lagos','#7a3b69'),
+  U('u-ob','Olumide Bankole','Leadership','Executive','Lagos','#7a3b69'),
+  U('u-bc','Biggie Cole','Sales Executive','Sales','Lagos','#8a9a8c','', 'Deactivated', '2026-09-30T17:40'),
+  U('u-ze','Zainab Eze','Operations','Operations','Lagos','#3c6e91','', 'Invited', null),
+  U('u-pn','Peter Nwosu','Finance','Finance','Abuja','#9a6a00','', 'Invited', null),
+];
+D.users.find(u=>u.id==='u-bc').mfa = false;
+D.branches = ['Lagos','Port Harcourt','Abuja','Kano'];
+D.departments = ['Sales','Pricing','Operations','Finance','Executive','Product & Technology'];
+
+/* ---------- customers (companies) & contacts ---------- */
+const C = (id, name, cls, industry, city, ownerId, extra={}) => ({ id, name, cls, industry, city, country:'Nigeria', ownerId, creditTerms: extra.creditTerms || 'Prepaid', financeStatus: extra.financeStatus || 'Not reviewed', created: extra.created || '2026-06-02', ...extra });
+D.companies = [
+  C('c-manuchar','Manuchar Trading House Int Nigeria','Enterprise','Chemicals distribution','Lagos','u-ka',{creditTerms:'30 days', financeStatus:'Approved', created:'2026-03-14'}),
+  C('c-fasttrack','Fast track export','Growth','Agro export','Lagos','u-nm',{financeStatus:'Approved'}),
+  C('c-fastmoves','Fast moves ltd','SME','Retail','Lagos','u-nm'),
+  C('c-fuad','Fuad plc','SME','Manufacturing','Lagos','u-ft',{financeStatus:'Pending review'}),
+  C('c-mufc','Mufc','SME','FMCG','Ibadan','u-mo'),
+  C('c-ugwu','Ugwu nnenna','Growth','Fashion import','Enugu','u-ku',{financeStatus:'Pending review'}),
+  C('c-brians','Brian\'s logistics','SME','Logistics','Lagos','u-ku'),
+  C('c-eunisell','Eunisell','SME','Oilfield chemicals','Lagos','u-aj',{financeStatus:'Approved', creditTerms:'15 days'}),
+  C('c-moversbill','Movers bill','SME','Logistics','Abuja','u-ku'),
+  C('c-kimee','Kimee ventures','Growth','Electronics import','Lagos','u-ku'),
+  C('c-chisco','Chisco','SME','Transport','Lagos','u-ku',{financeStatus:'Approved'}),
+  C('c-chevron','Chevron','Enterprise','Oil & gas','Lagos','u-go',{creditTerms:'45 days', financeStatus:'Approved'}),
+  C('c-cybele','Cybele cosmetics','SME','Cosmetics','Lagos','u-go'),
+  C('c-premium','Premium agro','Growth','Agro export','Kano','u-go'),
+  C('c-unilever','Unilever Nigeria','Enterprise','FMCG','Lagos','u-ka',{creditTerms:'30 days', financeStatus:'Approved', created:'2025-11-20'}),
+  C('c-dangote','Dangote Industries','Enterprise','Manufacturing','Lagos','u-ka',{creditTerms:'30 days', financeStatus:'Approved', created:'2025-10-02'}),
+  C('c-nlng','Nigeria LNG','Enterprise','Oil & gas','Port Harcourt','u-go',{creditTerms:'45 days', financeStatus:'Approved'}),
+  C('c-adire','House of Adire','SME','Fashion export','Abeokuta','u-aj',{financeStatus:'Approved'}),
+  C('c-valency','Valency Agro','Growth','Agro export','Lagos','u-nm',{financeStatus:'Approved'}),
+  C('c-coscharis','Coscharis Motors','Enterprise','Automotive','Lagos','u-mo',{creditTerms:'30 days', financeStatus:'Approved'}),
+  C('c-lafarge','Lafarge Africa','Enterprise','Building materials','Lagos','u-mo',{creditTerms:'30 days', financeStatus:'Approved'}),
+  C('c-delta','Delta foods','Growth','Food processing','Warri','u-ku',{financeStatus:'Declined'}),
+];
+const K = (id, companyId, name, title, email, phone) => ({ id, companyId, name, title, email, phone });
+D.contacts = [
+  K('k-ekene','c-manuchar','Ekene Abiaziem','Import Manager','ekene.abiaziem@manuchar.example','+234 803 410 2291'),
+  K('k-grace','c-fasttrack','Grace Kelmo','Export Director','grace@fasttrackexport.example','+234 802 551 0098'),
+  K('k-tobi','c-fastmoves','Tobi Ajayi','Operations Lead','tobi@fastmoves.example','+234 809 112 7744'),
+  K('k-fuad','c-fuad','Fuad Bello','Procurement Officer','f.bello@fuadplc.example','+234 701 334 9012'),
+  K('k-mufc','c-mufc','Musa Fagbemi','CEO','musa@mufc.example','+234 805 776 1120'),
+  K('k-nnenna','c-ugwu','Nnenna Ugwu','Owner','nnenna@ugwu.example','+234 816 223 4455'),
+  K('k-brian','c-brians','Brian Okafor','Managing Director','brian@brianslogistics.example','+234 803 998 2210'),
+  K('k-kunle','c-eunisell','Kunle Adebayo','Supply Chain Manager','kunle.adebayo@eunisell.example','+234 802 404 3321'),
+  K('k-bill','c-moversbill','Bill Ahmed','Director','bill@moversbill.example','+234 703 129 8890'),
+  K('k-kim','c-kimee','Kimberly Eze','Purchasing Lead','kim@kimee.example','+234 814 566 0021'),
+  K('k-chisco','c-chisco','Chinedu Isco','Fleet Manager','fleet@chisco.example','+234 806 220 1199'),
+  K('k-daniel','c-chevron','Daniel Ekong','Logistics Superintendent','daniel.ekong@chevron.example','+234 802 700 1100'),
+  K('k-funmi','c-cybele','Funke Adeyemi','Founder','funke@cybele.example','+234 818 442 9910'),
+  K('k-sani','c-premium','Sani Musa','Export Manager','sani@premiumagro.example','+234 803 667 4410'),
+  K('k-adaeze','c-unilever','Adaeze Nwankwo','Inbound Logistics Manager','adaeze.nwankwo@unilever.example','+234 802 300 4500'),
+  K('k-chinedu','c-dangote','Chinedu Okafor','Shipping Coordinator','c.okafor@dangote.example','+234 802 000 1122'),
+  K('k-ibim','c-nlng','Ibim Georgewill','Materials Lead','ibim.g@nlng.example','+234 803 900 2211'),
+  K('k-yetunde','c-adire','Yetunde Ogun','Creative Director','yetunde@houseofadire.example','+234 805 120 3344'),
+  K('k-tayo','c-valency','Tayo Bakare','Export Lead','tayo@valencyagro.example','+234 809 455 6677'),
+  K('k-emeka','c-coscharis','Emeka Obi','Vehicle Import Manager','emeka.obi@coscharis.example','+234 803 221 9087'),
+  K('k-lara','c-lafarge','Lara Coker','Logistics Manager','lara.coker@lafarge.example','+234 802 671 2290'),
+  K('k-efe','c-delta','Efe Okoro','Purchasing Manager','efe@deltafoods.example','+234 805 330 7712'),
+];
+
+/* ---------- CRM deals ----------
+   stage: prospect | contacted | qualified | quote | closed ; outcome (closed): won | lost */
+const Dl = (id, companyId, amount, ownerId, cls, created, stage, extra={}) => {
+  const co = D.companies.find(c=>c.id===companyId); const ct = D.contacts.find(k=>k.companyId===companyId);
+  return { id, companyId, name: co.name, amount, currency:'USD', ownerId, cls, created, stage, contactId: ct?.id, product: extra.product || 'Ocean freight', rfqIds:[], quoteIds:[], shipmentIds:[], ...extra };
+};
+D.deals = [
+  Dl('OP-26-11-031','c-fastmoves',10000,'u-nm','SME','2026-11-27','prospect',{product:'Ocean freight'}),
+  Dl('OP-26-11-025','c-mufc',4900,'u-mo','SME','2026-11-20','prospect',{product:'Haulage'}),
+  Dl('OP-26-11-026','c-fastmoves',2000,'u-nm','SME','2026-11-20','prospect',{product:'Customs clearance'}),
+  Dl('OP-26-11-020','c-brians',2000,'u-ku','Growth','2026-11-05','prospect',{product:'Haulage'}),
+  Dl('OP-26-10-017','c-premium',50000,'u-se','SME','2026-10-28','prospect',{product:'Ocean freight'}),
+  Dl('OP-26-11-032','c-fuad',1200,'u-ft','SME','2026-11-28','contacted',{product:'Air freight'}),
+  Dl('OP-26-11-028','c-fuad',50000,'u-ft','SME','2026-11-27','contacted',{product:'Ocean freight', readyForQualified:true,
+    route:'Ningbo, China → Apapa, Nigeria', commodity:'Packaging machinery', volume:'2 × 40 HC a month', note:'Customer confirmed volumes and shared last 3 invoices. Waiting on Finance review to move to Qualified.'}),
+  Dl('OP-26-11-027','c-ugwu',2000,'u-ku','Growth','2026-11-20','contacted',{product:'Air freight', readyForQualified:true}),
+  Dl('OP-26-11-022','c-fasttrack',4000,'u-se','Growth','2026-11-06','contacted',{product:'FreightSaver',
+    route:'Apapa, Nigeria → Rotterdam, Netherlands', commodity:'Hulled sesame seeds', volume:'4 × 40 FT a month', note:'Monthly sesame export programme from December.'}),
+  Dl('OP-26-10-014','c-chevron',10000,'u-go','Enterprise','2026-10-08','contacted',{product:'Project cargo', route:'Onne, Nigeria → Houston, USA', commodity:'Drilling equipment (breakbulk)', volume:'2 breakbulk lots, about 180 t'}),
+  Dl('OP-26-11-029','c-fuad',4300,'u-ft','SME','2026-11-28','qualified',{product:'Ocean freight', rfqIds:['RFQ-26-11-021']}),
+  Dl('OP-26-11-030','c-ugwu',4000,'u-ku','Growth','2026-11-26','qualified',{product:'Air freight', rfqIds:['RFQ-26-11-022']}),
+  Dl('OP-26-11-024','c-ugwu',2000,'u-ku','SME','2026-11-20','qualified',{product:'Customs clearance'}),
+  Dl('OP-26-11-023','c-manuchar',3500,'u-ka','Enterprise','2026-11-03','qualified',{product:'Ocean freight', rfqIds:['RFQ-26-11-015'],
+    route:'Aarhus, Denmark → Apapa, Nigeria', commodity:'Chemical (FAK)', volume:'3 × 20 FT dry, 28 t', note:'Chemical import. Customer needs the NAFDAC permit cleared before shipping.'}),
+  Dl('OP-26-09-012','c-cybele',7840,'u-go','SME','2026-09-22','qualified',{product:'Air freight'}),
+  Dl('OP-26-11-018','c-brians',200,'u-ku','SME','2026-11-16','quote',{product:'Customs clearance', rfqIds:['RFQ-26-11-018'], quoteIds:['Q-26-11-020']}),
+  Dl('OP-26-09-008','c-eunisell',5200,'u-aj','SME','2026-09-03','quote',{product:'Ocean freight', rfqIds:['RFQ-26-09-006'], quoteIds:['Q-26-09-007']}),
+  Dl('OP-26-11-033','c-manuchar',73,'u-ka','Enterprise','2026-11-04','quote',{product:'Customs clearance (NAFDAC permit)', rfqIds:['RFQ-26-11-016'], quoteIds:['Q-26-11-017']}),
+  Dl('OP-26-11-019','c-moversbill',8000,'u-ku','SME','2026-11-20','closed',{outcome:'won', product:'Haulage', closedAt:'2026-11-24'}),
+  Dl('OP-26-11-021','c-kimee',2000,'u-ku','Growth','2026-11-20','closed',{outcome:'lost', lostReason:'Price', lostNote:'Lost deal — customer went with a cheaper NVOCC.', closedAt:'2026-11-25'}),
+  Dl('OP-26-11-012','c-chisco',890000,'u-ku','SME','2026-11-02','closed',{outcome:'won', product:'Haulage contract', closedAt:'2026-11-18'}),
+  Dl('OP-26-07-002','c-unilever',184000,'u-ka','Enterprise','2026-07-02','closed',{outcome:'won', product:'Ocean freight', rfqIds:['RFQ-26-07-002'], quoteIds:['Q-26-07-003'], shipmentIds:['ZELO000001','ZELO000006'], closedAt:'2026-07-08'}),
+  Dl('OP-26-07-004','c-dangote',96500,'u-ka','Enterprise','2026-07-05','closed',{outcome:'won', product:'Ocean freight', rfqIds:['RFQ-26-07-004'], quoteIds:['Q-26-07-005'], shipmentIds:['ZELO000002'], closedAt:'2026-07-10'}),
+  Dl('OP-26-08-006','c-nlng',42000,'u-go','Enterprise','2026-08-04','closed',{outcome:'won', product:'Air freight', rfqIds:['RFQ-26-08-005'], quoteIds:['Q-26-08-006'], shipmentIds:['ZELO000004'], closedAt:'2026-08-09'}),
+  Dl('OP-26-08-010','c-adire',6400,'u-aj','SME','2026-08-14','closed',{outcome:'won', product:'Air freight', shipmentIds:['ZELO000005'], closedAt:'2026-08-18'}),
+  Dl('OP-26-09-003','c-coscharis',118000,'u-mo','Enterprise','2026-09-01','closed',{outcome:'won', product:'Ro-Ro', rfqIds:['RFQ-26-09-003'], quoteIds:['Q-26-09-004'], shipmentIds:['ZELO000003'], closedAt:'2026-09-06'}),
+  Dl('OP-26-09-009','c-valency',22500,'u-nm','Growth','2026-09-10','closed',{outcome:'won', product:'Air freight', shipmentIds:['ZELO000007'], closedAt:'2026-09-14'}),
+  Dl('OP-26-10-015','c-fasttrack',30000,'u-nm','SME','2026-10-09','closed',{outcome:'won', product:'Ocean freight', shipmentIds:['ZELO000008'], closedAt:'2026-10-15'}),
+  Dl('OP-26-10-011','c-lafarge',51000,'u-mo','Enterprise','2026-10-02','closed',{outcome:'won', product:'Haulage', shipmentIds:['ZELO000009'], closedAt:'2026-10-07'}),
+  Dl('OP-26-08-007','c-delta',6800,'u-ku','Growth','2026-08-12','closed',{outcome:'lost', lostReason:'Credit terms', lostNote:'Finance declined credit terms.', product:'Reefer haulage', closedAt:'2026-08-30'}),
+  Dl('OP-26-10-020','c-eunisell',14200,'u-aj','SME','2026-10-20','closed',{outcome:'won', product:'Ocean freight', shipmentIds:['ZELO000010'], closedAt:'2026-10-24'}),
+];
+
+/* ---------- RFQs ----------
+   status: New | Pricing | Quoted | Expired | Cancelled */
+const R = (id, dealId, service, origin, destination, status, created, extra={}) => {
+  const d = D.deals.find(x=>x.id===dealId);
+  return { id, dealId, companyId: d.companyId, contactId: d.contactId, ownerId: d.ownerId, pricingOwnerId: extra.pricingOwnerId || 'u-ea',
+    service, origin, destination, status, created, incoterm: extra.incoterm || 'FOB', branch: extra.branch || 'Lagos', source: extra.source || 'Backoffice',
+    cargoReady: extra.cargoReady || null, goodsValue: extra.goodsValue || null, commodity: extra.commodity || 'General cargo (FAK)',
+    containers: extra.containers || [], services: extra.services || [], notes: extra.notes || '', quoteIds: extra.quoteIds || [] };
+};
+D.rfqs = [
+  R('RFQ-26-11-015','OP-26-11-023','Ocean Freight FCL','Aarhus (DKAAR), Denmark','Apapa (NGAPP), Nigeria','Pricing','2026-11-05T11:20',{incoterm:'CFR', goodsValue:'USD 400,000', commodity:'Chemical',
+    containers:[{cls:'FAK', commodity:'Chemical', size:'20 FT', type:'Dry', count:3, weight:28}], services:['Customs clearance','Haulage to warehouse'], notes:'NAFDAC permit must be cleared before vessel arrival.', cargoReady:'2026-12-10'}),
+  R('RFQ-26-11-016','OP-26-11-033','Customs Clearance','Apapa (NGAPP), Nigeria','Apapa (NGAPP), Nigeria','Quoted','2026-11-04T09:10',{incoterm:'CFR', commodity:'Chemical', containers:[{cls:'FAK', commodity:'Chemical', size:'20 FT', type:'Dry', count:3, weight:28}], services:['NAFDAC permit'], notes:'Request for permit to clear. Customer approved payment.', quoteIds:['Q-26-11-017']}),
+  R('RFQ-26-11-018','OP-26-11-018','Customs Clearance','Tin Can (NGTIN), Nigeria','Tin Can (NGTIN), Nigeria','Quoted','2026-11-16T14:02',{quoteIds:['Q-26-11-020'], containers:[{cls:'FAK', commodity:'Spare parts', size:'40 FT', type:'Dry', count:1, weight:18}]}),
+  R('RFQ-26-11-021','OP-26-11-029','Ocean Freight FCL','Ningbo (CNNGB), China','Apapa (NGAPP), Nigeria','New','2026-11-28T08:40',{incoterm:'FOB', commodity:'Packaging machinery', containers:[{cls:'FAK', commodity:'Machinery', size:'40 FT', type:'High cube', count:2, weight:24}], services:['Customs clearance'], pricingOwnerId:null, cargoReady:'2026-12-20'}),
+  R('RFQ-26-11-022','OP-26-11-030','Air Freight','London Heathrow (LHR), UK','Lagos (LOS), Nigeria','Pricing','2026-11-26T16:30',{incoterm:'EXW', commodity:'Fashion accessories', containers:[], services:['Pickup at origin','Customs clearance'], notes:'14 cartons, 410 kg chargeable.', pricingOwnerId:'u-se'}),
+  R('RFQ-26-09-006','OP-26-09-008','Ocean Freight FCL','Apapa (NGAPP), Nigeria','Antwerp (BEANR), Belgium','Quoted','2026-09-03T10:00',{incoterm:'FOB', commodity:'Oilfield chemicals (returns)', containers:[{cls:'FAK', commodity:'Chemical', size:'20 FT', type:'Dry', count:2, weight:30}], quoteIds:['Q-26-09-007']}),
+  R('RFQ-26-07-002','OP-26-07-002','Ocean Freight FCL','Shanghai (CNSHA), China','Apapa (NGAPP), Nigeria','Quoted','2026-07-02T09:00',{incoterm:'FOB', commodity:'Packaging materials', containers:[{cls:'FAK', commodity:'Packaging', size:'40 FT', type:'High cube', count:4, weight:22}], services:['Customs clearance','Haulage to warehouse'], quoteIds:['Q-26-07-003']}),
+  R('RFQ-26-07-004','OP-26-07-004','Ocean Freight FCL','Hamburg (DEHAM), Germany','Apapa (NGAPP), Nigeria','Quoted','2026-07-05T12:00',{incoterm:'FOB', commodity:'Plant spare parts', containers:[{cls:'FAK', commodity:'Machinery', size:'40 FT', type:'Dry', count:2, weight:26}], quoteIds:['Q-26-07-005']}),
+  R('RFQ-26-08-005','OP-26-08-006','Air Freight','Port Harcourt (PHC), Nigeria','Aberdeen (ABZ), UK','Quoted','2026-08-04T10:30',{incoterm:'DAP', commodity:'Valve assemblies', quoteIds:['Q-26-08-006'], pricingOwnerId:'u-se'}),
+  R('RFQ-26-09-003','OP-26-09-003','Ocean Freight Ro-Ro','Baltimore (USBAL), USA','Lagos (NGLOS), Nigeria','Quoted','2026-09-01T11:00',{incoterm:'FOB', commodity:'Vehicles (12 units)', quoteIds:['Q-26-09-004']}),
+  R('RFQ-26-10-009','OP-26-10-017','Ocean Freight FCL','Apapa (NGAPP), Nigeria','Jebel Ali (AEJEA), UAE','Expired','2026-10-28T15:00',{commodity:'Sesame seeds', containers:[{cls:'FAK', commodity:'Agro', size:'40 FT', type:'Dry', count:5, weight:26}]}),
+];
+
+/* ---------- quotes ----------
+   status: Draft | Ready | Sent | Accepted | Declined | Expired
+   charges: {desc, basis, qty, cost, margin (fraction), sell (unit sell), cur} */
+const Q = (id, rfqId, status, issued, cur, charges, extra={}) => {
+  const r = D.rfqs.find(x=>x.id===rfqId);
+  return { id, rfqId, dealId: r.dealId, companyId: r.companyId, ownerId: r.ownerId, preparedById: r.pricingOwnerId || 'u-ea', status, issued, validDays: extra.validDays || 7, currency: cur, charges,
+    terms: extra.terms || 'Rates valid for cargo loaded within validity. Subject to space and equipment availability. Local charges at destination as per carrier tariff.', carrier: extra.carrier || null, transit: extra.transit || null, ...extra };
+};
+const ch = (desc, basis, qty, cost, margin, cur) => ({ desc, basis, qty, cost, margin, sell: Math.round(cost*(1+margin)), cur });
+D.quotes = [
+  Q('Q-26-11-017','RFQ-26-11-016','Ready','2026-11-06T10:05','NGN',[ch('NAFDAC permit','Per container',3,30000,.1667,'NGN')]),
+  Q('Q-26-11-020','RFQ-26-11-018','Sent','2026-11-17T09:30','USD',[ch('Customs clearance','Per BL',1,120,.25,'USD'),ch('Terminal handling','Per container',1,40,.2,'USD')]),
+  Q('Q-26-09-007','RFQ-26-09-006','Sent','2026-09-05T13:00','USD',[ch('Ocean freight','Per container',2,1900,.12,'USD'),ch('THC origin','Per container',2,250,.1,'USD'),ch('Documentation','Per BL',1,85,.2,'USD')],{carrier:'Maersk', transit:'18 days'}),
+  Q('Q-26-07-003','RFQ-26-07-002','Accepted','2026-07-04T10:00','USD',[ch('Ocean freight','Per container',4,3800,.12,'USD'),ch('Customs clearance','Per BL',1,450,.25,'USD'),ch('Haulage to warehouse','Per container',4,600,.15,'USD')],{carrier:'MSC', transit:'38 days', acceptedAt:'2026-07-07'}),
+  Q('Q-26-07-005','RFQ-26-07-004','Accepted','2026-07-07T11:00','USD',[ch('Ocean freight','Per container',2,4200,.1,'USD'),ch('Documentation','Per BL',1,85,.2,'USD')],{carrier:'Hapag-Lloyd', transit:'24 days', acceptedAt:'2026-07-09'}),
+  Q('Q-26-08-006','RFQ-26-08-005','Accepted','2026-08-06T09:00','USD',[ch('Air freight','Per kg',1200,3.1,.14,'USD'),ch('Screening & handling','Per shipment',1,180,.2,'USD')],{carrier:'KLM Cargo', transit:'2 days', acceptedAt:'2026-08-08'}),
+  Q('Q-26-09-004','RFQ-26-09-003','Accepted','2026-09-03T15:00','USD',[ch('Ro-Ro freight','Per unit',12,1450,.1,'USD'),ch('Port charges','Per unit',12,120,.15,'USD')],{carrier:'Grimaldi', transit:'21 days', acceptedAt:'2026-09-05'}),
+  Q('Q-26-11-023','RFQ-26-11-015','Draft','2026-11-27T17:20','USD',[ch('Ocean freight','Per container',3,1850,.12,'USD'),ch('Customs clearance','Per BL',1,380,.2,'USD'),ch('Haulage to warehouse','Per container',3,450,.06,'USD')],{carrier:'Maersk', transit:'21 days', belowMargin:true}),
+  Q('Q-26-10-012','RFQ-26-10-009','Expired','2026-10-30T10:00','USD',[ch('Ocean freight','Per container',5,1600,.1,'USD')],{carrier:'CMA CGM', transit:'26 days'}),
+];
+D.rfqs.find(r=>r.id==='RFQ-26-11-015').quoteIds.push('Q-26-11-023');
+D.rfqs.find(r=>r.id==='RFQ-26-10-009').quoteIds.push('Q-26-10-012');
+D.quoteTotal = q => q.charges.reduce((s,c)=>s + c.sell*c.qty, 0);
+D.quoteCost = q => q.charges.reduce((s,c)=>s + c.cost*c.qty, 0);
+
+/* ---------- shipments (core fields; Shipments module adds milestones/docs/comms) ----------
+   status: Active | Completed | Cancelled */
+const S = (id, dealId, quoteId, mode, serviceType, route, status, extra={}) => {
+  const d = D.deals.find(x=>x.id===dealId);
+  return { id, dealId, quoteId, companyId: d.companyId, customer: d.name, mode, serviceType, route, status, ownerId: extra.ownerId || 'u-sa', supportingOwnerIds: extra.supportingOwnerIds || [],
+    carrier: extra.carrier || null, vessel: extra.vessel || null, bl: extra.bl || null, containers: extra.containers || '', etd: extra.etd || null, eta: extra.eta || null, created: extra.created || '2026-07-10',
+    sell: extra.sell || 0, budget: extra.budget || 0, currency:'USD' };
+};
+D.shipments = [
+  S('ZELO000001','OP-26-07-002','Q-26-07-003','Ocean Import','FCL','Shanghai → Lagos','Active',{ownerId:'u-sa', supportingOwnerIds:['u-mi'], carrier:'MSC', vessel:'MSC Aurora', bl:'MEDUSH4410023', containers:'4 × 40HC', etd:'2026-11-02', eta:'2026-12-09', sell:21402, budget:18800, created:'2026-07-10'}),
+  S('ZELO000002','OP-26-07-004','Q-26-07-005','Ocean Import','FCL','Hamburg → Lagos','Active',{ownerId:'u-mi', supportingOwnerIds:['u-ce'], carrier:'Hapag-Lloyd', vessel:'Hamburg Express', bl:'HLCUHAM774410', containers:'2 × 40FT', etd:'2026-11-10', eta:'2026-12-04', sell:9342, budget:8600, created:'2026-07-11'}),
+  S('ZELO000003','OP-26-09-003','Q-26-09-004','Ocean Import','Ro-Ro','Baltimore → Lagos','Active',{ownerId:'u-ce', supportingOwnerIds:['u-sa'], carrier:'Grimaldi', vessel:'Grande Lagos', bl:'GRIMBAL771002', containers:'12 vehicles', etd:'2026-11-06', eta:'2026-11-27', sell:20796, budget:19100, created:'2026-09-08'}),
+  S('ZELO000004','OP-26-08-006','Q-26-08-006','Air Export','Air Freight','Port Harcourt → Aberdeen','Active',{ownerId:'u-ao', supportingOwnerIds:['u-ce'], carrier:'KLM Cargo', bl:'MAWB-074-55102231', containers:'1,200 kg', etd:'2026-11-29', eta:'2026-12-01', sell:4457, budget:3950, created:'2026-08-10'}),
+  S('ZELO000005','OP-26-08-010',null,'Air Export','Air Freight','Lagos → Paris','Active',{ownerId:'u-ao', carrier:'Air France Cargo', bl:'MAWB-057-88120044', containers:'340 kg', etd:'2026-11-30', eta:'2026-12-01', sell:6400, budget:5100, created:'2026-08-19'}),
+  S('ZELO000006','OP-26-07-002','Q-26-07-003','Ocean Import','FCL','Shanghai → Lagos','Completed',{ownerId:'u-sa', carrier:'MSC', vessel:'MSC Leonie', bl:'MEDUSH4398811', containers:'4 × 40HC', etd:'2026-08-01', eta:'2026-09-08', sell:21402, budget:18800, created:'2026-07-12'}),
+  S('ZELO000007','OP-26-09-009',null,'Air Export','Air Freight','Lagos → Amsterdam','Active',{ownerId:'u-td', supportingOwnerIds:['u-ao'], carrier:'KLM Cargo', bl:'MAWB-074-55109932', containers:'2,050 kg', etd:'2026-12-02', eta:'2026-12-03', sell:22500, budget:19200, created:'2026-09-15'}),
+  S('ZELO000008','OP-26-10-015',null,'Ocean Export','FCL','Apapa → Rotterdam','Active',{ownerId:'u-mi', supportingOwnerIds:['u-td'], carrier:'Maersk', vessel:'Maersk Lagos', bl:'MAEU225118870', containers:'4 × 40FT', etd:'2026-11-22', eta:'2026-12-12', sell:30000, budget:26100, created:'2026-10-16'}),
+  S('ZELO000009','OP-26-10-011',null,'Haulage','Break Bulk','Lomé → Cotonou','Active',{ownerId:'u-ce', supportingOwnerIds:['u-ao'], carrier:'OnePort Haulage', bl:'CMR-LFW-20931', containers:'6 trucks', etd:'2026-11-25', eta:'2026-11-29', sell:51000, budget:47800, created:'2026-10-08'}),
+  S('ZELO000010','OP-26-10-020',null,'Ocean Export','FCL','Apapa → Antwerp','Cancelled',{ownerId:'u-sa', carrier:'CMA CGM', bl:null, containers:'2 × 20FT', sell:14200, budget:12300, created:'2026-10-25'}),
+];
+
+/* ---------- notifications (topbar bell) ---------- */
+D.notifications = [
+  { id:'n1', text:'Fuad plc deal is ready for Qualified — Finance review requested.', href:'#crm--deal--OP-26-11-028', at:'2026-11-28T09:05', unread:true },
+  { id:'n2', text:'Quote Q-26-11-023 is below the 10% margin floor and needs approval.', href:'#quotes--Q-26-11-023', at:'2026-11-27T17:21', unread:true },
+  { id:'n3', text:'3 ocean rates expire within 7 days.', href:'#rates', at:'2026-11-27T08:00', unread:true },
+  { id:'n4', text:'ZELO000003 vessel arrived at Lagos — discharge milestone due.', href:'#shipments--ZELO000003', at:'2026-11-27T06:40', unread:false },
+];
+})();
+
+</script>
+<script data-module="crm">
+OP.register('crm', { title:'CRM', icon:'crm', render(el){ el.innerHTML = '<div class="empty"><div class="e-ico">'+OP.icon('crm',24)+'</div><h3>CRM</h3><p>Module being ported.</p></div>'; } });
+
+</script>
+<script data-module="rates">
+OP.register('rates', { title:'Rates', icon:'rates', render(el){ el.innerHTML = '<div class="empty"><div class="e-ico">'+OP.icon('rates',24)+'</div><h3>Rates</h3><p>Module being ported.</p></div>'; } });
+
+</script>
+<script data-module="users">
+OP.register('users', { title:'User Management', icon:'users', render(el){ el.innerHTML = '<div class="empty"><div class="e-ico">'+OP.icon('users',24)+'</div><h3>User Management</h3><p>Module being ported.</p></div>'; } });
+
+</script>
+<script data-module="shipments">
+OP.register('shipments', { title:'Shipments', icon:'ship', render(el){ el.innerHTML = '<div class="empty"><div class="e-ico">'+OP.icon('ship',24)+'</div><h3>Shipments</h3><p>Module being ported.</p></div>'; } });
+
+</script>
+<script data-module="rfq">
+OP.register('rfq', { title:'RFQ', icon:'rfq', render(el){ el.innerHTML = '<div class="empty"><div class="e-ico">'+OP.icon('rfq',24)+'</div><h3>RFQ</h3><p>Module being ported.</p></div>'; } });
+
+</script>
+<script data-module="quotes">
+OP.register('quotes', { title:'Quotes', icon:'quote', render(el){ el.innerHTML = '<div class="empty"><div class="e-ico">'+OP.icon('quote',24)+'</div><h3>Quotes</h3><p>Module being ported.</p></div>'; } });
+
+</script>
+<script data-module="expenses">
+OP.register('expenses', { title:'Expense & Payables', icon:'money', render(el){ el.innerHTML = '<div class="empty"><div class="e-ico">'+OP.icon('money',24)+'</div><h3>Expense & Payables</h3><p>Module being ported.</p></div>'; } });
+
+</script>
+<script data-module="leadership">
+OP.register('leadership', { title:'Leadership View', icon:'brain', render(el){ el.innerHTML = '<div class="empty"><div class="e-ico">'+OP.icon('brain',24)+'</div><h3>Leadership View</h3><p>Module being ported.</p></div>'; } });
+
+</script>
+<script data-module="boot">
+OP.boot();
+</script>
+

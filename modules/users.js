@@ -1,0 +1,1 @@
+OP.register('users', { title:'User Management', icon:'users', render(el){ el.innerHTML = '<div class="empty"><div class="e-ico">'+OP.icon('users',24)+'</div><h3>User Management</h3><p>Module being ported.</p></div>'; } });
