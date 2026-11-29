@@ -139,3 +139,46 @@ button.rq-doc:hover{border-color:var(--rail)}
 .rq-card .rq-strip{font-size:12.5px}
 .rq-docl{font-size:12.5px;font-weight:500;text-align:left}
 @media (max-width:560px){.rq-f3{grid-template-columns:repeat(2,minmax(0,1fr))}.rq-card .rq-hd{padding:14px}.rq-bd{padding:14px}}
+
+/* ---- round 3: live RFQ list + detail ---- */
+.rq .rq-top{justify-content:flex-end;margin-bottom:18px}
+.rq-acts .btn-primary svg:last-child{margin-left:2px}
+.rq .toolbar .search{flex:1}
+.rq .toolbar .select{min-width:170px}
+.rq-tbl thead th{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}
+.rq-tbl tbody td{font-size:13.5px;color:var(--ink-2)}
+.rq-no{font-weight:600;color:var(--rail)}
+.rq-chev{color:var(--muted);text-align:right;width:36px}
+.rq-st,.rq-qs{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:2px 9px;border-radius:6px;white-space:nowrap;line-height:1.5}
+.rq-st.quoted{background:var(--rail);color:#fff}
+.rq-st.quoting{background:var(--ok-soft);color:var(--ok)}
+.rq-st.await{background:var(--gold-soft);color:var(--gold-ink)}
+.rq-st.grey{background:var(--grey-chip);color:var(--ink-2)}
+.rq-qs{border-radius:999px;font-weight:500}
+.rq-qs.grey{background:var(--grey-chip);color:var(--ink-2)}
+.rq-qs.red{background:var(--bad-soft);color:var(--bad)}
+.rq-qs.blue{background:var(--info-soft);color:var(--info)}
+.rq-qs.green{background:var(--ok-soft);color:var(--ok)}
+.rq-foot{color:var(--ink-2)}
+.rq-pp,.rq-pg{display:inline-flex;align-items:center;gap:8px}
+.rq-foot .rq-mini{height:32px;width:auto;min-width:64px;font-size:13px;padding:0 30px 0 10px;background-position:right 8px center}
+.rq-pgb{width:32px;height:32px;border-radius:6px;border:1px solid var(--line-2);background:var(--surface);display:inline-grid;place-items:center;color:var(--ink-2)}
+.rq-pgb:disabled{opacity:.4;cursor:default}
+.rq-goback{color:var(--muted)}
+.rq-card{max-width:610px;border-radius:12px}
+.rq-card .rq-title h2{font-size:16px;font-weight:700;color:var(--rail)}
+.rq-subt{color:var(--muted)}
+.rq-k{font-size:10.5px;font-weight:500;letter-spacing:.05em;color:var(--muted)}
+.rq-v{font-size:13px;color:var(--ink)}
+.rq-h{font-size:14px;font-weight:600;color:var(--ink)}
+.rq-card .rq-acc summary{font-weight:600}
+.rq-card .rq-acc summary svg{transform:rotate(0deg)}
+.rq-card .rq-acc[open] summary svg{transform:rotate(180deg)}
+.rq-file{display:flex;align-items:center;gap:10px;margin-top:2px}
+.rq-fic{width:34px;height:34px;border-radius:8px;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;flex:none}
+.rq-ft{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.3}
+.rq-ft b{font-size:13px;font-weight:500;color:var(--ink)}
+.rq-ft small{font-size:11px;color:var(--muted)}
+.rq-fdl{background:none;border:0;padding:4px;color:var(--ink-2);border-radius:6px;line-height:0}
+.rq-fdl:hover{background:var(--surface-2);color:var(--rail)}
+@media (max-width:560px){.rq .toolbar .select{flex:1;min-width:0}.rq-foot{flex-direction:column;align-items:flex-start}}
