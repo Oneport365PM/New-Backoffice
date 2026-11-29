@@ -124,8 +124,10 @@ const L1_RECIPIENTS = ['hos','hof','hoc','hoo','ceo'], L2_RECIPIENTS = ['ceo'];
 OP.isRecipient = (level) => (level === 2 ? L2_RECIPIENTS : L1_RECIPIENTS).includes(OP.persona()?.id);
 OP.isEscalationRecipient = () => OP.isRecipient(1) || OP.isRecipient(2);
 const isMine = (e) => { const me = OP.me(); return !!me && !OP.isCustomer?.() && e.ownerUserId === me.id; };
-OP.canSeeEscalation = (e) => OP.isRecipient(e.level) || isMine(e);
-OP.escalationsFor = (level) => OP.isRecipient(level) ? (D.escalations||[]).filter(e => e.level === level) : [];
+/* an escalation concerns a persona only if it is sent to them: L1 → that step's Head (STEP.l1), L2 → CEO */
+const sentTo = (e) => e.level === 2 ? 'ceo' : STEP[e.step]?.l1;
+OP.canSeeEscalation = (e) => sentTo(e) === OP.persona()?.id || isMine(e);
+OP.escalationsFor = (level) => (D.escalations||[]).filter(e => e.level === level && sentTo(e) === OP.persona()?.id);
 OP.myEscalations = () => (D.escalations||[]).filter(isMine);
 const pid = () => OP.persona()?.id || 'me';
 const isRead = e => !!(e.readBy && e.readBy[pid()]);
@@ -140,33 +142,38 @@ OP._renderAlerts = () => {
   [['#tb-l1',1],['#tb-l2',2]].forEach(([sel, lvl]) => { const b = OP.qs(sel); if (!b) return; b.hidden = !showEsc || !OP.isRecipient(lvl); b.querySelector('.b-dot')?.remove(); const n = OP.escalationsFor(lvl).filter(e => !isRead(e)).length; if (n) b.append(OP.h(`<span class="b-dot">${n}</span>`)); });
   OP._renderBell();
 };
-OP._openEscalations = (level, anchor) => {
+/* one scannable row: what's late · which job · who owns it · how late; click opens it */
+const lateBy = iso => { const s = Math.max(0, Math.round((Date.now() - new Date(iso)) / 1000)); return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s/60)}m` : s < 86400 ? `${Math.floor(s/3600)}h` : `${Math.floor(s/86400)}d`; };
+const stepName = e => (STEP[e.step]?.title || e.title.replace(/^\d+\.\s*/, ''));
+const escRow = (e, i, opts = {}) => {
+  const read = isRead(e), done = e.status === 'resolved';
+  const owner = OP.user(e.ownerUserId)?.name || e.ownerRole;
+  return `<div class="es-row ${read ? '' : 'unread'} ${done ? 'done' : ''} l${e.level}" data-i="${i}" role="button" tabindex="0">
+    <span class="es-dot" aria-hidden="true"></span>
+    <div class="es-main">
+      <div class="es-l1"><b>${OP.esc(stepName(e))}</b><span class="es-when">${done ? 'Resolved' : lateBy(e.at) + ' late'}</span></div>
+      <div class="es-l2">${OP.esc(e.label)}</div>
+      <div class="es-l3"><span>${opts.mine ? `Escalated to ${OP.esc(e.recipient)}` : OP.esc(owner)}</span><button class="es-read" data-r="${i}">${read ? 'Mark as unread' : 'Mark as read'}</button></div>
+    </div></div>`;
+};
+OP._openEscalations = (level) => {
   const existing = OP.qs('.esc-panel'); if (existing) { const same = existing.dataset.level === String(level); existing.remove(); if (same) return; }
   OP.qsa('.notif-panel').forEach(x => x.remove());
   const st = { filter: 'open' };
   const p = OP.h(`<div class="notif-panel esc-panel esc-l${level}" data-level="${level}" role="dialog" aria-label="Level ${level} escalations"></div>`);
   const draw = () => {
-    const all = OP.escalationsFor(level);
+    const all = OP.escalationsFor(level).slice().sort((a, b) => (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1) || new Date(b.at) - new Date(a.at));
     const list = all.filter(e => st.filter === 'all' ? true : st.filter === 'unread' ? !isRead(e) : e.status === 'open');
-    const unread = all.filter(e => !isRead(e)).length;
-    p.innerHTML = `<div class="np-head"><span>${level === 1 ? 'L1 escalations' : 'L2 escalations · CEO'}</span><button class="link" data-all>Mark all read</button></div>
-      <div class="esc-sub">Every ${level === 1 ? 'L1' : 'L2'} escalation, kept apart from normal notifications. Demo timings: 1–3 min.</div>
-      <div class="esc-tabs">${[['open','Open'],['unread',`Unread (${unread})`],['all','All']].map(([k,l]) => `<button data-f="${k}" class="${st.filter===k?'on':''}">${l}</button>`).join('')}</div>
-      ${list.length ? list.map(e => `<div class="notif-item esc-item ${isRead(e)?'':'unread'}" data-id="${OP.esc(e.id)}">
-        <span class="esc-ic l${e.level}">${OP.icon(e.level===2?'alert':'clock',14,2)}</span>
-        <div class="esc-body"><div class="esc-top"><b>${OP.esc(e.title)}</b>${e.status==='resolved'?OP.chip('Resolved','green'):OP.chip(e.level===2?'L2':'L1', e.level===2?'red':'gold')}</div>
-          <div>${OP.esc(e.label)}</div>
-          <div class="n-time">Owner: ${OP.esc(OP.user(e.ownerUserId)?.name || e.ownerRole)} · SLA ${OP.esc(e.sla)} · Rule: ${OP.esc(e.ladder||e.recipient)}</div>
-          <div class="n-time">${e.status==='resolved' ? 'Resolved ' + ago(e.resolvedAt) : 'Breached ' + ago(e.at)} · ${OP.esc(e.detail)}</div></div>
-        <button class="esc-toggle" data-toggle="${OP.esc(e.id)}" title="${isRead(e)?'Mark as unread':'Mark as read'}" aria-label="${isRead(e)?'Mark as unread':'Mark as read'}">${isRead(e)?OP.icon('mail',15):OP.icon('check',15,2.2)}</button>
-      </div>`).join('') : `<div class="empty">${st.filter==='open' ? 'No open escalations.' : 'Nothing here.'}</div>`}`;
+    const open = all.filter(e => e.status === 'open').length, unread = all.filter(e => !isRead(e)).length;
+    p.innerHTML = `<div class="np-head"><span class="es-title"><i class="es-badge l${level}">L${level}</i>${level === 1 ? 'Escalated to you' : 'Escalated to CEO'}</span><button class="link" data-all ${unread ? '' : 'disabled'}>Mark all read</button></div>
+      <div class="esc-tabs">${[['open',`Open · ${open}`],['unread',`Unread · ${unread}`],['all','All']].map(([k,l]) => `<button data-f="${k}" class="${st.filter===k?'on':''}">${l}</button>`).join('')}</div>
+      <div class="es-list">${list.length ? list.map((e, i) => escRow(e, i)).join('') : `<div class="empty">${st.filter==='open' ? 'Nothing is escalated to you right now.' : 'Nothing here.'}</div>`}</div>`;
     p.querySelector('[data-all]').onclick = (ev) => { ev.stopPropagation(); all.forEach(e => setRead(e, true)); OP.emit('data',{type:'escalation'}); OP._renderAlerts(); draw(); };
     OP.qsa('[data-f]', p).forEach(b => b.onclick = (ev) => { ev.stopPropagation(); st.filter = b.dataset.f; draw(); });
-    OP.qsa('[data-toggle]', p).forEach(b => b.onclick = (ev) => { ev.stopPropagation(); const e = D.escalations.find(x => x.id === b.dataset.toggle); setRead(e, !isRead(e)); OP.emit('data',{type:'escalation'}); OP._renderAlerts(); draw(); });
-    OP.qsa('.esc-item', p).forEach(el => el.onclick = () => { const e = D.escalations.find(x => x.id === el.dataset.id); setRead(e, true); OP.emit('data',{type:'escalation'}); p.remove(); OP._renderAlerts(); if (e.href) OP.go(e.href); });
+    OP.qsa('[data-r]', p).forEach(b => b.onclick = (ev) => { ev.stopPropagation(); const e = list[+b.dataset.r]; setRead(e, !isRead(e)); OP.emit('data',{type:'escalation'}); OP._renderAlerts(); draw(); });
+    OP.qsa('.es-row', p).forEach(el => { const go = () => { const e = list[+el.dataset.i]; setRead(e, true); OP.emit('data',{type:'escalation'}); p.remove(); OP._renderAlerts(); if (e.href) OP.go(e.href); }; el.onclick = go; el.onkeydown = (ev) => { if (ev.key === 'Enter') go(); }; });
   };
-  draw(); document.body.append(p);
-  p._redraw = draw;
+  draw(); document.body.append(p); p._redraw = draw;
   setTimeout(() => document.addEventListener('click', function off(ev){ if (!p.contains(ev.target) && !ev.target.closest('#tb-alerts')) { p.remove(); document.removeEventListener('click', off); } }), 0);
 };
 
@@ -186,19 +193,15 @@ OP._openNotifs = () => {
     const escs = OP.myEscalations().map(e => ({ kind:'e', at: new Date(e.at), unread: !isRead(e), ref:e }));
     const items = [...escs, ...notes].sort((a, b) => b.at - a.at);
     p.innerHTML = `<div class="np-head"><span>Notifications</span><button class="link" data-all>Mark all read</button></div>
-      ${items.length ? items.map((it, i) => it.kind === 'e' ? `<div class="notif-item esc-item ${it.unread?'unread':''}" data-i="${i}">
-          <span class="esc-ic l${it.ref.level}">${OP.icon(it.ref.level===2?'alert':'clock',14,2)}</span>
-          <div class="esc-body"><div class="esc-top"><b>Your task was escalated</b>${it.ref.status==='resolved'?OP.chip('Resolved','green'):OP.chip('L'+it.ref.level+' → '+it.ref.recipient, it.ref.level===2?'red':'gold')}</div>
-            <div>${OP.esc(it.ref.title)} · ${OP.esc(it.ref.label)}</div>
-            <div class="n-time">SLA ${OP.esc(it.ref.sla)} · ${it.ref.status==='resolved' ? 'resolved ' + ago(it.ref.resolvedAt) : 'breached ' + ago(it.ref.at)} · ${OP.esc(it.ref.detail)}</div></div>
-          <button class="esc-toggle" data-t="${i}" title="${it.unread?'Mark as read':'Mark as unread'}" aria-label="${it.unread?'Mark as read':'Mark as unread'}">${it.unread?OP.icon('check',15,2.2):OP.icon('mail',15)}</button></div>`
-        : `<div class="notif-item ${it.unread?'unread':''}" data-i="${i}">${it.unread?'<span class="dot" style="background:var(--lime-hover);margin-top:6px"></span>':'<span class="dot"></span>'}<div class="esc-body"><div>${OP.esc(it.ref.text)}</div><div class="n-time">${OP.fmt.dateTime(it.ref.at)}</div></div>
-          <button class="esc-toggle" data-t="${i}" title="${it.unread?'Mark as read':'Mark as unread'}" aria-label="${it.unread?'Mark as read':'Mark as unread'}">${it.unread?OP.icon('check',15,2.2):OP.icon('mail',15)}</button></div>`).join('')
-        : '<div class="empty">You\'re all caught up.</div>'}`;
+      <div class="es-list">${items.length ? items.map((it, i) => it.kind === 'e' ? escRow(it.ref, i, { mine:true })
+        : `<div class="es-row note ${it.unread ? 'unread' : ''}" data-i="${i}" role="button" tabindex="0"><span class="es-dot" aria-hidden="true"></span>
+            <div class="es-main"><div class="es-l1"><span class="es-text">${OP.esc(it.ref.text)}</span></div>
+            <div class="es-l3"><span>${OP.fmt.dateTime(it.ref.at)}</span><button class="es-read" data-r="${i}">${it.unread ? 'Mark as read' : 'Mark as unread'}</button></div></div></div>`).join('')
+        : '<div class="empty">You\'re all caught up.</div>'}</div>`;
     const mark = (it, v) => { if (it.kind === 'e') setRead(it.ref, v); else it.ref.unread = !v; };
     p.querySelector('[data-all]').onclick = (ev) => { ev.stopPropagation(); items.forEach(it => mark(it, true)); OP.emit('data',{type:'escalation'}); OP._renderAlerts(); draw(); };
-    OP.qsa('[data-t]', p).forEach(b => b.onclick = (ev) => { ev.stopPropagation(); const it = items[+b.dataset.t]; mark(it, it.unread); OP.emit('data',{type:'escalation'}); OP._renderAlerts(); draw(); });
-    OP.qsa('.notif-item', p).forEach(el => el.onclick = () => { const it = items[+el.dataset.i]; mark(it, true); OP.emit('data',{type:'escalation'}); p.remove(); OP._renderAlerts(); const href = it.ref.href; if (href) OP.go(href); });
+    OP.qsa('[data-r]', p).forEach(b => b.onclick = (ev) => { ev.stopPropagation(); const it = items[+b.dataset.r]; mark(it, it.unread); OP.emit('data',{type:'escalation'}); OP._renderAlerts(); draw(); });
+    OP.qsa('.es-row', p).forEach(el => el.onclick = () => { const it = items[+el.dataset.i]; mark(it, true); OP.emit('data',{type:'escalation'}); p.remove(); OP._renderAlerts(); const href = it.ref.href; if (href) OP.go(href); });
   };
   draw(); document.body.append(p); p._redraw = draw;
   setTimeout(() => document.addEventListener('click', function off(ev){ if (!p.contains(ev.target) && !ev.target.closest('#tb-alerts')) { p.remove(); document.removeEventListener('click', off); } }), 0);
