@@ -313,3 +313,11 @@ table.tbl{width:100%;border-collapse:collapse}
 .ps-opt span{font-size:12px;color:var(--ink-2)}
 .ps-opt em{font-style:normal;font-size:11.5px;color:var(--muted);line-height:1.4;margin-top:2px}
 @media (max-width:760px){.ps-txt{display:none}.ps-btn{padding:0 8px 0 6px}}
+
+/* shared-data status pill (topbar) */
+.sync-pill{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:999px;background:var(--surface-2);color:var(--ink-2);font-size:12px;font-weight:500;white-space:nowrap}
+.sync-pill i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.sync-pill[data-state=live] i{background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+.sync-pill[data-state=saving] i,.sync-pill[data-state=connecting] i{background:var(--gold)}
+.sync-pill[data-state=offline] i,.sync-pill[data-state=readonly] i{background:var(--bad)}
+@media (max-width:760px){.sync-pill span{display:none}.sync-pill{padding:0 9px}}

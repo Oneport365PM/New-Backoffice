@@ -319,6 +319,14 @@ table.tbl{width:100%;border-collapse:collapse}
 .ps-opt em{font-style:normal;font-size:11.5px;color:var(--muted);line-height:1.4;margin-top:2px}
 @media (max-width:760px){.ps-txt{display:none}.ps-btn{padding:0 8px 0 6px}}
 
+/* shared-data status pill (topbar) */
+.sync-pill{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:999px;background:var(--surface-2);color:var(--ink-2);font-size:12px;font-weight:500;white-space:nowrap}
+.sync-pill i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.sync-pill[data-state=live] i{background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+.sync-pill[data-state=saving] i,.sync-pill[data-state=connecting] i{background:var(--gold)}
+.sync-pill[data-state=offline] i,.sync-pill[data-state=readonly] i{background:var(--bad)}
+@media (max-width:760px){.sync-pill span{display:none}.sync-pill{padding:0 9px}}
+
 /* ===== module: crm ===== */
 /* CRM module — every selector scoped with crm- */
 .crm-root{min-width:0}
@@ -1859,6 +1867,7 @@ button.qt-ver:hover{border-color:var(--rail)}
       <button class="tb-toggle" id="tb-toggle" aria-label="Expand sidebar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg></button>
       <div class="tb-title" id="tb-title">CRM</div>
       <div class="tb-actions">
+        <span class="sync-pill" id="tb-sync" data-state="local" title="Changes are saved in this browser only"><i></i><span>Local</span></span>
         <button class="ps-btn" id="tb-persona" aria-haspopup="menu" aria-label="Switch persona"></button>
         <button class="bell" id="tb-bell" aria-label="Notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
         <a class="wordmark" href="#crm" aria-label="OnePort 365 home">
@@ -2198,6 +2207,7 @@ const serializeData = () => JSON.stringify(OP.data, (k, v) => typeof v === 'func
 let lastSaved = null, saveTimer = null, applying = false;
 OP.saveState = () => {
   if (applying || !OP._booted || OP._resetting) return;
+  if (OP._sharedMode) { OP.sync.save(); return; }
   let json; try { json = serializeData(); } catch (e) { console.warn('save failed', e); return; }
   if (json === lastSaved) return;
   lastSaved = json;
@@ -2214,6 +2224,11 @@ const applyInPlace = (target, src) => {
     else target[k] = sv;
   });
 };
+OP._applyData = (patch) => { applying = true; try { applyInPlace(OP.data, patch); } finally { applying = false; } };
+OP._afterRemote = () => {
+  OP._renderBell(); OP._renderRail(); OP._renderPersona?.(); OP.emit('data', { type: 'restore' });
+  if (OP.qs('.op-overlay, .op-drawer-wrap')) OP._pendingRefresh = true; else OP.refresh();
+};
 OP.loadState = () => {
   let raw; try { raw = localStorage.getItem(OP.STATE_KEY); } catch (e) { return false; }
   if (!raw) return false;
@@ -2227,10 +2242,11 @@ OP.loadState = () => {
     return true;
   } catch (e) { applying = false; console.warn('restore failed', e); return false; }
 };
-OP.resetDemo = () => { OP._resetting = true; clearTimeout(saveTimer); try { localStorage.removeItem(OP.STATE_KEY); localStorage.setItem(OP.STATE_KEY + '-reset', String(Date.now())); } catch (e) {} lastSaved = null; location.reload(); };
+OP.resetDemo = async () => { if (OP.sync?.live) { if (await OP.sync.reset()) { location.reload(); return; } }
+  OP._resetting = true; clearTimeout(saveTimer); try { localStorage.removeItem(OP.STATE_KEY); localStorage.setItem(OP.STATE_KEY + '-reset', String(Date.now())); } catch (e) {} lastSaved = null; location.reload(); };
 window.addEventListener('storage', (e) => {
   if (e.key === OP.STATE_KEY + '-reset') { OP._resetting = true; location.reload(); return; }
-  if (e.key !== OP.STATE_KEY || !e.newValue) return;
+  if (OP._sharedMode || e.key !== OP.STATE_KEY || !e.newValue) return;
   if (!OP.loadState()) return;
   OP._renderBell(); OP._renderRail(); OP._renderPersona?.();
   // don't yank a form or drawer away from someone mid-edit: refresh once it closes
@@ -2244,13 +2260,15 @@ OP.boot = () => {
   OP._booted = true;
   // persona users start with the persona's grants; User Management › Module Permissions can change them live
   (OP.data.personas||[]).forEach(p => { const u = p.userId && OP.user(p.userId); if (u) u.permissions = p.permissions.slice(); });
+  // remember the built-in sample data (shared mode stores only changes against it)
+  OP._seedData = {}; Object.keys(OP.data).forEach(k => { const v = OP.data[k]; if (typeof v !== 'function') { try { OP._seedData[k] = JSON.stringify(v, (kk, x) => typeof x === 'function' ? undefined : (x instanceof Set ? [...x] : x)); } catch (e) {} } });
   OP.loadState();   // restores saved demo data (incl. any Module Permissions edits)
   try { const saved = sessionStorage.getItem('op-persona') || localStorage.getItem('op-persona'); if (saved && OP.data.personas?.some(p => p.id === saved)) OP.data.personaId = saved; } catch(e){}
   OP._renderPersona();
   OP.qs('#rail-me').onclick = (e) => { const me = OP.me(); OP.menu(e.currentTarget, [
     { label: me ? `${me.name} · ${OP.persona()?.label || me.role}` : 'Profile', icon:'user', onClick: () => { if (OP.user(me.id) && OP.canOpen('users')) OP.go('users','user',me.id); } },
     { label: 'Switch persona', icon:'refresh', onClick: () => OP._openPersonaMenu(OP.qs('#tb-persona')) },
-    '-', { label:'Reset demo data', icon:'refresh', danger:true, onClick: () => OP.confirm({ title:'Reset demo data?', message:'This clears every change made in this browser (deals, quotes, shipments, payables, users) and reloads the original sample data in all open tabs.', confirmLabel:'Reset demo data', danger:true, onConfirm: OP.resetDemo }) },
+    '-', { label:'Reset demo data', icon:'refresh', danger:true, onClick: () => OP.confirm({ title:'Reset demo data?', message: OP.sync?.live ? 'This clears every change anyone has made (deals, quotes, shipments, payables, users) and brings back the original sample data for everyone using this prototype.' : 'This clears every change made in this browser (deals, quotes, shipments, payables, users) and reloads the original sample data in all open tabs.', confirmLabel:'Reset demo data', danger:true, onConfirm: OP.resetDemo }) },
   ]); };
   OP.qs('#tb-toggle').onclick = () => { OP.qs('.app').classList.toggle('rail-open'); try{ localStorage.setItem('op-rail', OP.qs('.app').classList.contains('rail-open')?'1':'0'); }catch(e){} };
   try { if (localStorage.getItem('op-rail') === '1') OP.qs('.app').classList.add('rail-open'); } catch(e){}
@@ -2258,6 +2276,7 @@ OP.boot = () => {
   OP._renderRail(); OP._renderBell();
   window.addEventListener('hashchange', OP._route);
   OP._route();
+  OP.sync?.start();
 };
 OP._renderPersona = () => {
   const me = OP.me(), p = OP.persona(), btn = OP.qs('#tb-persona');
@@ -2580,6 +2599,153 @@ D.personas = [
     permissions:['quotes.view','quotes.customer'] },
 ];
 D.personaId = 'sales';
+})();
+
+</script>
+<script data-module="sync">
+/* ==========================================================================
+   OnePort 365 Backoffice — shared live data (artifact `db` capability)
+   Everyone who opens the published prototype sees and edits the same data.
+   The store keeps only CHANGES relative to the built-in sample data, so an
+   empty store means "original sample data" and Reset clears the store:
+     rows/<key>~r~<id>   one changed / added / removed (del) record of an id'd array
+     rows/<key>~order    record order for that array, when it differs from the sample
+     rows/<key>~all.<n>  whole value for anything else (chunked)
+   Local edits are diffed after every user action (OP.queueSave) and written;
+   other people's edits arrive live through one onSnapshot and are applied
+   in place, then the current view re-renders (deferred while a modal or
+   drawer is open). Without the capability (e.g. opened as a local file) the
+   localStorage persistence in core.js stays in charge.
+   ========================================================================== */
+(function(){
+const OP = window.OP;
+const SKIP = new Set(['currentUserId','personaId','personas']);
+const CHUNK = 150000;
+const safe = s => String(s).replace(/[^A-Za-z0-9_\-.~:@]/g, c => '+' + c.charCodeAt(0).toString(16).padStart(2,'0'));
+const ISO_RE = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
+const revive = (k, v) => (typeof v === 'string' && ISO_RE.test(v)) ? new Date(v) : v;
+const enc = v => JSON.stringify(v, (k, x) => typeof x === 'function' ? undefined : (x instanceof Set ? [...x] : x));
+const dec = j => JSON.parse(j, revive);
+const idMode = v => Array.isArray(v) && v.every(x => x && typeof x === 'object' && typeof x.id === 'string') && new Set(v.map(x => x.id)).size === v.length;
+
+let db = null, unsub = null, seed = null, synced = null, modes = {}, writing = Promise.resolve(), readOnly = false, firstLoad = true;
+const S = OP.sync = { live: false, status: 'local' };
+
+/* units: the comparable pieces of OP.data — { '<key>~r~<id>': json, '<key>~order': json, '<key>~all': json } */
+function unitsOf(data){
+  const u = {};
+  Object.keys(data).forEach(k => {
+    const v = data[k]; if (SKIP.has(k) || typeof v === 'function' || v === undefined) return;
+    if (modes[k] === 'rec' && idMode(v)) { v.forEach(r => { u[k + '~r~' + r.id] = enc(r); }); u[k + '~order'] = enc(v.map(r => r.id)); }
+    else u[k + '~all'] = enc(v);
+  });
+  return u;
+}
+/* compose OP.data values from the sample (seed) + the store's rows */
+function compose(rows){
+  const out = {};
+  const byKey = {};
+  rows.forEach(d => { (byKey[d.k] ||= []).push(d); });
+  Object.keys(byKey).forEach(k => {
+    const docs = byKey[k];
+    const all = docs.filter(d => d.t === 'all').sort((a,b) => a.part - b.part);
+    if (all.length && all.length === all[0].of) { out[k] = all.map(d => d.j).join(''); return; }
+    if (modes[k] !== 'rec') return;
+    const seedArr = seed.values[k] || [];
+    const recs = new Map(seedArr.map(r => [r.id, enc(r)]));
+    docs.filter(d => d.t === 'r').forEach(d => { if (d.del) recs.delete(d.id); else recs.set(d.id, d.j); });
+    const ord = docs.find(d => d.t === 'order');
+    const ids = ord ? dec(ord.j) : seedArr.map(r => r.id);
+    const list = []; const seen = new Set();
+    ids.forEach(id => { if (recs.has(id) && !seen.has(id)) { list.push(recs.get(id)); seen.add(id); } });
+    recs.forEach((j, id) => { if (!seen.has(id)) list.push(j); });
+    out[k] = '[' + list.join(',') + ']';
+  });
+  return out; // key -> json string (only keys the store changes)
+}
+function applyRemote(rows){
+  const composed = compose(rows);
+  // dirty local units (edited here, not yet written) win over the store
+  const local = unitsOf(OP.data);
+  const dirtyKeys = new Set(Object.keys(local).filter(u => synced && local[u] !== synced[u]).map(u => u.split('~')[0]));
+  const next = {};
+  Object.keys(seed.json).forEach(k => { next[k] = dirtyKeys.has(k) ? null : (composed[k] ?? seed.json[k]); });
+  Object.keys(composed).forEach(k => { if (!(k in next)) next[k] = dirtyKeys.has(k) ? null : composed[k]; });
+  let changed = false;
+  const patch = {};
+  Object.keys(next).forEach(k => { if (next[k] == null) return; if (enc(OP.data[k]) !== next[k]) { patch[k] = dec(next[k]); changed = true; } });
+  if (changed) OP._applyData(patch);
+  // what the store + sample now say, per unit (dirty units keep their old baseline so they still get written)
+  const nowUnits = unitsOf(OP.data);
+  const base = synced || {};
+  synced = {};
+  Object.keys(nowUnits).forEach(u => { synced[u] = dirtyKeys.has(u.split('~')[0]) ? base[u] : nowUnits[u]; });
+  return changed;
+}
+async function writeDiff(){
+  if (!db || readOnly || !synced) return;
+  const local = unitsOf(OP.data);
+  const ops = [];
+  Object.keys(local).forEach(u => {
+    if (local[u] === synced[u]) return;
+    const [k, kind, ...rest] = u.split('~');
+    if (kind === 'r') ops.push({ id: safe(k) + '~r~' + safe(rest.join('~')), body: { k, t:'r', id: rest.join('~'), j: local[u] }, u });
+    else if (kind === 'order') ops.push({ id: safe(k) + '~order', body: { k, t:'order', j: local[u] }, u });
+    else { const parts = []; for (let i = 0; i < local[u].length; i += CHUNK) parts.push(local[u].slice(i, i + CHUNK)); if (!parts.length) parts.push('');
+      parts.forEach((p, i) => ops.push({ id: safe(k) + '~all.' + i, body: { k, t:'all', part:i, of:parts.length, j:p }, u: i === parts.length - 1 ? u : null })); }
+  });
+  Object.keys(synced).forEach(u => { if (!(u in local)) { const [k, kind, ...rest] = u.split('~'); if (kind === 'r') ops.push({ id: safe(k) + '~r~' + safe(rest.join('~')), body: { k, t:'r', id: rest.join('~'), del: true }, u, gone: true }); } });
+  if (!ops.length) return;
+  ops.forEach(o => { if (o.u) synced[o.u] = o.gone ? undefined : local[o.u]; if (o.gone) delete synced[o.u]; });
+  setStatus('saving');
+  for (let i = 0; i < ops.length; i += 4) {
+    await Promise.all(ops.slice(i, i + 4).map(o => db.doc('rows/' + o.id).set(o.body).catch(e => {
+      if (e && (e.code === 'invalid_argument' || e.code === 'not_granted')) { if (!readOnly) { readOnly = true; OP.toast("You have view-only access: your changes stay on this screen and aren't shared.", 'error'); } }
+      else if (e && e.code === 'quota_exceeded') OP.toast('Shared storage is full. Reset the demo data to free space.', 'error');
+      else if (o.u) delete synced[o.u]; // retry on the next save
+    })));
+  }
+  setStatus(readOnly ? 'readonly' : 'live');
+}
+function setStatus(s){ S.status = s; const el = OP.qs('#tb-sync'); if (!el) return;
+  const map = { local:['Local','Changes are saved in this browser only'], connecting:['Connecting…','Connecting to shared data'], live:['Live','Everyone sees the same data, updated live'], saving:['Saving…','Sharing your change'], readonly:['View only',"You can't change shared data"], offline:['Offline','Shared data can’t be reached right now; showing the last copy'] };
+  const [t, tip] = map[s] || map.local; el.dataset.state = s; el.title = tip; el.querySelector('span').textContent = t; }
+
+S.start = async () => {
+  setStatus('local');
+  if (!window.claude || typeof window.claude.use !== 'function') return;
+  // the sample data as built by the modules, before any saved copy is applied
+  seed = { values: {}, json: {} };
+  Object.keys(OP._seedData || {}).forEach(k => { seed.values[k] = dec(OP._seedData[k]); seed.json[k] = OP._seedData[k]; });
+  Object.keys(seed.values).forEach(k => { modes[k] = (Array.isArray(seed.values[k]) && idMode(seed.values[k])) ? 'rec' : 'all'; });
+  setStatus('connecting');
+  try { db = await window.claude.use('db'); } catch (e) { db = null; }
+  if (!db) { setStatus('local'); return; }
+  try { const user = await window.claude.use('user'); const w = user && await user.can?.('data.write'); if (w === false) readOnly = true; } catch (e) {}
+  S.live = true; OP._sharedMode = true;
+  const timer = setTimeout(() => { if (firstLoad) setStatus('offline'); }, 10000);
+  unsub = db.collection('rows').onSnapshot(snap => {
+    const rows = snap.docs.map(d => d.data()).filter(Boolean);
+    if (firstLoad) {
+      // drop whatever this browser had saved locally: the store is the source of truth
+      Object.keys(seed.json).forEach(k => { if (enc(OP.data[k]) !== seed.json[k]) OP._applyData({ [k]: dec(seed.json[k]) }); });
+      synced = null;
+    }
+    const changed = applyRemote(rows);
+    if (!snap.metadata.fromCache) { clearTimeout(timer); setStatus(readOnly ? 'readonly' : 'live'); }
+    if (firstLoad || changed) OP._afterRemote();
+    firstLoad = false;
+  }, err => { clearTimeout(timer); setStatus(err && err.code === 'revoked' ? 'readonly' : 'offline'); });
+};
+S.save = () => { writing = writing.then(writeDiff).catch(e => console.warn('sync write failed', e)); return writing; };
+S.reset = async () => {
+  if (!db) return false;
+  if (readOnly) { OP.toast("You have view-only access, so you can't reset the shared data.", 'error'); return true; }
+  setStatus('saving');
+  const snap = await db.collection('rows').get();
+  for (let i = 0; i < snap.docs.length; i += 4) await Promise.all(snap.docs.slice(i, i + 4).map(d => db.doc('rows/' + d.id).delete().catch(() => {})));
+  setStatus('live'); return true;
+};
 })();
 
 </script>

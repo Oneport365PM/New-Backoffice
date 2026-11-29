@@ -325,6 +325,7 @@ const serializeData = () => JSON.stringify(OP.data, (k, v) => typeof v === 'func
 let lastSaved = null, saveTimer = null, applying = false;
 OP.saveState = () => {
   if (applying || !OP._booted || OP._resetting) return;
+  if (OP._sharedMode) { OP.sync.save(); return; }
   let json; try { json = serializeData(); } catch (e) { console.warn('save failed', e); return; }
   if (json === lastSaved) return;
   lastSaved = json;
@@ -341,6 +342,11 @@ const applyInPlace = (target, src) => {
     else target[k] = sv;
   });
 };
+OP._applyData = (patch) => { applying = true; try { applyInPlace(OP.data, patch); } finally { applying = false; } };
+OP._afterRemote = () => {
+  OP._renderBell(); OP._renderRail(); OP._renderPersona?.(); OP.emit('data', { type: 'restore' });
+  if (OP.qs('.op-overlay, .op-drawer-wrap')) OP._pendingRefresh = true; else OP.refresh();
+};
 OP.loadState = () => {
   let raw; try { raw = localStorage.getItem(OP.STATE_KEY); } catch (e) { return false; }
   if (!raw) return false;
@@ -354,10 +360,11 @@ OP.loadState = () => {
     return true;
   } catch (e) { applying = false; console.warn('restore failed', e); return false; }
 };
-OP.resetDemo = () => { OP._resetting = true; clearTimeout(saveTimer); try { localStorage.removeItem(OP.STATE_KEY); localStorage.setItem(OP.STATE_KEY + '-reset', String(Date.now())); } catch (e) {} lastSaved = null; location.reload(); };
+OP.resetDemo = async () => { if (OP.sync?.live) { if (await OP.sync.reset()) { location.reload(); return; } }
+  OP._resetting = true; clearTimeout(saveTimer); try { localStorage.removeItem(OP.STATE_KEY); localStorage.setItem(OP.STATE_KEY + '-reset', String(Date.now())); } catch (e) {} lastSaved = null; location.reload(); };
 window.addEventListener('storage', (e) => {
   if (e.key === OP.STATE_KEY + '-reset') { OP._resetting = true; location.reload(); return; }
-  if (e.key !== OP.STATE_KEY || !e.newValue) return;
+  if (OP._sharedMode || e.key !== OP.STATE_KEY || !e.newValue) return;
   if (!OP.loadState()) return;
   OP._renderBell(); OP._renderRail(); OP._renderPersona?.();
   // don't yank a form or drawer away from someone mid-edit: refresh once it closes
@@ -371,13 +378,15 @@ OP.boot = () => {
   OP._booted = true;
   // persona users start with the persona's grants; User Management › Module Permissions can change them live
   (OP.data.personas||[]).forEach(p => { const u = p.userId && OP.user(p.userId); if (u) u.permissions = p.permissions.slice(); });
+  // remember the built-in sample data (shared mode stores only changes against it)
+  OP._seedData = {}; Object.keys(OP.data).forEach(k => { const v = OP.data[k]; if (typeof v !== 'function') { try { OP._seedData[k] = JSON.stringify(v, (kk, x) => typeof x === 'function' ? undefined : (x instanceof Set ? [...x] : x)); } catch (e) {} } });
   OP.loadState();   // restores saved demo data (incl. any Module Permissions edits)
   try { const saved = sessionStorage.getItem('op-persona') || localStorage.getItem('op-persona'); if (saved && OP.data.personas?.some(p => p.id === saved)) OP.data.personaId = saved; } catch(e){}
   OP._renderPersona();
   OP.qs('#rail-me').onclick = (e) => { const me = OP.me(); OP.menu(e.currentTarget, [
     { label: me ? `${me.name} · ${OP.persona()?.label || me.role}` : 'Profile', icon:'user', onClick: () => { if (OP.user(me.id) && OP.canOpen('users')) OP.go('users','user',me.id); } },
     { label: 'Switch persona', icon:'refresh', onClick: () => OP._openPersonaMenu(OP.qs('#tb-persona')) },
-    '-', { label:'Reset demo data', icon:'refresh', danger:true, onClick: () => OP.confirm({ title:'Reset demo data?', message:'This clears every change made in this browser (deals, quotes, shipments, payables, users) and reloads the original sample data in all open tabs.', confirmLabel:'Reset demo data', danger:true, onConfirm: OP.resetDemo }) },
+    '-', { label:'Reset demo data', icon:'refresh', danger:true, onClick: () => OP.confirm({ title:'Reset demo data?', message: OP.sync?.live ? 'This clears every change anyone has made (deals, quotes, shipments, payables, users) and brings back the original sample data for everyone using this prototype.' : 'This clears every change made in this browser (deals, quotes, shipments, payables, users) and reloads the original sample data in all open tabs.', confirmLabel:'Reset demo data', danger:true, onConfirm: OP.resetDemo }) },
   ]); };
   OP.qs('#tb-toggle').onclick = () => { OP.qs('.app').classList.toggle('rail-open'); try{ localStorage.setItem('op-rail', OP.qs('.app').classList.contains('rail-open')?'1':'0'); }catch(e){} };
   try { if (localStorage.getItem('op-rail') === '1') OP.qs('.app').classList.add('rail-open'); } catch(e){}
@@ -385,6 +394,7 @@ OP.boot = () => {
   OP._renderRail(); OP._renderBell();
   window.addEventListener('hashchange', OP._route);
   OP._route();
+  OP.sync?.start();
 };
 OP._renderPersona = () => {
   const me = OP.me(), p = OP.persona(), btn = OP.qs('#tb-persona');

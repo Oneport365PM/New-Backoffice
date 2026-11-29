@@ -11,7 +11,7 @@ for m in ORDER:
     p=f'modules/{m}.css'
     if os.path.exists(p): css+=f'\n/* ===== module: {m} ===== */\n'+open(p).read()
 def tag(code,name): return f'<script data-module="{name}">\n'+code.replace('</script','<\\/script')+'\n</script>\n'
-js=tag(open('js/core.js').read(),'core')+tag(open('js/data.js').read(),'data')
+js=tag(open('js/core.js').read(),'core')+tag(open('js/data.js').read(),'data')+tag(open('js/sync.js').read(),'sync')
 for m in ORDER:
     p=f'modules/{m}.js'
     if os.path.exists(p): js+=tag(open(p).read(),m)
