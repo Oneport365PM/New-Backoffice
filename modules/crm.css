@@ -225,7 +225,10 @@
 /* finance pages */
 .crm-cp{padding:0}
 .crm-cp-tabs{padding:0 10px}
-.crm-cp-tbl{min-width:1180px}
+.crm-cp-tbl{min-width:1320px}
+.crm-cp-tbl td:nth-child(2){min-width:220px}
+.crm-cp-tbl td:nth-child(5){min-width:190px}
+.crm-cp-tbl .chip{white-space:nowrap}
 .crm-per{width:auto;height:32px;padding:0 30px 0 10px;background-position:right 8px center;font-size:13px}
 .crm-rv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px}
 .crm-rv-meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--ink-2);margin-top:12px}
