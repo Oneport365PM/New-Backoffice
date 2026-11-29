@@ -305,7 +305,6 @@ table.tbl{width:100%;border-collapse:collapse}
 /* CRM module — every selector scoped with crm- */
 .crm-root{min-width:0}
 .crm-tabs{margin-bottom:20px}
-.crm-tab-badge{background:var(--gold-soft);color:var(--gold-ink);margin-left:2px}
 .crm-count{font-size:13.5px;color:var(--ink-2);margin:4px 0 12px}
 .crm-count b{color:var(--ink);font-weight:600}
 .crm-toolbar .search{min-width:220px}
@@ -528,12 +527,10 @@ table.tbl{width:100%;border-collapse:collapse}
 .crm-mail-t tr:first-child th,.crm-mail-t tr:first-child td{border-top:0}
 
 /* finance pages */
-.crm-fin-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:16px}
-.crm-fin-head .t-sub{font-size:13px;color:var(--muted);max-width:720px;margin-top:2px}
-.crm-fseg{margin-bottom:16px;max-width:100%;overflow-x:auto;height:auto;min-height:44px}
-.crm-fseg button{white-space:nowrap;padding:8px 14px}
-.crm-cnt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--surface-2);font-size:11.5px;font-weight:600;color:var(--ink-2);margin-left:4px}
-.crm-fseg button.on .crm-cnt{background:var(--lime);color:var(--rail)}
+.crm-cp{padding:0}
+.crm-cp-tabs{padding:0 10px}
+.crm-cp-tbl{min-width:1180px}
+.crm-per{width:auto;height:32px;padding:0 30px 0 10px;background-position:right 8px center;font-size:13px}
 .crm-rv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px}
 .crm-rv-meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--ink-2);margin-top:12px}
 .crm-sec-h{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
@@ -1047,6 +1044,23 @@ table.tbl{width:100%;border-collapse:collapse}
   .sh-ib-msgs{padding:12px}
 }
 .sh-ib-note svg{flex:none}
+/* round 2: live detail header */
+.sh-head{padding:0;margin-bottom:20px}
+.sh-head .sh-head-row{padding:20px 24px;margin:0;border-bottom:1px solid var(--line);align-items:center}
+.sh-head .sh-head-id{align-items:center}
+.sh-head .sh-head-id h1{font-size:26px;font-weight:800;color:var(--rail)}
+.sh-head .sh-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;border-top:0;padding:16px 24px 18px;gap:0}
+.sh-head .sh-cell{padding:2px 20px;border-left:1px solid var(--line)}
+.sh-head .sh-cell:first-child{padding-left:0;border-left:0}
+.sh-head .sh-cell .k{font-size:10.5px;font-weight:600;color:var(--ink-2);margin-bottom:4px}
+.sh-head .sh-cell .v{font-size:13.5px;font-weight:500;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:760px){
+  .sh-head .sh-head-row{padding:16px}
+  .sh-head .sh-head-id h1{font-size:21px}
+  .sh-head .sh-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 0;padding:14px 16px}
+  .sh-head .sh-cell:nth-child(odd){padding-left:0;border-left:0}
+}
+.sh-propay{min-width:0}
 
 /* ===== module: rfq ===== */
 /* RFQ module — every selector is scoped with .rq / rq- */
@@ -1304,6 +1318,138 @@ button.qt-ver:hover{border-color:var(--rail)}
   .qt-bar{padding:14px 16px}
 }
 .qt-sumrows.qt-disc{margin:10px 0}
+
+/* ===== module: finance ===== */
+/* Expense & Payables — every selector scoped with ex- */
+.ex-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.ex-lead{margin:10px 0 0;max-width:560px}
+.ex .ex-kpi{border:0;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:box-shadow .12s}
+.ex .ex-kpi:hover{box-shadow:var(--shadow-2)}
+.ex .ex-kpi .k-meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px}
+.ex-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ex-tbl td{vertical-align:middle}
+.ex-tbl .ex-sort{cursor:pointer;user-select:none}
+.ex-tbl .ex-sort:hover{color:var(--rail)}
+.ex-tbl tr.ex-dim td{opacity:.72}
+.ex-vendor{max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex-ellip{max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex .blue-t{color:var(--info)}
+.ex-acts{display:inline-flex;gap:6px;align-items:center;justify-content:flex-end}
+.ex-ico-btn{position:relative;width:32px;height:32px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);display:inline-grid;place-items:center;color:var(--ink-2);vertical-align:middle}
+.ex-ico-btn:hover{border-color:var(--rail);color:var(--rail)}
+.ex-ico-btn.attn{border-color:var(--bad-line);background:var(--bad-soft);color:var(--bad)}
+.ex-ico-btn.attn::after{content:"";position:absolute;top:-3px;left:-3px;width:9px;height:9px;border-radius:50%;background:var(--bad);border:2px solid var(--surface)}
+.ex-count{position:absolute;top:-6px;right:-7px;min-width:17px;height:17px;border-radius:999px;background:var(--rail);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+.ex-clip{display:inline-grid;place-items:center;width:28px;height:32px;color:var(--muted);vertical-align:middle;margin-left:4px}
+
+/* shipment page */
+.ex-hero{margin-bottom:20px}
+.ex-hero-top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.ex-h{font-size:22px;font-weight:700}
+.ex-cost-grid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:20px;margin-bottom:20px}
+@media (max-width:1100px){.ex-cost-grid{grid-template-columns:1fr}}
+.ex-side{display:flex;flex-direction:column;overflow:hidden}
+.ex-side-stats{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:20px 22px;border-bottom:1px solid var(--line)}
+.ex-side-stats .k{font-size:12px;color:var(--muted)}
+.ex-side-stats .v{font-size:24px;font-weight:700;color:var(--rail);font-variant-numeric:tabular-nums}
+.ex-side-stats .v.red{color:var(--bad)} .ex-side-stats .v.gold{color:var(--gold-ink)}
+.ex-meter{position:relative;height:8px;border-radius:999px;background:var(--surface-2);margin:6px 0 4px}
+.ex-meter span{position:absolute;inset:0 auto 0 0;border-radius:999px;background:var(--ok)}
+.ex-meter span.risk{background:var(--gold)} .ex-meter span.over{background:var(--bad)}
+.ex-meter i{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--gold-ink)}
+.ex-side-head{font-size:13px;font-weight:600;color:var(--ink-2);padding:14px 22px 6px}
+.ex-mini-wrap{overflow-x:auto;padding:0 10px 12px}
+.ex-mini{width:100%;border-collapse:collapse;font-size:13px}
+.ex-mini th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:6px 12px}
+.ex-mini td{padding:8px 12px;border-top:1px solid var(--line);white-space:nowrap}
+.ex-mini .num{text-align:right;font-variant-numeric:tabular-nums}
+.ex-tab-badge{min-width:18px;height:18px;border-radius:999px;background:var(--bad);color:#fff;font-size:10.5px;font-weight:700;display:inline-grid;place-items:center;padding:0 5px}
+
+/* cost chart */
+.ex-chart-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:26px}
+.ex-chart-top h3{font-size:15px;font-weight:600}
+.ex-chart.compact .ex-chart-top{margin-bottom:22px}
+.ex-chart .ex-cur{width:auto;min-width:96px;height:36px;font-size:13px}
+.ex-plot{position:relative}
+.ex-svg{display:block;overflow:visible}
+.ex-svg .ex-b-sell{fill:var(--rail)}
+.ex-svg .ex-b-budget{fill:var(--ok-line)}
+.ex-svg .ex-b-actual{fill:var(--lime)}
+.ex-svg .ex-b-over{fill:var(--bad)}
+.ex-svg .ex-thr{stroke:var(--gold);stroke-width:2.5;stroke-dasharray:5 4}
+.ex-svg .ex-bt{font-family:var(--font);font-size:12.5px;font-weight:600;fill:var(--rail);pointer-events:none}
+.ex-svg .ex-bt-sell{fill:#fff}
+.ex-thr-label{position:absolute;top:-21px;transform:translateX(-50%);font-size:11.5px;font-weight:600;color:var(--gold-ink);white-space:nowrap}
+.ex-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px 18px;margin-top:22px}
+.ex-chart.compact .ex-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.ex-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){.ex-stats,.ex-chart.compact .ex-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ex-stat{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ex-key{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted)}
+.ex-key i{width:11px;height:11px;border-radius:3px;flex:none}
+.ex-key .ex-k-sell{background:var(--rail)} .ex-key .ex-k-budget{background:var(--ok-line)} .ex-key .ex-k-actual{background:var(--lime);box-shadow:inset 0 0 0 1px #cfe9a0}
+.ex-stat strong{font-size:20px;font-weight:700;color:var(--rail);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.2}
+.ex-chart.compact .ex-stat strong{font-size:17px}
+.ex-stat strong.red{color:var(--bad)}
+.ex-stat small{font-size:11.5px;color:var(--muted)}
+
+/* drawer */
+.ex-dbody{display:flex;flex-direction:column;gap:14px}
+.ex-dbody .ex-dsec{border-radius:var(--radius)}
+.ex-dbody .kv{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:560px){.ex-dbody .kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ex-dbody .ex-wide{grid-column:1/-1}
+.ex-money{font-weight:700;color:var(--rail)}
+.ex-h4{font-size:14px;font-weight:600;margin:0 0 10px}
+.ex-file{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px 8px 8px 12px;color:var(--rail)}
+.ex-file-nm{flex:1;min-width:0;display:flex;flex-direction:column;color:var(--ink)}
+.ex-file-nm b{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex-pays{list-style:none;margin:0 0 14px;padding:0}
+.ex-pays li{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ex-pays li:first-child{padding-top:0}
+.ex-note{margin:0;padding:10px 12px;border-radius:var(--radius-sm);background:var(--surface-2);font-size:13px;color:var(--ink-2)}
+.ex-payform{display:flex;flex-direction:column;gap:12px;padding-top:4px}
+.ex-kind{align-self:flex-start;height:38px}
+.ex-kind button{font-size:13px;padding:0 14px}
+.ex-phelp{margin:-2px 0 0}
+.ex-phelp.red{color:var(--bad)}
+.ex-block{width:100%}
+.ex-banner{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.ex-banner svg{flex:none;margin-top:2px}
+.ex-banner div{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--ink-2)}
+.ex-banner b{color:var(--ink);font-weight:600;font-size:13.5px}
+.ex-banner.bad{background:var(--bad-soft);border-color:var(--bad-line)} .ex-banner.bad svg{color:var(--bad)}
+.ex-banner.ok{background:var(--ok-soft);border-color:var(--ok-line)} .ex-banner.ok svg{color:var(--ok)}
+.ex-banner.warn{background:var(--gold-soft);border-color:var(--gold-line)} .ex-banner.warn svg{color:var(--gold-ink)}
+.ex-banner.done{background:var(--tint);border-color:var(--line-2)} .ex-banner.done svg{color:var(--rail)}
+.ex-callout{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:var(--radius-sm);background:var(--gold-soft);border:1px solid var(--gold-line);color:var(--warn);font-size:13px;margin-bottom:12px}
+.ex-callout svg{flex:none;margin-top:2px}
+.ex-comments{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:10px}
+.ex-comments li{padding:10px 12px;border-radius:var(--radius-sm);background:var(--surface-2)}
+.ex-comments li.reply{margin-left:28px;background:var(--bg);border-left:3px solid var(--line-2)}
+.ex-c-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.ex-c-head .av{width:24px;height:24px;font-size:9.5px}
+.ex-role{font-size:11px;padding:1px 8px}
+.ex-c-text{margin:6px 0 0;font-size:13.5px;color:var(--ink);white-space:pre-wrap}
+.ex-quote{margin:6px 0 0;font-size:12px;color:var(--muted);font-style:italic}
+.ex-composer{display:flex;gap:8px;align-items:flex-end}
+.ex-composer .textarea{min-height:44px}
+.ex-hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:13px}
+.ex-hist li{display:flex;gap:10px;align-items:flex-start}
+.ex-hist .dot{background:var(--rail);margin-top:6px}
+.ex-dfoot .btn{flex:0 0 auto}
+.ex-raise .ex-r-check:empty{display:none}
+.ex-raise .ex-file-in{padding:9px 12px;height:auto}
+.ex-thread .ex-tform{margin-top:6px}
+@media (max-width:560px){
+  .ex-top .row{width:100%} .ex-top .row .btn{flex:1}
+  .ex-side-stats .v{font-size:20px}
+  .ex-composer{flex-direction:column;align-items:stretch}
+}
+.ex-tbl thead th,.ex-tbl tbody td{padding-left:12px;padding-right:12px}
+.ex-tbl thead th:first-child,.ex-tbl tbody td:first-child{padding-left:18px}
+.ex-tbl tbody td{padding-top:14px;padding-bottom:14px}
+.ex-acts .ex-xbtn{width:28px;padding:0}
 
 /* ===== module: expenses ===== */
 /* Expense & Payables — every selector scoped with ex- */
@@ -1714,7 +1860,7 @@ OP.emit = (evt, payload) => (subs[evt]||[]).slice().forEach(fn => { try { fn(pay
    OP.register('crm', { title:'CRM', icon:'crm', render(el, parts, ctx){...}, crumbs?(parts) })
    OP.go('crm','deal','OP-26-11-023')  or  OP.go('#crm--deal--OP-26-11-023')
 */
-OP.RAIL = ['crm','rates','users','shipments','rfq','quotes','expenses','leadership'];
+OP.RAIL = ['crm','rates','users','shipments','rfq','quotes','finance','leadership'];
 OP.register = (key, def) => { OP.modules[key] = Object.assign({ key }, def); if (OP._booted) OP._renderRail(); };
 OP.link = (...parts) => '#' + parts.filter(p => p != null && p !== '').join('--');
 OP.go = (...parts) => {
@@ -1855,6 +2001,16 @@ OP._renderRail = () => {
   });
 };
 OP.refreshRail = () => OP._renderRail();
+/** Shipment job number, as in the live Backoffice: Z + I/E (import/export) + branch code + YYMM + 4-digit sequence,
+    e.g. ZILOS26110004. OP.nextShipmentId({mode:'Ocean Import', branch:'Lagos', date:'2026-11-28'}) */
+OP.BRANCH_CODES = { 'Lagos':'LOS', 'Port Harcourt':'PHC', 'Abuja':'ABV', 'Kano':'KAN' };
+OP.nextShipmentId = ({ mode='', branch='Lagos', date=OP.TODAY } = {}) => {
+  const dir = /import/i.test(mode) ? 'I' : 'E';
+  const d = OP.fmt.toDate(date); const ym = String(d.getFullYear()).slice(2) + String(d.getMonth()+1).padStart(2,'0');
+  const prefix = 'Z' + dir + (OP.BRANCH_CODES[branch] || 'LOS') + ym;
+  const used = (OP.data.shipments||[]).map(s => s.id).filter(id => id.startsWith(prefix)).map(id => +id.slice(prefix.length));
+  return prefix + String((used.length ? Math.max(...used) : 0) + 1).padStart(4,'0');
+};
 OP.boot = () => {
   OP._booted = true;
   const me = OP.me();
@@ -1877,7 +2033,10 @@ OP.switchUser = () => {
     actions:[{label:'Cancel'},{label:'Switch', kind:'dark', onClick:(close, root)=>{ OP.data.currentUserId = root.querySelector('#sw-user').value; close(); OP.qs('#rail-me').textContent = OP.me().initials; OP.emit('user', OP.me()); OP.toast(`Now viewing as ${OP.me().name}`); OP.refresh(); }}]});
 };
 /** role-based permission check used by modules: OP.can('rates.upload') */
-OP.can = (perm) => { const me = OP.me(); if (!me) return false; const role = (OP.data.roles||[]).find(r => r.name === me.role); if (!role) return false; return role.permissions.includes('*') || role.permissions.includes(perm) || role.permissions.includes(perm.split('.')[0]+'.*'); };
+OP.can = (perm) => { const me = OP.me(); if (!me) return false;
+  // per-user module permissions (set in User Management) win over role defaults
+  if (Array.isArray(me.permissions)) { const p = me.permissions; return p.includes('*') || p.includes(perm) || p.includes(perm.split('.')[0]+'.*'); }
+  const role = (OP.data.roles||[]).find(r => r.name === me.role); if (!role) return false; return role.permissions.includes('*') || role.permissions.includes(perm) || role.permissions.includes(perm.split('.')[0]+'.*'); };
 })();
 
 </script>
@@ -2031,16 +2190,16 @@ D.deals = [
   Dl('OP-26-11-019','c-moversbill',8000,'u-ku','SME','2026-11-20','closed',{outcome:'won', product:'Haulage', closedAt:'2026-11-24'}),
   Dl('OP-26-11-021','c-kimee',2000,'u-ku','Growth','2026-11-20','closed',{outcome:'lost', lostReason:'Price', lostNote:'Lost deal — customer went with a cheaper NVOCC.', closedAt:'2026-11-25'}),
   Dl('OP-26-11-012','c-chisco',890000,'u-ku','SME','2026-11-02','closed',{outcome:'won', product:'Haulage contract', closedAt:'2026-11-18'}),
-  Dl('OP-26-07-002','c-unilever',184000,'u-ka','Enterprise','2026-07-02','closed',{outcome:'won', product:'Ocean freight', rfqIds:['RFQ-26-07-002'], quoteIds:['Q-26-07-003'], shipmentIds:['ZELO000001','ZELO000006'], closedAt:'2026-07-08'}),
-  Dl('OP-26-07-004','c-dangote',96500,'u-ka','Enterprise','2026-07-05','closed',{outcome:'won', product:'Ocean freight', rfqIds:['RFQ-26-07-004'], quoteIds:['Q-26-07-005'], shipmentIds:['ZELO000002'], closedAt:'2026-07-10'}),
-  Dl('OP-26-08-006','c-nlng',42000,'u-go','Enterprise','2026-08-04','closed',{outcome:'won', product:'Air freight', rfqIds:['RFQ-26-08-005'], quoteIds:['Q-26-08-006'], shipmentIds:['ZELO000004'], closedAt:'2026-08-09'}),
-  Dl('OP-26-08-010','c-adire',6400,'u-aj','SME','2026-08-14','closed',{outcome:'won', product:'Air freight', shipmentIds:['ZELO000005'], closedAt:'2026-08-18'}),
-  Dl('OP-26-09-003','c-coscharis',118000,'u-mo','Enterprise','2026-09-01','closed',{outcome:'won', product:'Ro-Ro', rfqIds:['RFQ-26-09-003'], quoteIds:['Q-26-09-004'], shipmentIds:['ZELO000003'], closedAt:'2026-09-06'}),
-  Dl('OP-26-09-009','c-valency',22500,'u-nm','Growth','2026-09-10','closed',{outcome:'won', product:'Air freight', shipmentIds:['ZELO000007'], closedAt:'2026-09-14'}),
-  Dl('OP-26-10-015','c-fasttrack',30000,'u-nm','SME','2026-10-09','closed',{outcome:'won', product:'Ocean freight', shipmentIds:['ZELO000008'], closedAt:'2026-10-15'}),
-  Dl('OP-26-10-011','c-lafarge',51000,'u-mo','Enterprise','2026-10-02','closed',{outcome:'won', product:'Haulage', shipmentIds:['ZELO000009'], closedAt:'2026-10-07'}),
+  Dl('OP-26-07-002','c-unilever',184000,'u-ka','Enterprise','2026-07-02','closed',{outcome:'won', product:'Ocean freight', rfqIds:['RFQ-26-07-002'], quoteIds:['Q-26-07-003'], shipmentIds:['ZILOS26070001','ZILOS26070003'], closedAt:'2026-07-08'}),
+  Dl('OP-26-07-004','c-dangote',96500,'u-ka','Enterprise','2026-07-05','closed',{outcome:'won', product:'Ocean freight', rfqIds:['RFQ-26-07-004'], quoteIds:['Q-26-07-005'], shipmentIds:['ZILOS26070002'], closedAt:'2026-07-10'}),
+  Dl('OP-26-08-006','c-nlng',42000,'u-go','Enterprise','2026-08-04','closed',{outcome:'won', product:'Air freight', rfqIds:['RFQ-26-08-005'], quoteIds:['Q-26-08-006'], shipmentIds:['ZEPHC26080001'], closedAt:'2026-08-09'}),
+  Dl('OP-26-08-010','c-adire',6400,'u-aj','SME','2026-08-14','closed',{outcome:'won', product:'Air freight', shipmentIds:['ZELOS26080001'], closedAt:'2026-08-18'}),
+  Dl('OP-26-09-003','c-coscharis',118000,'u-mo','Enterprise','2026-09-01','closed',{outcome:'won', product:'Ro-Ro', rfqIds:['RFQ-26-09-003'], quoteIds:['Q-26-09-004'], shipmentIds:['ZILOS26090001'], closedAt:'2026-09-06'}),
+  Dl('OP-26-09-009','c-valency',22500,'u-nm','Growth','2026-09-10','closed',{outcome:'won', product:'Air freight', shipmentIds:['ZELOS26090001'], closedAt:'2026-09-14'}),
+  Dl('OP-26-10-015','c-fasttrack',30000,'u-nm','SME','2026-10-09','closed',{outcome:'won', product:'Ocean freight', shipmentIds:['ZELOS26100001'], closedAt:'2026-10-15'}),
+  Dl('OP-26-10-011','c-lafarge',51000,'u-mo','Enterprise','2026-10-02','closed',{outcome:'won', product:'Haulage', shipmentIds:['ZELOS26100002'], closedAt:'2026-10-07'}),
   Dl('OP-26-08-007','c-delta',6800,'u-ku','Growth','2026-08-12','closed',{outcome:'lost', lostReason:'Credit terms', lostNote:'Finance declined credit terms.', product:'Reefer haulage', closedAt:'2026-08-30'}),
-  Dl('OP-26-10-020','c-eunisell',14200,'u-aj','SME','2026-10-20','closed',{outcome:'won', product:'Ocean freight', shipmentIds:['ZELO000010'], closedAt:'2026-10-24'}),
+  Dl('OP-26-10-020','c-eunisell',14200,'u-aj','SME','2026-10-20','closed',{outcome:'won', product:'Ocean freight', shipmentIds:['ZELOS26100003'], closedAt:'2026-10-24'}),
 ];
 
 /* ---------- RFQs ----------
@@ -2101,16 +2260,16 @@ const S = (id, dealId, quoteId, mode, serviceType, route, status, extra={}) => {
     sell: extra.sell || 0, budget: extra.budget || 0, currency:'USD' };
 };
 D.shipments = [
-  S('ZELO000001','OP-26-07-002','Q-26-07-003','Ocean Import','FCL','Shanghai → Lagos','Active',{ownerId:'u-sa', supportingOwnerIds:['u-mi'], carrier:'MSC', vessel:'MSC Aurora', bl:'MEDUSH4410023', containers:'4 × 40HC', etd:'2026-11-02', eta:'2026-12-09', sell:21402, budget:18800, created:'2026-07-10'}),
-  S('ZELO000002','OP-26-07-004','Q-26-07-005','Ocean Import','FCL','Hamburg → Lagos','Active',{ownerId:'u-mi', supportingOwnerIds:['u-ce'], carrier:'Hapag-Lloyd', vessel:'Hamburg Express', bl:'HLCUHAM774410', containers:'2 × 40FT', etd:'2026-11-10', eta:'2026-12-04', sell:9342, budget:8600, created:'2026-07-11'}),
-  S('ZELO000003','OP-26-09-003','Q-26-09-004','Ocean Import','Ro-Ro','Baltimore → Lagos','Active',{ownerId:'u-ce', supportingOwnerIds:['u-sa'], carrier:'Grimaldi', vessel:'Grande Lagos', bl:'GRIMBAL771002', containers:'12 vehicles', etd:'2026-11-06', eta:'2026-11-27', sell:20796, budget:19100, created:'2026-09-08'}),
-  S('ZELO000004','OP-26-08-006','Q-26-08-006','Air Export','Air Freight','Port Harcourt → Aberdeen','Active',{ownerId:'u-ao', supportingOwnerIds:['u-ce'], carrier:'KLM Cargo', bl:'MAWB-074-55102231', containers:'1,200 kg', etd:'2026-11-29', eta:'2026-12-01', sell:4457, budget:3950, created:'2026-08-10'}),
-  S('ZELO000005','OP-26-08-010',null,'Air Export','Air Freight','Lagos → Paris','Active',{ownerId:'u-ao', carrier:'Air France Cargo', bl:'MAWB-057-88120044', containers:'340 kg', etd:'2026-11-30', eta:'2026-12-01', sell:6400, budget:5100, created:'2026-08-19'}),
-  S('ZELO000006','OP-26-07-002','Q-26-07-003','Ocean Import','FCL','Shanghai → Lagos','Completed',{ownerId:'u-sa', carrier:'MSC', vessel:'MSC Leonie', bl:'MEDUSH4398811', containers:'4 × 40HC', etd:'2026-08-01', eta:'2026-09-08', sell:21402, budget:18800, created:'2026-07-12'}),
-  S('ZELO000007','OP-26-09-009',null,'Air Export','Air Freight','Lagos → Amsterdam','Active',{ownerId:'u-td', supportingOwnerIds:['u-ao'], carrier:'KLM Cargo', bl:'MAWB-074-55109932', containers:'2,050 kg', etd:'2026-12-02', eta:'2026-12-03', sell:22500, budget:19200, created:'2026-09-15'}),
-  S('ZELO000008','OP-26-10-015',null,'Ocean Export','FCL','Apapa → Rotterdam','Active',{ownerId:'u-mi', supportingOwnerIds:['u-td'], carrier:'Maersk', vessel:'Maersk Lagos', bl:'MAEU225118870', containers:'4 × 40FT', etd:'2026-11-22', eta:'2026-12-12', sell:30000, budget:26100, created:'2026-10-16'}),
-  S('ZELO000009','OP-26-10-011',null,'Haulage','Break Bulk','Lomé → Cotonou','Active',{ownerId:'u-ce', supportingOwnerIds:['u-ao'], carrier:'OnePort Haulage', bl:'CMR-LFW-20931', containers:'6 trucks', etd:'2026-11-25', eta:'2026-11-29', sell:51000, budget:47800, created:'2026-10-08'}),
-  S('ZELO000010','OP-26-10-020',null,'Ocean Export','FCL','Apapa → Antwerp','Cancelled',{ownerId:'u-sa', carrier:'CMA CGM', bl:null, containers:'2 × 20FT', sell:14200, budget:12300, created:'2026-10-25'}),
+  S('ZILOS26070001','OP-26-07-002','Q-26-07-003','Ocean Import','FCL','Shanghai → Lagos','Active',{ownerId:'u-sa', supportingOwnerIds:['u-mi'], carrier:'MSC', vessel:'MSC Aurora', bl:'MEDUSH4410023', containers:'4 × 40HC', etd:'2026-11-02', eta:'2026-12-09', sell:21402, budget:18800, created:'2026-07-10'}),
+  S('ZILOS26070002','OP-26-07-004','Q-26-07-005','Ocean Import','FCL','Hamburg → Lagos','Active',{ownerId:'u-mi', supportingOwnerIds:['u-ce'], carrier:'Hapag-Lloyd', vessel:'Hamburg Express', bl:'HLCUHAM774410', containers:'2 × 40FT', etd:'2026-11-10', eta:'2026-12-04', sell:9342, budget:8600, created:'2026-07-11'}),
+  S('ZILOS26090001','OP-26-09-003','Q-26-09-004','Ocean Import','Ro-Ro','Baltimore → Lagos','Active',{ownerId:'u-ce', supportingOwnerIds:['u-sa'], carrier:'Grimaldi', vessel:'Grande Lagos', bl:'GRIMBAL771002', containers:'12 vehicles', etd:'2026-11-06', eta:'2026-11-27', sell:20796, budget:19100, created:'2026-09-08'}),
+  S('ZEPHC26080001','OP-26-08-006','Q-26-08-006','Air Export','Air Freight','Port Harcourt → Aberdeen','Active',{ownerId:'u-ao', supportingOwnerIds:['u-ce'], carrier:'KLM Cargo', bl:'MAWB-074-55102231', containers:'1,200 kg', etd:'2026-11-29', eta:'2026-12-01', sell:4457, budget:3950, created:'2026-08-10'}),
+  S('ZELOS26080001','OP-26-08-010',null,'Air Export','Air Freight','Lagos → Paris','Active',{ownerId:'u-ao', carrier:'Air France Cargo', bl:'MAWB-057-88120044', containers:'340 kg', etd:'2026-11-30', eta:'2026-12-01', sell:6400, budget:5100, created:'2026-08-19'}),
+  S('ZILOS26070003','OP-26-07-002','Q-26-07-003','Ocean Import','FCL','Shanghai → Lagos','Completed',{ownerId:'u-sa', carrier:'MSC', vessel:'MSC Leonie', bl:'MEDUSH4398811', containers:'4 × 40HC', etd:'2026-08-01', eta:'2026-09-08', sell:21402, budget:18800, created:'2026-07-12'}),
+  S('ZELOS26090001','OP-26-09-009',null,'Air Export','Air Freight','Lagos → Amsterdam','Active',{ownerId:'u-td', supportingOwnerIds:['u-ao'], carrier:'KLM Cargo', bl:'MAWB-074-55109932', containers:'2,050 kg', etd:'2026-12-02', eta:'2026-12-03', sell:22500, budget:19200, created:'2026-09-15'}),
+  S('ZELOS26100001','OP-26-10-015',null,'Ocean Export','FCL','Apapa → Rotterdam','Active',{ownerId:'u-mi', supportingOwnerIds:['u-td'], carrier:'Maersk', vessel:'Maersk Lagos', bl:'MAEU225118870', containers:'4 × 40FT', etd:'2026-11-22', eta:'2026-12-12', sell:30000, budget:26100, created:'2026-10-16'}),
+  S('ZELOS26100002','OP-26-10-011',null,'Haulage','Break Bulk','Lomé → Cotonou','Active',{ownerId:'u-ce', supportingOwnerIds:['u-ao'], carrier:'OnePort Haulage', bl:'CMR-LFW-20931', containers:'6 trucks', etd:'2026-11-25', eta:'2026-11-29', sell:51000, budget:47800, created:'2026-10-08'}),
+  S('ZELOS26100003','OP-26-10-020',null,'Ocean Export','FCL','Apapa → Antwerp','Cancelled',{ownerId:'u-sa', carrier:'CMA CGM', bl:null, containers:'2 × 20FT', sell:14200, budget:12300, created:'2026-10-25'}),
 ];
 
 /* ---------- notifications (topbar bell) ---------- */
@@ -2118,7 +2277,7 @@ D.notifications = [
   { id:'n1', text:'Fuad plc deal is ready for Qualified — Finance review requested.', href:'#crm--deal--OP-26-11-028', at:'2026-11-28T09:05', unread:true },
   { id:'n2', text:'Quote Q-26-11-023 is below the 10% margin floor and needs approval.', href:'#quotes--Q-26-11-023', at:'2026-11-27T17:21', unread:true },
   { id:'n3', text:'3 ocean rates expire within 7 days.', href:'#rates', at:'2026-11-27T08:00', unread:true },
-  { id:'n4', text:'ZELO000003 vessel arrived at Lagos — discharge milestone due.', href:'#shipments--ZELO000003', at:'2026-11-27T06:40', unread:false },
+  { id:'n4', text:'ZILOS26090001 vessel arrived at Lagos — discharge milestone due.', href:'#shipments--ZILOS26090001', at:'2026-11-27T06:40', unread:false },
 ];
 })();
 
@@ -2129,8 +2288,10 @@ D.notifications = [
    activity log and Finance customer reviews (qualified-stage gate).
    Ported from "OnePort CRM Deals" + "Pipeline & Deals" prototypes.
    Routes: #crm  #crm--deal--<id>  #crm--companies  #crm--company--<id>
-           #crm--contacts  #crm--activity  #crm--finance
-           #crm--finance--review--<dealId>  #crm--finance--docs--<companyId>
+           #crm--contacts  #crm--activity
+   Customer Profiles (Finance review) is rendered by the Finance module via
+   OP.crm.renderCustomerProfiles(el, parts) on #finance--customers[--review--<dealId>|--docs--<companyId>].
+   Old CRM finance routes redirect there.
    ========================================================================== */
 (function () {
 const D = OP.data, E = OP.esc;
@@ -2316,6 +2477,8 @@ const salesUsers = () => D.users.filter(u => u.status === 'Active' && (/Sales/.t
 const dealOwners = () => D.users.filter(u => D.deals.some(d => d.ownerId === u.id));
 const emitDeal = id => OP.emit('data', { type: 'deal', id });
 OP.on('data', () => { if (OP._renderRail) OP._renderRail(); });
+const CP_HOME = '#finance--customers';
+const cpLink = (...p) => OP.link('finance', 'customers', ...p);
 const pendingCount = () => Object.entries(REV).filter(([id, r]) => r.status === 'pending' && OP.deal(id)).length;
 
 /* chips */
@@ -2371,7 +2534,6 @@ function companyDocs(companyId) {
   });
   return { docs: Object.values(out), cls, last, deals };
 }
-const customersWithDocs = () => D.companies.map(c => Object.assign({ company: c }, companyDocs(c.id))).filter(c => c.docs.length).sort((a, b) => b.last.localeCompare(a.last));
 
 /* ======================= stage moves ======================= */
 function applyStage(x, target, comment) {
@@ -2402,12 +2564,11 @@ function moveDeal(id, target) {
 }
 
 /* ======================= module ======================= */
-const ui = { view: 'board', q: '', owner: '', status: '', date: '', sort: null, ftab: 'pending', coQ: '', coCls: '', coFin: '', ctQ: '', acQ: '', acOwner: '', acStatus: '', acType: '' };
+const ui = { view: 'board', q: '', owner: '', status: '', date: '', sort: null, fq: '', fst: '', fpage: 1, fper: 10, coQ: '', coCls: '', coFin: '', ctQ: '', acQ: '', acOwner: '', acStatus: '', acType: '' };
 try { const v = localStorage.getItem('crm-view'); if (v === 'list' || v === 'board') ui.view = v; } catch (e) {}
 
 OP.register('crm', {
   title: 'CRM', icon: 'crm',
-  badge: () => (canFin() && pendingCount()) || null,
   render(el, parts) {
     const [a, b, c] = parts;
     const root = OP.h('<div class="crm-root"></div>');
@@ -2418,21 +2579,28 @@ OP.register('crm', {
     if (a === 'company') return OP.company(b) ? companyPage(root, OP.company(b)) : notFound(root, 'Company not found', 'It may have been removed.');
     if (a === 'contacts') return contactsPage(root);
     if (a === 'activity') return activityPage(root);
-    if (a === 'finance') {
-      if (b === 'review') return REV[c] && OP.deal(c) ? reviewPage(root, OP.deal(c)) : notFound(root, 'Review not found', 'This deal has not been sent to Finance.');
-      if (b === 'docs') return OP.company(c) ? docsPage(root, OP.company(c)) : notFound(root, 'Customer not found', '');
-      return financePage(root);
-    }
+    if (OP.parse().mod === 'finance') { root.remove(); return renderCustomerProfiles(el, parts.slice(1)); } /* fallback while no Finance module is registered */
+    if (a === 'finance') { location.replace('#' + ['finance', 'customers', ...parts.slice(1)].join('--')); return; }
     return pipelinePage(root);
   },
 });
 
-function notFound(root, t, p) {
-  root.innerHTML = `<a class="back" href="#crm">${OP.icon('arrowLeft', 16)} Back to pipeline</a><div class="card"><div class="empty"><div class="e-ico">${OP.icon('search', 22)}</div><h3>${E(t)}</h3><p>${E(p)}</p></div></div>`;
+function notFound(root, t, p, href = '#crm', back = 'Back to pipeline') {
+  root.innerHTML = `<a class="back" href="${href}">${OP.icon('arrowLeft', 16)} ${back}</a><div class="card"><div class="empty"><div class="e-ico">${OP.icon('search', 22)}</div><h3>${E(t)}</h3><p>${E(p)}</p></div></div>`;
 }
 
 /* delegated actions */
 const ACT = {};
+function renderCustomerProfiles(el, parts = []) {
+  const [b, c] = parts;
+  const root = OP.h('<div class="crm-root"></div>');
+  el.append(root); bindRoot(root);
+  if (b === 'review') return REV[c] && OP.deal(c) ? reviewPage(root, OP.deal(c)) : notFound(root, 'Review not found', 'This deal has not been sent to Finance.', CP_HOME, 'Back to customer profiles');
+  if (b === 'docs') return OP.company(c) ? docsPage(root, OP.company(c)) : notFound(root, 'Customer not found', '', CP_HOME, 'Back to customer profiles');
+  return financePage(root);
+}
+OP.crm = Object.assign(OP.crm || {}, { renderCustomerProfiles, pendingReviewCount: () => pendingCount() });
+
 function bindRoot(root) {
   root.addEventListener('click', e => {
     const dis = e.target.closest('[aria-disabled="true"]');
@@ -2451,9 +2619,8 @@ function bindRoot(root) {
 }
 
 function tabsHtml(active) {
-  const n = pendingCount();
-  const t = [['deals', 'Deals', '#crm'], ['companies', 'Companies', '#crm--companies'], ['contacts', 'Contacts', '#crm--contacts'], ['activity', 'Activity', '#crm--activity'], ['finance', 'Finance review', '#crm--finance']];
-  return `<div class="tabs-card crm-tabs"><nav class="tabs" aria-label="CRM sections">${t.map(([k, l, h]) => `<a class="tab ${k === active ? 'on' : ''}" href="${h}" ${k === active ? 'aria-current="page"' : ''}>${l}${k === 'finance' && n ? ` <span class="count-badge crm-tab-badge">${n}</span>` : ''}</a>`).join('')}</nav></div>`;
+  const t = [['deals', 'Deals', '#crm'], ['companies', 'Companies', '#crm--companies'], ['contacts', 'Contacts', '#crm--contacts'], ['activity', 'Activity', '#crm--activity']];
+  return `<div class="tabs-card crm-tabs"><nav class="tabs" aria-label="CRM sections">${t.map(([k, l, h]) => `<a class="tab ${k === active ? 'on' : ''}" href="${h}" ${k === active ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav></div>`;
 }
 
 /* ======================= PIPELINE ======================= */
@@ -2795,7 +2962,7 @@ function historyHtml(x) {
     ${e.comment ? `<div class="crm-ev-cm">${linkify(e.comment)}</div>` : ''}</li>`).join('')}</ol>`;
 }
 function linkify(s) {
-  return E(s).replace(/\b(RFQ-\d{2}-\d{2}-\d{3}|Q-\d{2}-\d{2}-\d{3}|ZELO\d{6})\b/g, m => {
+  return E(s).replace(/\b(RFQ-\d{2}-\d{2}-\d{3}|Q-\d{2}-\d{2}-\d{3}|Z[A-Z]{2,5}\d{6,8})\b/g, m => {
     const href = m.startsWith('RFQ') ? OP.link('rfq', m) : m.startsWith('Q-') ? OP.link('quotes', m) : OP.link('shipments', m);
     return `<a class="link" href="${href}">${m}</a>`;
   });
@@ -2827,7 +2994,7 @@ function financeTracker(x) {
   let r = REV[x.id];
   if (r && r.status === 'withdrawn') r = null;
   if (!r && (!isOpen(x) || x.stage === 'quote')) return '';
-  const review = OP.link('crm', 'finance', 'review', x.id);
+  const review = cpLink('review', x.id);
   let pill, steps, foot = '';
   const sendGate = gate(canEdit(), "Your role can't send deals to Finance");
   if (!r) {
@@ -2885,7 +3052,7 @@ ACT.dealMenu = (d, el) => {
     { label: 'Add activity', icon: 'plus', onClick: () => canEdit() ? activityModal({ dealId: x.id }) : OP.toast("Your role can't log activities", 'error') },
     { label: 'Reassign owner', icon: 'user', onClick: () => reassignModal(x) },
     ...(isOpen(x) && (!r || ['returned', 'withdrawn'].includes(r.status) || !r.status) ? [{ label: 'Send to Finance', icon: 'money', onClick: () => canEdit() ? sendFinanceModal(x.id, { stage: 'qualified' }) : OP.toast("Your role can't send deals to Finance", 'error') }] : []),
-    ...(r && r.status !== 'withdrawn' ? [{ label: 'View customer profile review', icon: 'eye', onClick: () => OP.go('crm', 'finance', 'review', x.id) }] : []),
+    ...(r && r.status !== 'withdrawn' ? [{ label: 'View customer profile review', icon: 'eye', onClick: () => OP.go('finance', 'customers', 'review', x.id) }] : []),
     { label: 'View activity log', icon: 'activity', onClick: () => activityLogDrawer(x.id) },
     '-', { label: 'Open company', icon: 'building', onClick: () => OP.go('crm', 'company', x.companyId) },
   ]);
@@ -3148,7 +3315,7 @@ function sendFinanceModal(dealId, pending = {}) {
         const need = DOCS[cls] || [];
         addHistory(dealId, { t: 'Customer profile emailed to Finance for review', tag: 'Finance review', comment: `Classification: ${CLS_LABEL[cls]} · ${need.length} documents (${need.filter(d => up[d.id].onFile).length} already on file)${pending.comment ? ` · ${pending.comment}` : ''}` });
         x.readyForQualified = false;
-        OP.notify({ text: `${x.name} (${x.id}) sent to Finance for a payment terms review.`, href: OP.link('crm', 'finance', 'review', dealId) });
+        OP.notify({ text: `${x.name} (${x.id}) sent to Finance for a payment terms review.`, href: cpLink('review', dealId) });
         emitDeal(dealId); close();
         OP.toast(`Sent to Finance. You'll be notified when ${x.name} is ready for ${stageLabel(target === 'won' ? 'qualified' : target)}`);
         OP.refresh();
@@ -3208,34 +3375,55 @@ function sendFinanceModal(dealId, pending = {}) {
   }
 }
 
-/* ======================= FINANCE ======================= */
+/* ======================= FINANCE · CUSTOMER PROFILES ======================= */
+const REV_STATUS = { pending: 'Awaiting review', review: 'Under review', cleared: 'Cleared', returned: 'Sent back' };
+const revKey = r => r.status === 'pending' ? (r.openedAt ? 'review' : 'pending') : r.status;
+const REV_ORDER = { pending: 0, review: 0, returned: 1, cleared: 2 };
 function financePage(root) {
-  const rows = Object.entries(REV).map(([id, r]) => ({ x: OP.deal(id), r })).filter(o => o.x && o.r.status !== 'withdrawn');
-  const by = st => rows.filter(o => o.r.status === st);
-  const custs = customersWithDocs();
-  const tabs = [['pending', 'Awaiting review', by('pending').length], ['cleared', 'Cleared', by('cleared').length], ['returned', 'Sent back', by('returned').length], ['docs', 'Customer documents', custs.length]];
-  const list = by(ui.ftab).sort((a, b) => (b.r.reviewedAt || b.r.sentAt).localeCompare(a.r.reviewedAt || a.r.sentAt));
-  root.innerHTML = `${tabsHtml('finance')}
-    <div class="crm-fin-head"><div><div class="section-title" style="margin:0">Customer profile reviews</div><div class="t-sub">Sales sends a deal here before it moves to Qualified. Finance checks the profile, completes the payment terms checklist, and the deal can move on.</div></div>
-      ${canFin() ? '' : `<span class="crm-lock">${OP.icon('lock', 12)} View only · your role can't complete reviews</span>`}</div>
-    <div class="seg light crm-fseg" role="tablist">${tabs.map(([k, l, n]) => `<button type="button" role="tab" aria-selected="${ui.ftab === k}" class="${ui.ftab === k ? 'on' : ''}" data-act="ftab" data-k="${k}">${l} <span class="crm-cnt">${n}</span></button>`).join('')}</div>
-    ${ui.ftab === 'docs' ? (custs.length ? `<div class="table-wrap"><table class="tbl">
-      <thead><tr><th>Customer</th><th>Classification</th><th>Documents</th><th>Deals</th><th>Last uploaded</th><th></th></tr></thead>
-      <tbody>${custs.map(c => `<tr class="click" tabindex="0" data-href="${OP.link('crm', 'finance', 'docs', c.company.id)}">
-        <td><span class="t-main">${E(c.company.name)}</span></td><td>${E(CLS_LABEL[c.cls] || '—')}</td>
-        <td>${OP.chip(`${c.docs.length} uploaded`, 'green', 'doc')}</td>
-        <td><div class="crm-chips">${c.deals.map(id => `<a class="chip chip-grey chip-sq" href="${OP.link('crm', 'finance', 'review', id)}">${id}</a>`).join('')}</div></td>
-        <td class="nowrap tnum">${OP.fmt.dateTime(c.last)}</td><td class="actions"><span class="link">Open</span></td></tr>`).join('')}</tbody></table></div>`
-      : emptyCard('doc', 'No customer documents yet', 'They appear here when sales uploads them with a customer profile.'))
-    : list.length ? `<div class="table-wrap"><table class="tbl">
-      <thead><tr><th>Deal</th><th>Company</th><th>Contact</th><th>Product</th><th class="num">Amount</th><th>Requested terms</th><th>Sales owner</th><th>${ui.ftab === 'pending' ? 'Sent to Finance' : 'Reviewed'}</th><th>Status</th></tr></thead>
-      <tbody>${list.map(({ x, r }) => `<tr class="click" tabindex="0" data-href="${OP.link('crm', 'finance', 'review', x.id)}">
-        <td class="nowrap"><span class="t-main">${x.id}</span></td><td class="strong">${E(x.name)}</td><td>${E(ctOf(x).name || '—')}</td><td>${E(x.product)}</td>
-        <td class="num gold strong">${money(x.amount)}</td><td>${r.terms ? E(TERMS[r.terms].t) : '—'}${r.termsNote ? `<div class="t-sub">${E(r.termsNote)}</div>` : ''}</td>
-        <td>${OP.who(x.ownerId)}</td><td class="nowrap tnum">${OP.fmt.dateTime(r.reviewedAt || r.sentAt)}</td><td>${revStatusChip(r)}</td></tr>`).join('')}</tbody></table></div>`
-      : emptyCard('check', ui.ftab === 'pending' ? 'Nothing awaiting review' : 'No deals here yet', ui.ftab === 'pending' ? 'Deals appear here when sales moves them into Qualified.' : 'Reviewed deals show up here.')}`;
+  OP.setCrumbs([{ label: 'Finance', href: '#finance' }, { label: 'Customer Profiles' }]);
+  root.innerHTML = `
+    <div class="toolbar">
+      <label class="search">${OP.icon('search', 18)}<input class="input" id="cp-q" placeholder="Search customer, deal ID or sales owner" value="${E(ui.fq)}" aria-label="Search customer profiles"></label>
+      <select class="select" id="cp-st" aria-label="Status">${OP.options(Object.entries(REV_STATUS).map(([value, label]) => ({ value, label })), ui.fst, 'All Statuses')}</select>
+      ${canFin() ? '' : `<span class="crm-lock">${OP.icon('lock', 12)} View only · your role can't complete reviews</span>`}
+    </div>
+    <div class="table-wrap crm-cp">
+      <div class="tabs crm-cp-tabs"><span class="tab on">Customer Profiles</span></div>
+      <div id="cp-res"></div>
+    </div>`;
+  const paint = () => {
+    const q = ui.fq.trim().toLowerCase();
+    const all = Object.entries(REV).map(([id, r]) => ({ x: OP.deal(id), r })).filter(o => o.x && o.r.status !== 'withdrawn')
+      .filter(o => (!ui.fst || revKey(o.r) === ui.fst) && (!q || [o.x.id, o.x.name, uname(o.x.ownerId), ctOf(o.x).name].join(' ').toLowerCase().includes(q)))
+      .sort((a, b) => (REV_ORDER[revKey(a.r)] - REV_ORDER[revKey(b.r)]) || (b.r.reviewedAt || b.r.sentAt).localeCompare(a.r.reviewedAt || a.r.sentAt));
+    const pages = Math.max(1, Math.ceil(all.length / ui.fper)); ui.fpage = Math.max(1, Math.min(ui.fpage, pages));
+    const list = all.slice((ui.fpage - 1) * ui.fper, ui.fpage * ui.fper);
+    const ck = r => r.status === 'cleared' ? ['3 of 3 complete', 'green'] : r.status === 'returned' ? ['Sent back', 'red'] : ['1 of 3 · with Finance', 'grey'];
+    root.querySelector('#cp-res').innerHTML = (list.length ? `<table class="tbl crm-cp-tbl">
+      <thead><tr><th>Deal</th><th>Customer</th><th>Sales owner</th><th class="num">Amount</th><th>Payment terms class</th><th>Documents</th><th>Finance checklist</th><th>Sent to Finance</th><th>Status</th><th class="actions">Action</th></tr></thead>
+      <tbody>${list.map(({ x, r }) => { const need = DOCS[r.terms] || [], have = need.filter(d => (r.docs || {})[d.id]).length, k = revKey(r), open = k === 'pending' || k === 'review';
+        return `<tr class="click" tabindex="0" data-href="${cpLink('review', x.id)}">
+        <td class="nowrap"><span class="t-main">${x.id}</span></td>
+        <td><div class="strong">${E(x.name)}</div><div class="t-sub">${E(ctOf(x).name || '—')} · ${E(x.product)}</div></td>
+        <td>${OP.who(x.ownerId)}</td><td class="num gold strong">${money(x.amount)}</td>
+        <td>${r.terms ? `<div>${E(TERMS[r.terms].t)}</div><div class="t-sub">${E(r.termsNote || TERMS[r.terms].d)}</div>` : '—'}</td>
+        <td><a class="link nowrap" href="${cpLink('docs', x.companyId)}">${have} of ${need.length} uploaded</a></td>
+        <td>${OP.chip(ck(r)[0], ck(r)[1])}</td>
+        <td class="nowrap tnum">${OP.fmt.date(r.sentAt)}<div class="t-sub">${E(uname(r.sentBy))}</div></td>
+        <td>${OP.chip(REV_STATUS[k], { pending: 'gold', review: 'gold', cleared: 'green', returned: 'red' }[k], k === 'cleared' ? 'check' : '')}</td>
+        <td class="actions"><a class="btn btn-sm ${open && canFin() ? 'btn-primary' : 'btn-outline'}" href="${cpLink('review', x.id)}">${open && canFin() ? 'Review' : 'View'}</a></td></tr>`; }).join('')}</tbody></table>`
+      : `<div class="empty"><div class="e-ico">${OP.icon('check', 22)}</div><h3>No customer profiles match</h3><p>Profiles appear here when sales moves a deal toward Qualified.</p></div>`)
+      + `<div class="tbl-foot"><div class="row-tight">Showing <select class="select crm-per" id="cp-per" aria-label="Items per page">${OP.options([10, 20, 50], ui.fper)}</select> items per page</div>
+        <div class="row-tight"><span>${ui.fpage} of ${pages} page${pages === 1 ? '' : 's'}</span><div class="pager"><button id="cp-prev" aria-label="Previous page" ${ui.fpage <= 1 ? 'disabled' : ''}>${OP.icon('chevLeft', 14)}</button><button id="cp-next" aria-label="Next page" ${ui.fpage >= pages ? 'disabled' : ''}>${OP.icon('chevRight', 14)}</button></div></div></div>`;
+    root.querySelector('#cp-per').onchange = e => { ui.fper = +e.target.value; ui.fpage = 1; paint(); };
+    root.querySelector('#cp-prev').onclick = () => { ui.fpage--; paint(); };
+    root.querySelector('#cp-next').onclick = () => { ui.fpage++; paint(); };
+  };
+  const q = root.querySelector('#cp-q');
+  q.addEventListener('input', OP.debounce(() => { ui.fq = q.value; ui.fpage = 1; paint(); }, 120));
+  root.querySelector('#cp-st').onchange = e => { ui.fst = e.target.value; ui.fpage = 1; paint(); };
+  paint();
 }
-ACT.ftab = d => { ui.ftab = d.k; OP.go('crm', 'finance'); };
 const emptyCard = (ic, t, p) => `<div class="card"><div class="empty"><div class="e-ico">${OP.icon(ic, 22)}</div><h3>${E(t)}</h3><p>${E(p)}</p></div></div>`;
 
 function reviewPage(root, x) {
@@ -3245,14 +3433,14 @@ function reviewPage(root, x) {
     Object.assign(r, { openedAt: nowIso(), openedBy: D.currentUserId });
     addHistory(x.id, { t: 'Finance opened the customer profile for review', tag: 'Under review' });
   }
-  OP.setCrumbs([{ label: 'CRM', href: '#crm' }, { label: 'Finance review', href: '#crm--finance' }, { label: x.name }]);
+  OP.setCrumbs([{ label: 'Finance', href: '#finance' }, { label: 'Customer Profiles', href: CP_HOME }, { label: x.name }]);
   const c = coOf(x), ct = ctOf(x);
   const past = D.deals.filter(d => d.companyId === x.companyId && d.id !== x.id), won = past.filter(d => d.outcome === 'won');
   const histTxt = past.length ? `${past.length} other deal${past.length === 1 ? '' : 's'} · ${won.length} won${won.length ? ` (${money(won.reduce((a, d) => a + d.amount, 0))})` : ''}` : 'No previous deals with OnePort365';
   const kv = (k, v, full) => `<div class="${full ? 'crm-full' : ''}"><div class="k">${k}</div><div class="v">${v || '<span class="muted">Not on file</span>'}</div></div>`;
   const secH = (ic, t) => `<div class="crm-sec-h"><span class="crm-sec-ic">${OP.icon(ic, 16)}</span><div class="card-title" style="margin:0">${t}</div></div>`;
   root.innerHTML = `
-    <a class="back" href="#crm--finance">${OP.icon('arrowLeft', 16)} Back to customer reviews</a>
+    <a class="back" href="${CP_HOME}">${OP.icon('arrowLeft', 16)} Back to customer profiles</a>
     <div class="card card-pad crm-rv-head">
       <div><h1 class="crm-h1">${E(x.name)}</h1>
         <div class="crm-dh-chips"><a class="chip chip-grey chip-sq" href="${OP.link('crm', 'deal', x.id)}">${x.id}</a>${revStatusChip(r)}${clsChip(x.cls)}</div>
@@ -3284,7 +3472,7 @@ function docsPanel(x, r) {
   const list = DOCS[r.terms] || []; if (!list.length) return '';
   const docs = r.docs || {};
   return `<div class="card card-pad"><div class="crm-sec-h"><span class="crm-sec-ic">${OP.icon('doc', 16)}</span><div class="card-title" style="margin:0">Documents</div>
-    <a class="btn btn-sm btn-outline" style="margin-left:auto" href="${OP.link('crm', 'finance', 'docs', x.companyId)}">All customer documents ${OP.icon('chevRight', 14)}</a></div>
+    <a class="btn btn-sm btn-outline" style="margin-left:auto" href="${cpLink('docs', x.companyId)}">All customer documents ${OP.icon('chevRight', 14)}</a></div>
     <div class="crm-docs">${list.map(d => { const f = docs[d.id]; return `<div class="crm-doc ${f ? 'crm-doc-ok' : 'crm-doc-miss'}">
       <span class="crm-doc-ic">${OP.icon(f ? 'check' : 'alert', 15, f ? 2.6 : 1.8)}</span>
       <div class="crm-doc-tx"><b>${E(d.t)}</b><small>${f ? `${E(f.name)} · ${fileSize(f.size)}${f.onFile ? ` · <span class="green">On file since ${OP.fmt.date(f.at)} (${f.dealId})</span>` : ''}` : 'Not uploaded'}</small></div>
@@ -3389,12 +3577,12 @@ function bindChecklist(root, x, r) {
 
 function docsPage(root, co) {
   const c = companyDocs(co.id);
-  OP.setCrumbs([{ label: 'CRM', href: '#crm' }, { label: 'Finance review', href: '#crm--finance' }, { label: `${co.name} documents` }]);
+  OP.setCrumbs([{ label: 'Finance', href: '#finance' }, { label: 'Customer Profiles', href: CP_HOME }, { label: `${co.name} documents` }]);
   const need = DOCS[c.cls] || [];
   const order = d => { const i = need.findIndex(o => o.id === d.did); return i < 0 ? 99 : i; };
-  root.innerHTML = `<a class="back" href="#crm--finance" data-act="ftab" data-k="docs">${OP.icon('arrowLeft', 16)} Back to customer documents</a>
+  root.innerHTML = `<a class="back" href="${CP_HOME}">${OP.icon('arrowLeft', 16)} Back to customer profiles</a>
     <div class="card card-pad crm-rv-head"><div><h1 class="crm-h1">${E(co.name)}</h1>
-      <div class="crm-dh-chips">${c.deals.map(id => `<a class="chip chip-grey chip-sq" href="${OP.link('crm', 'finance', 'review', id)}" title="Open review for ${id}">${id}</a>`).join('')}${finChip(co.financeStatus)}</div>
+      <div class="crm-dh-chips">${c.deals.map(id => `<a class="chip chip-grey chip-sq" href="${cpLink('review', id)}" title="Open review for ${id}">${id}</a>`).join('')}${finChip(co.financeStatus)}</div>
       <div class="crm-rv-meta">${[co.industry, co.rc, c.cls ? CLS_LABEL[c.cls] : ''].filter(Boolean).map(s => `<span>${E(s)}</span>`).join('')}</div></div>
       <a class="btn btn-outline" href="${OP.link('crm', 'company', co.id)}">Open company ${OP.icon('chevRight', 16)}</a></div>
     <div class="card card-pad">
@@ -3403,7 +3591,7 @@ function docsPage(root, co) {
       <div id="crm-docs-body">
         ${c.docs.length ? `<div class="table-wrap" style="border:0"><table class="tbl"><thead><tr><th>Document</th><th>File</th><th>Uploaded by</th><th>Date</th><th>Deal</th><th></th></tr></thead>
         <tbody>${c.docs.sort((p, q) => order(p) - order(q)).map(d => `<tr><td class="strong">${E(d.t)}</td><td>${E(d.name)} <span class="muted">· ${fileSize(d.size)}</span></td>
-          <td>${OP.who(d.by)}</td><td class="tnum nowrap">${OP.fmt.date(d.at)}</td><td><a class="link" href="${OP.link('crm', 'finance', 'review', d.dealId)}">${d.dealId}</a></td>
+          <td>${OP.who(d.by)}</td><td class="tnum nowrap">${OP.fmt.date(d.at)}</td><td><a class="link" href="${cpLink('review', d.dealId)}">${d.dealId}</a></td>
           <td class="actions"><button class="btn btn-sm btn-outline" data-act="viewDoc" data-id="${d.dealId}" data-doc="${d.did}">View</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="crm-empty-box">No documents uploaded for this customer.</div>'}
         ${need.filter(n => !c.docs.some(d => d.did === n.id)).map(n => `<div class="crm-callout" style="margin-top:12px">${OP.icon('alert', 16)}<span>${E(n.t)} not uploaded yet.</span></div>`).join('')}
       </div></div>`;
@@ -3485,7 +3673,7 @@ function companyPage(root, c) {
         <div><div class="k">Tax ID (TIN)</div><div class="v">${E(c.tin || '—')}</div></div>
         <div class="crm-full"><div class="k">Address</div><div class="v">${E(c.address || [c.city, c.country].filter(Boolean).join(', '))}</div></div>
         <div><div class="k">Customer since</div><div class="v tnum">${OP.fmt.date(c.created)}</div></div>
-        <div><div class="k">Customer documents</div><div class="v">${cd.docs.length ? `<a class="link" href="${OP.link('crm', 'finance', 'docs', c.id)}">${cd.docs.length} on file</a>` : 'None on file'}</div></div>
+        <div><div class="k">Customer documents</div><div class="v">${cd.docs.length ? `<a class="link" href="${cpLink('docs', c.id)}">${cd.docs.length} on file</a>` : 'None on file'}</div></div>
         <div class="crm-full"><div class="k">Sales owner</div><div class="crm-owner">${OP.avatar(c.ownerId, 'av-md')}<div><b>${E(uname(c.ownerId))}</b><small>${E((OP.user(c.ownerId) || {}).role || '')}</small></div></div></div>
       </div></div>
       <div class="card card-pad"><div class="crm-card-h"><div class="card-title">Contacts</div><span class="count-badge">${s.contacts.length}</span></div>
@@ -5213,6 +5401,22 @@ function buildDetail(s, cfg, seed){
 }
 
 /* ---------------- map source shipments onto shared OP.data.shipments ---------------- */
+/* Live job-number format: Z + I/E + branch (LOS/PHC/ABV/KAN) + YYMM + 4-digit seq.
+   data.js renamed ZELO000001.. to these; LEGACY maps old ids so either data version works. */
+const LEGACY = { ZELO000001:'ZILOS26070001', ZELO000002:'ZILOS26070002', ZELO000003:'ZILOS26090001', ZELO000004:'ZEPHC26080001', ZELO000005:'ZELOS26080001',
+  ZELO000006:'ZILOS26070003', ZELO000007:'ZELOS26090001', ZELO000008:'ZELOS26100001', ZELO000009:'ZELOS26100002', ZELO000010:'ZELOS26100003' };
+const curId = old => { const n = LEGACY[old]; return n && OP.shipment(n) ? n : OP.shipment(old) ? old : (n || old); };
+SH.legacyId = curId;
+const BRANCH_OF = loc => /Port Harcourt|Onne/i.test(loc) ? 'PHC' : /Abuja/i.test(loc) ? 'ABV' : /Kano/i.test(loc) ? 'KAN' : 'LOS';
+function branchFor(mode, origin, destination){ return BRANCH_OF(/Import/.test(mode) ? destination : origin); }
+function newShipmentId(mode, branch, date){
+  try { if (OP.nextShipmentId){ const id = OP.nextShipmentId({ mode, branch, date }); if (typeof id === 'string' && id && !OP.shipment(id)) return id; } } catch(e){}
+  const d = OP.fmt.toDate(date) || now();
+  const prefix = 'Z' + (/Import/.test(mode) ? 'I' : 'E') + branch + String(d.getFullYear()).slice(2) + pad(d.getMonth() + 1);
+  const seq = Math.max(0, ...D.shipments.filter(x => String(x.id).startsWith(prefix)).map(x => +String(x.id).slice(prefix.length) || 0)) + 1;
+  return prefix + String(seq).padStart(4, '0');
+}
+SH.newShipmentId = newShipmentId;
 const SRC_USER = { u1:'u-ce', u2:'u-sa', u3:'u-mi', u4:'u-ao', u5:'u-td', u6:'u-mi' };
 const CORE_MAP = {
   ZELO000001:{ serviceId:'OI-HCBT', done:9, lead:0.6, origin:'Shanghai, China', destination:'Lagos, Nigeria', pol:'Shanghai Yangshan Port', pod:'Apapa Port, Lagos', incoterm:'FOB' },
@@ -5247,15 +5451,17 @@ const EXTRA = [
   ['c-unilever','VA-AFH-EXPORT','Lagos → London','Air Export','Air Freight','Active','u2',['u5','u6'],5,1,'MAWB-125-903311','FCA','Lagos, Nigeria','London, United Kingdom','Murtala Muhammed Airport','London Heathrow Airport','British Airways World Cargo','1,480 kg',9800,'Airline offloaded the cargo to the next flight for lack of space.'],
 ];
 const SEED_CFG = {};
-D.shipments.forEach(s => { const m = CORE_MAP[s.id]; if (m){ Object.assign(s, { serviceId:m.serviceId, incoterm:m.incoterm, origin:m.origin, destination:m.destination, pol:m.pol, pod:m.pod }); SEED_CFG[s.id] = m; } });
+const NEW2OLD = Object.fromEntries(Object.entries(LEGACY).map(([o, n]) => [n, o]));
+D.shipments.forEach(s => { const m = CORE_MAP[s.id] || CORE_MAP[NEW2OLD[s.id]]; if (m){ Object.assign(s, { serviceId:m.serviceId, incoterm:m.incoterm, origin:m.origin, destination:m.destination, pol:m.pol, pod:m.pod }); SEED_CFG[s.id] = m; } });
 EXTRA.forEach((r, i) => {
   const [companyId, serviceId, route, mode, serviceType, status, owner, supp, done, lead, bl, incoterm, origin, destination, pol, pod, carrier, containers, sell, openFlag] = r;
   const co = OP.company(companyId);
-  const id = 'ZELO' + String(11 + i).padStart(6, '0');
+  const created = OP.fmt.iso(new Date(nowMs() - (20 + i * 2) * DAY));
+  const id = newShipmentId(mode, branchFor(mode, origin, destination), created);
   const ownerId = SRC_USER[owner];
   D.shipments.push({ id, dealId:null, quoteId:null, companyId, customer: co ? co.name : companyId, mode, serviceType, route, status, ownerId,
     supportingOwnerIds: [...new Set(supp.map(u => SRC_USER[u]))].filter(u => u !== ownerId), carrier, vessel: /Ocean/.test(mode) ? carrier + ' ' + ['Lagos','Accra','Tema','Onne','Lekki'][i % 5] : null,
-    bl, containers, etd:null, eta:null, created: OP.fmt.iso(new Date(nowMs() - (20 + i * 2) * DAY)), sell, budget: Math.round(sell * 0.87), currency:'USD',
+    bl, containers, etd:null, eta:null, created, sell, budget: Math.round(sell * 0.87), currency:'USD',
     serviceId, incoterm, origin, destination, pol, pod });
   SEED_CFG[id] = { done, lead, openFlag };
 });
@@ -5285,7 +5491,7 @@ SH.ensureAll = ensureAll;
 /* Live shipment SLA health (Progress tab's rule, applied to open tasks) */
 function slaOf(s){
   ensure(s);
-  if (s.status !== 'Active') return 'Healthy';
+  if (s.status !== 'Active' && s.status !== 'Pending') return 'Healthy';
   const open = progress(s).filter(m => m.status !== 'Completed');
   if (open.some(m => m.dueDate && m.dueDate.getTime() < nowMs())) return 'Breached';
   if (open.some(m => m.flagged) || open.some(m => liveHealth(m.dueDate) === 'At-Risk')) return 'At-Risk';
@@ -5313,17 +5519,17 @@ function matchesTriggerPolicy(c){
   if (c.source === 'WATI') return [c.phone, c.sender, ...(c.recipients || [])].filter(Boolean).some(isWatchedPhone);
   return false;
 }
-const extractZelo = t => [...new Set((t.match(/ZELO\d{4,}/gi) || []).map(m => m.toUpperCase()))];
+const extractZelo = t => [...new Set((t.match(/\bZ[IE][A-Z]{3}\d{8}\b|\bZELO\d{4,}\b/gi) || []).map(m => m.toUpperCase()))];
 const extractBl = t => D.shipments.filter(s => s.bl && t.includes(s.bl)).map(s => s.id);
 const ingestLog = SH.ingestLog = [];
 function resolveMatches(c){
   const text = [c.subject || '', c.content || ''].join(' ');
   const ids = extractZelo(text);
   const zeloMatches = ids.filter(id => OP.shipment(id)), invalidZelo = ids.filter(id => !OP.shipment(id));
-  if (invalidZelo.length) ingestLog.push(`Unresolved ZELO reference(s) in ${c.id}: ${invalidZelo.join(', ')}`);
+  if (invalidZelo.length) ingestLog.push(`Unresolved job number(s) in ${c.id}: ${invalidZelo.join(', ')}`);
   const blMatches = [...new Set(extractBl(text))];
   if (zeloMatches.length && blMatches.length && new Set([...zeloMatches, ...blMatches]).size > 1){
-    ingestLog.push(`Conflicting references in ${c.id}: ZELO→[${zeloMatches}] vs B/L→[${blMatches}] — not associated, logged for review.`);
+    ingestLog.push(`Conflicting references in ${c.id}: Job no.→[${zeloMatches}] vs B/L→[${blMatches}] — not associated, logged for review.`);
     return { matches:[], conflict:true, zeloMatches, blMatches, invalidZelo };
   }
   return { matches:[...new Set([...zeloMatches, ...blMatches])], conflict:false, zeloMatches, blMatches, invalidZelo };
@@ -5381,7 +5587,7 @@ const T = (m, d, h, mi) => new Date(2026, m, d, h, mi);
   { id:'c12b', source:'WATI', sender:'Folake Adebayo', recipients:['Unilever Finance'], phone:'+2348020001122', content:'Perfect, thank you for confirming so quickly!', timestamp:T(8,15,14,45), sourceThreadId:'WATI-CONV-4200', attachments:[] },
   { id:'c13', source:'OUTLOOK', sender:'newsletter@shippingweekly.example', recipients:['distribution@shippingweekly-subscribers.example'], subject:'Industry News feat. ZELO000001',
     content:'This week in shipping news, we highlight ZELO000001 as an example of efficient customs clearance...', timestamp:T(10,27,8,0), sourceThreadId:'THREAD-OUT-915', attachments:[] },
-].forEach(ingest);
+].map(c => { const fix = v => typeof v === 'string' ? v.replace(/ZELO0000(\d\d)/g, (m, n) => n === '99' ? 'ZILOS26079999' : curId(m)) : v; c.subject = fix(c.subject); c.content = fix(c.content); return c; }).forEach(ingest);
 
 function groupThreads(comms){
   const order = [], by = {};
@@ -5402,7 +5608,9 @@ const allThreadsGlobal = () => { ensureAll(); const seen = new Map(); D.shipment
 const canEdit = () => OP.can('shipments.edit');
 const NO_EDIT = "Your role can't update shipments";
 const gate = () => canEdit() ? '' : `disabled title="${NO_EDIT}"`;
+const ST_ORDER = { Pending:0, Active:1, Completed:2, Cancelled:3 };
 function statusChip(st){
+  if (st === 'Pending') return '<span class="chip chip-gold sh-chip-sm">Pending</span>';
   if (st === 'Completed') return OP.chip('Completed', 'green', 'check');
   if (st === 'Cancelled') return OP.chip('Cancelled', 'grey', 'x');
   return `<span class="chip chip-lime"><span class="sh-pulse"></span>Active</span>`;
@@ -5418,7 +5626,6 @@ const SRC_TAG = { Terminal:'chip-grey', Vessel:'chip-blue', Flight:'chip-blue', 
 const SRC_ICON = { Terminal:'building', Vessel:'anchor', Flight:'plane', Haulage:'truck' };
 const sourceChip = d => d.source === 'OUTLOOK' ? `<span class="chip chip-grey sh-chip-sm">${OP.icon('mail', 11)}Outlook</span>` : d.source === 'WATI' ? `<span class="chip chip-green sh-chip-sm">${OP.icon('whatsapp', 11)}WhatsApp</span>` : `<span class="chip chip-grey sh-chip-sm">Manual</span>`;
 const emptyRow = (cols, text) => `<tr><td colspan="${cols}"><div class="empty" style="padding:28px 12px">${esc(text)}</div></td></tr>`;
-function nextShipmentId(){ const n = Math.max(0, ...D.shipments.map(s => +String(s.id).replace(/\D/g, '') || 0)) + 1; return 'ZELO' + String(n).padStart(6, '0'); }
 const cityOf = loc => String(loc || '').split(',')[0].trim();
 function emitShip(id){ OP.emit('data', { type:'shipment', id }); try { (OP.refreshRail || OP._renderRail)(); } catch(e){} }
 
@@ -5437,7 +5644,7 @@ function renderList(root){
     </div>
     <div class="toolbar">
       <label class="search">${OP.icon('search', 18)}<input class="input" id="sh-q" placeholder="Search by shipment number, customer, product or owner…" value="${esc(ui.listQ)}"></label>
-      <select class="select" id="sh-status">${OP.options([{value:'',label:'All statuses'},'Active','Completed','Cancelled'], ui.listStatus)}</select>
+      <select class="select" id="sh-status">${OP.options([{value:'',label:'All statuses'},'Pending','Active','Completed','Cancelled'], ui.listStatus)}</select>
       <select class="select" id="sh-sla">${OP.options([{value:'',label:'All SLA states'},{value:'Healthy',label:'Healthy'},{value:'At-Risk',label:'At-Risk'},{value:'Breached',label:'Breached'}], ui.listSla)}</select>
       <select class="select" id="sh-mode">${OP.options([{value:'',label:'All transport modes'},'Ocean Freight','Air Freight','Haulage'], ui.listMode)}</select>
     </div>
@@ -5455,7 +5662,7 @@ function renderList(root){
       const names = teamIds(s).map(id => (OP.user(id) || {}).name || '').join(' ').toLowerCase();
       const p = productOf(s);
       return [s.id, s.customer, p.tier1, p.tier2, s.serviceId, s.bl, s.route].some(v => String(v || '').toLowerCase().includes(q)) || names.includes(q);
-    }).sort((a, b) => ({ Active:0, Completed:1, Cancelled:2 }[a.status] - { Active:0, Completed:1, Cancelled:2 }[b.status]) || a.id.localeCompare(b.id));
+    }).sort((a, b) => (ST_ORDER[a.status] - ST_ORDER[b.status]) || a.id.localeCompare(b.id));
     OP.qs('#sh-count', root).innerHTML = `Showing <b class="strong" style="color:var(--ink)">${list.length}</b> of ${D.shipments.length} shipments${q ? ` matching “${esc(ui.listQ.trim())}”` : ''}`;
     OP.qs('#sh-tbody', root).innerHTML = list.map(s => { const p = productOf(s), o = OP.user(s.ownerId);
       return `<tr class="click" data-open="${s.id}" tabindex="0">
@@ -5535,7 +5742,7 @@ function openCreate(kind){
       <div class="field"><label>ETD <span class="req">*</span></label><input class="input" type="date" name="etd" required></div>
       <div class="field"><label>ETA <span class="req">*</span></label><input class="input" type="date" name="eta" required></div>
     </div>`;
-  OP.modal({ title: kind === 'quote' ? 'Create shipment from quote' : 'Create shipment manually', sub:'The job opens as Active with its Booking and Post-Booking tasks planned from today.', size:'wide',
+  OP.modal({ title: kind === 'quote' ? 'Create shipment from quote' : 'Create shipment manually', sub:'The job opens as Pending with its Booking and Post-Booking tasks planned from today.', size:'wide',
     body: body + dataLists(),
     onOpen(root){
       const f = n => root.querySelector(`[name="${n}"]`);
@@ -5557,23 +5764,25 @@ function openCreate(kind){
       const v = OP.formData(root);
       if (v.eta < v.etd){ const fe = root.querySelector('[name="eta"]').closest('.field'); fe.classList.add('err'); OP.toast('ETA must be on or after ETD', 'error'); return; }
       let s;
-      const id = nextShipmentId();
       if (kind === 'quote'){
         const q = OP.quote(v.quoteId), r = OP.rfq(q.rfqId) || {}, deal = OP.deal(q.dealId), qm = quoteMode(q), co = OP.company(q.companyId);
+        const id = newShipmentId(qm.mode, branchFor(qm.mode, locFromRfq(r.origin), locFromRfq(r.destination)), now());
         s = { id, dealId:q.dealId, quoteId:q.id, companyId:q.companyId, customer:co ? co.name : '', mode:qm.mode, serviceType:qm.serviceType, route:`${cityOf(r.origin)} → ${cityOf(r.destination)}`,
-          status:'Active', ownerId:v.ownerId, supportingOwnerIds:[], carrier:q.carrier || null, vessel:null, bl:v.bl || null,
+          status:'Pending', ownerId:v.ownerId, supportingOwnerIds:[], carrier:q.carrier || null, vessel:null, bl:v.bl || null,
           containers:(r.containers || []).map(c => `${c.count} × ${String(c.size).replace(' FT','FT')}`).join(', '), etd:v.etd, eta:v.eta, created:OP.fmt.iso(now()),
           sell:D.quoteTotal(q), budget:D.quoteCost(q), currency:q.currency || 'USD', serviceId:v.serviceId, incoterm:r.incoterm || 'FOB',
           origin:locFromRfq(r.origin), destination:locFromRfq(r.destination), pol:portFromRfq(r.origin), pod:portFromRfq(r.destination) };
         if (deal) (deal.shipmentIds = deal.shipmentIds || []).push(id);
       } else {
         const co = OP.company(v.companyId);
+        const id = newShipmentId(v.mode, branchFor(v.mode, v.origin, v.destination), now());
         s = { id, dealId:null, quoteId:null, companyId:v.companyId, customer:co.name, mode:v.mode, serviceType:v.serviceType, route:`${cityOf(v.origin)} → ${cityOf(v.destination)}`,
-          status:'Active', ownerId:v.ownerId, supportingOwnerIds:[], carrier:v.carrier || null, vessel:null, bl:v.bl || null, containers:'', etd:v.etd, eta:v.eta, created:OP.fmt.iso(now()),
+          status:'Pending', ownerId:v.ownerId, supportingOwnerIds:[], carrier:v.carrier || null, vessel:null, bl:v.bl || null, containers:'', etd:v.etd, eta:v.eta, created:OP.fmt.iso(now()),
           sell:0, budget:0, currency:'USD', serviceId:v.serviceId, incoterm:v.incoterm, origin:v.origin, destination:v.destination, pol:portFromLabel(v.pol || ''), pod:portFromLabel(v.pod || '') };
       }
+      const id = s.id;
       D.shipments.push(s);
-      buildDetail(s, { done:0, lead:1, activatedAt:now(), docs:0 }, D.shipments.length + 2);
+      buildDetail(s, { done:0, lead:1, activatedAt:null, docs:0 }, D.shipments.length + 2);
       s.tracking.forEach(t => { t.done = false; t.at = null; });
       close();
       emitShip(id);
@@ -5586,7 +5795,7 @@ function openCreate(kind){
 /* ==========================================================================
    Detail view
    ========================================================================== */
-const TABS = [['overview','Overview','layers'],['progress','Progress','activity'],['documents','Documents','doc'],['communications','Communications','mail']];
+const TABS = [['overview','Overview'],['progress','Progress'],['documents','Documents'],['propay','Propay'],['communications','Communications']];
 function renderDetail(root, id, tab){
   const s = ensure(OP.shipment(id));
   if (!s){ OP.setCrumbs([{ label:'Shipments', href:OP.link('shipments') }, { label:id }]);
@@ -5594,7 +5803,7 @@ function renderDetail(root, id, tab){
   if (ui.lastShip !== id){ ui.lastShip = id; ui.commFilter = 'all'; ui.commSearch = ''; ui.selThread = null; }
   ui.tab = TABS.some(t => t[0] === tab) ? tab : 'overview';
   OP.setCrumbs([{ label:'Shipments', href:OP.link('shipments') }, { label:s.id }]);
-  root.innerHTML = `<a class="back" href="${OP.link('shipments')}">${OP.icon('arrowLeft', 15)}Back to Shipments</a>
+  root.innerHTML = `<a class="back" href="${OP.link('shipments')}">${OP.icon('chevLeft', 15)}Back to Shipments</a>
     <div class="card sh-head" id="sh-head"></div>
     <div class="tabs-card"><div class="tabs" id="sh-tabs"></div></div>
     <div id="sh-pane"></div>`;
@@ -5604,31 +5813,26 @@ function renderDetail(root, id, tab){
 }
 function drawTabs(ctx){
   const s = ctx.s, counts = { documents:s.documents.length, communications:groupThreads(s.communications).length };
-  OP.qs('#sh-tabs', ctx.root).innerHTML = TABS.map(([k, l, ic]) => `<button class="tab ${ui.tab === k ? 'on' : ''}" data-tab="${k}">${OP.icon(ic, 16)}${l}${counts[k] != null ? ` <span class="count">(${counts[k]})</span>` : ''}</button>`).join('');
+  OP.qs('#sh-tabs', ctx.root).innerHTML = TABS.map(([k, l]) => `<button class="tab ${ui.tab === k ? 'on' : ''}" data-tab="${k}">${l}${counts[k] != null ? ` <span class="count">(${counts[k]})</span>` : ''}</button>`).join('');
 }
 function drawHeader(ctx){
-  const s = ctx.s, p = productOf(s), co = OP.company(s.companyId);
+  const s = ctx.s, co = OP.company(s.companyId);
   OP.qs('#sh-head', ctx.root).innerHTML = `
     <div class="sh-head-row">
-      <div class="sh-head-id"><h1>${esc(s.id)}</h1><span class="muted small">${esc(s.route)}</span></div>
-      <div class="row-tight sh-head-actions">
-        <button class="btn btn-outline btn-sm" data-act="simulate">${OP.icon('message', 16)}Simulate Communication</button>
-        <button class="btn btn-dark btn-sm" data-act="actions" ${gate()}>Actions${OP.icon('chevDown', 15)}</button>
-      </div>
+      <div class="sh-head-id"><h1>${esc(s.id)}</h1>${statusChip(s.status)}</div>
+      <button class="btn btn-primary btn-sm" data-act="actions">Actions${OP.icon('chevDown', 15)}</button>
     </div>
     <div class="sh-strip">
-      <div class="sh-cell"><div class="k">${OP.icon('building', 12)}Customer</div><div class="v">${co ? `<a class="sh-plain" href="${OP.link('crm','company',co.id)}">${esc(s.customer)}</a>` : esc(s.customer)}</div></div>
-      <div class="sh-cell"><div class="k">Product</div><div class="v">${esc(p.tier1)}<span class="sh-sub">${esc(p.tier2)}</span></div></div>
-      <div class="sh-cell"><div class="k">Transport Mode</div><div class="v">${esc(transportLabel(s))}</div></div>
-      <div class="sh-cell"><div class="k">POL</div><div class="v">${esc(portCode(s.pol))}</div></div>
-      <div class="sh-cell"><div class="k">POD</div><div class="v">${esc(portCode(s.pod))}</div></div>
-      <div class="sh-cell"><div class="k">Status</div><div class="v">${statusChip(s.status)}</div></div>
-      <div class="sh-cell"><div class="k">SLA</div><div class="v">${slaChip(slaOf(s))}</div></div>
+      <div class="sh-cell"><div class="k">Customer</div><div class="v">${co ? `<a class="sh-plain" href="${OP.link('crm','company',co.id)}">${esc(s.customer)}</a>` : esc(s.customer)}</div></div>
+      <div class="sh-cell"><div class="k">Transport mode</div><div class="v">${esc(transportLabel(s))}</div></div>
+      <div class="sh-cell"><div class="k">Port of loading</div><div class="v" title="${esc(s.pol || '')}">${esc(portCode(s.pol))}</div></div>
+      <div class="sh-cell"><div class="k">Port of discharge</div><div class="v" title="${esc(s.pod || '')}">${esc(portCode(s.pod))}</div></div>
+      <div class="sh-cell"><div class="k">SLA</div><div class="v">${slaChip(slaOf(s), true)}</div></div>
     </div>`;
 }
 function drawPane(ctx){
   const pane = OP.qs('#sh-pane', ctx.root);
-  ({ overview:paneOverview, progress:paneProgress, documents:paneDocuments, communications:paneComms })[ui.tab](pane, ctx);
+  ({ overview:paneOverview, progress:paneProgress, documents:paneDocuments, propay:panePropay, communications:paneComms })[ui.tab](pane, ctx);
 }
 function refreshDetail(ctx){ drawHeader(ctx); drawTabs(ctx); drawPane(ctx); }
 
@@ -5640,10 +5844,13 @@ function onDetailClick(e, ctx){
   if (!act || act.disabled) return;
   const a = act.dataset.act;
   if (a === 'simulate') return openSimulate(ctx);
-  if (a === 'actions') return OP.menu(act, [
-    { label:'Shipment Team', icon:'users', onClick:() => openTeam(ctx) },
-    { label:'Update Shipment Status', icon:'check', onClick:() => openStatus(ctx) },
-    { label:'Edit Shipment', icon:'edit', onClick:() => openEdit(ctx) } ]);
+  if (a === 'actions'){ const g = fn => () => canEdit() ? fn(ctx) : OP.toast(NO_EDIT, 'error');
+    return OP.menu(act, [
+    { label:'Shipment Team', icon:'users', onClick:g(openTeam) },
+    { label:'Update Shipment Status', icon:'check', onClick:g(openStatus) },
+    { label:'Edit Shipment', icon:'edit', onClick:g(openEdit) },
+    '-',
+    { label:'Simulate Communication', icon:'message', onClick:() => openSimulate(ctx) } ]); }
   if (a === 'team') return openTeam(ctx);
   if (a === 'add-container') return openContainer(ctx, null);
   if (a === 'edit-container') return openContainer(ctx, act.dataset.id);
@@ -5678,7 +5885,7 @@ function paneOverview(pane, ctx){
           ${kv('Customer', s.companyId ? `<a class="link" href="${OP.link('crm','company',s.companyId)}">${esc(s.customer)}</a>` : esc(s.customer))}
           ${kv('Linked deal', deal ? `<a class="link" href="${OP.link('crm','deal',deal.id)}">${esc(deal.id)}</a>` : '<span class="muted">Not linked</span>', deal ? esc(deal.product) : '')}
           ${kv('Quote reference', q ? `<a class="link" href="${OP.link('quotes',q.id)}">${esc(q.id)}</a>` : '<span class="muted">Not linked</span>', q ? `${esc(q.status)} · ${OP.fmt.money(D.quoteTotal(q), q.currency)}` : '')}
-          ${kv('Payables', `<a class="link" href="${OP.link('expenses',s.id)}">View payables</a>`, s.budget ? `Budget ${OP.fmt.money(s.budget, s.currency)} · Sell ${OP.fmt.money(s.sell, s.currency)}` : '')}
+          ${kv('Payables', `<a class="link" href="${OP.link('shipments',s.id,'propay')}">View payables</a>`, s.budget ? `Budget ${OP.fmt.money(s.budget, s.currency)} · Sell ${OP.fmt.money(s.sell, s.currency)}` : '')}
           ${kv('Bill of Lading (B/L)', esc(s.bl || '—'))}
           ${kv('Product (Tier 1)', esc(p.tier1))}
           ${kv('Service Combination (Tier 2)', esc(p.tier2), `${esc(s.serviceId)} · ${esc(p.sourceStatus)}`)}
@@ -5721,6 +5928,17 @@ function paneOverview(pane, ctx){
           <td class="actions"><button class="btn btn-ghost btn-icon" data-act="edit-container" data-id="${c.id}" title="Edit container" aria-label="Edit container" ${gate()}>${OP.icon('edit', 16)}</button><button class="btn btn-ghost btn-icon" data-act="del-container" data-id="${c.id}" title="Remove container" aria-label="Remove container" ${gate()}>${OP.icon('trash', 16)}</button></td></tr>`).join('')
           || emptyRow(6, /Ocean/.test(s.mode) && s.serviceType !== 'Ro-Ro' ? 'No containers added yet.' : `No containers — this is ${/Air/.test(s.mode) ? 'an air' : s.serviceType === 'Ro-Ro' ? 'a Ro-Ro' : 'a haulage'} shipment (${s.containers || 'no equipment'}).`)}</tbody></table></div>
     </div>`;
+}
+
+/* ---------------- Propay (rendered by the Finance module) ---------------- */
+function panePropay(pane, ctx){
+  const fin = OP.finance && OP.finance.renderShipmentPropay;
+  if (typeof fin === 'function'){
+    const host = OP.h('<div class="sh-propay"></div>'); pane.innerHTML = ''; pane.append(host);
+    try { fin(host, ctx.s.id); return; } catch(e){ console.error(e); }
+  }
+  pane.innerHTML = `<div class="card"><div class="empty"><div class="e-ico">${OP.icon('wallet', 24)}</div><h3>Propay isn't available yet</h3>
+    <p>Shipment payables appear here once the Finance module is loaded. <a class="link" href="${OP.link('expenses', ctx.s.id)}">Open Expense &amp; Payables</a></p></div></div>`;
 }
 
 /* ---------------- Progress ---------------- */
@@ -5930,7 +6148,7 @@ function openReplace(ctx, d){
 function paneComms(pane, ctx){
   pane.innerHTML = `<div class="card card-pad">
     <div class="card-title" style="margin-bottom:2px">Communications</div>
-    <p class="small muted sh-cap">Emails and WhatsApp messages matched to this shipment via ZELO ID or B/L Number.</p>
+    <p class="small muted sh-cap">Emails and WhatsApp messages matched to this shipment via job number or B/L Number.</p>
     <div class="sh-inbox">
       <div class="sh-ib-list">
         <div class="sh-ib-head"><div class="seg light sh-ib-seg" id="sh-ib-seg"></div>
@@ -5981,7 +6199,7 @@ function drawComms(ctx){
 function openSimulate(ctx){
   const emailBits = EMAIL_WATCHLIST.map(r => `${r.address}${r.members.length ? ` (+ ${r.members.length} DL members)` : ''}`).join(', ');
   const phoneBits = PHONE_WATCHLIST.map(r => `${r.number} — ${r.label}`).join(', ');
-  OP.modal({ title:'Simulate Incoming Communication', sub:'Draft a test email or WhatsApp message and run it through the same trigger policy and deterministic ZELO ID / B/L Number matcher used for real Outlook and WATI ingestion.', size:'wide',
+  OP.modal({ title:'Simulate Incoming Communication', sub:'Draft a test email or WhatsApp message and run it through the same trigger policy and deterministic job number / B/L Number matcher used for real Outlook and WATI ingestion.', size:'wide',
     body:`<div class="sh-watch small"><b>Active watch-list</b> (customer engagement trigger policy) — only messages sent or received by these are ingested at all.<br>Emails: ${esc(emailBits)}<br>Numbers: ${esc(phoneBits)}</div>
     <div class="form-grid">
       <div class="field"><label>Message type</label><select class="select" name="mode">${OP.options([{value:'new',label:'New conversation'},{value:'reply',label:'Reply to existing conversation'}], 'new')}</select></div>
@@ -5992,7 +6210,7 @@ function openSimulate(ctx){
       <div class="field full" data-w="group" hidden><label>WhatsApp group name (optional)</label><input class="input" name="group" placeholder="e.g. Ops Team — Customer X"></div>
       <div class="field full" data-w="phone" hidden><label>Phone number (used for trigger matching)</label><input class="input" name="phone" placeholder="e.g. +2348020001122"></div>
       <div class="field full"><label>Recipients (comma-separated, optional)</label><input class="input" name="recipients" placeholder="e.g. ops@oneport365.com, finance@oneport365.com"></div>
-      <div class="field full"><label>Message content <span class="req">*</span></label><textarea class="textarea" name="content" rows="4" placeholder="Type the message body — include a ZELOxxxxxx ID or a shipment's Bill of Lading number to test matching…"></textarea></div>
+      <div class="field full"><label>Message content <span class="req">*</span></label><textarea class="textarea" name="content" rows="4" placeholder="Type the message body — include a job number (e.g. ZILOS26070001) or a shipment's Bill of Lading number to test matching…"></textarea></div>
       <div class="field full"><label>Attachment file name(s) (comma-separated, optional)</label><input class="input" name="attachments" placeholder="e.g. Booking_Confirmation.pdf"></div>
     </div>
     <div class="sh-sim-result" hidden></div>`,
@@ -6027,9 +6245,9 @@ function openSimulate(ctx){
       const box = root.querySelector('.sh-sim-result'); box.hidden = false;
       const pre = reply ? '<b>Added as a reply in the existing conversation.</b> ' : '';
       const show = (html, bad) => { box.className = 'sh-sim-result ' + (bad ? 'bad' : 'ok'); box.innerHTML = pre + html; };
-      if (!r.triggered){ show("<b>Not ingested.</b> Sender and recipients aren't on the watched email/DL or phone list, so this message never entered the pipeline — per the customer engagement trigger policy, ZELO/B/L matching was not attempted.", true); OP.toast('Not on watch-list — communication not ingested', 'error'); }
-      else if (r.matches.length){ show(`<b>Matched to:</b> ${r.matches.map(id => `<a class="link" href="${OP.link('shipments', id, 'communications')}">${esc(id)}</a>`).join(', ')}${r.inherited ? ' (no ZELO ID/B-L Number in this message — inherited from its conversation trail)' : ''} — now visible in ${r.matches.length > 1 ? "each shipment's" : "the shipment's"} Communications tab${attachments.length ? ' and Documents tab' : ''}.`, false); OP.toast(`Communication matched to ${r.matches.join(', ')}`); }
-      else if (r.conflict){ show(`<b>Conflicting references detected</b> — the ZELO ID and B/L Number point to different shipments (ZELO → ${esc(r.zeloMatches.join(', ') || '—')}, B/L → ${esc(r.blMatches.join(', ') || '—')}). Per the matching rules, no association was made; the conflict is logged for review.`, true); OP.toast('Conflict detected — not associated', 'error'); }
+      if (!r.triggered){ show("<b>Not ingested.</b> Sender and recipients aren't on the watched email/DL or phone list, so this message never entered the pipeline — per the customer engagement trigger policy, job number/B/L matching was not attempted.", true); OP.toast('Not on watch-list — communication not ingested', 'error'); }
+      else if (r.matches.length){ show(`<b>Matched to:</b> ${r.matches.map(id => `<a class="link" href="${OP.link('shipments', id, 'communications')}">${esc(id)}</a>`).join(', ')}${r.inherited ? ' (no job number or B/L Number in this message — inherited from its conversation trail)' : ''} — now visible in ${r.matches.length > 1 ? "each shipment's" : "the shipment's"} Communications tab${attachments.length ? ' and Documents tab' : ''}.`, false); OP.toast(`Communication matched to ${r.matches.join(', ')}`); }
+      else if (r.conflict){ show(`<b>Conflicting references detected</b> — the job number and B/L Number point to different shipments (Job no. → ${esc(r.zeloMatches.join(', ') || '—')}, B/L → ${esc(r.blMatches.join(', ') || '—')}). Per the matching rules, no association was made; the conflict is logged for review.`, true); OP.toast('Conflict detected — not associated', 'error'); }
       else { show(`<b>No shipment reference recognised.</b>${r.invalidZelo.length ? ` ${esc(r.invalidZelo.join(', '))} doesn't exist.` : ''} This message was not stored against any shipment — there is no unmatched-communications queue in this MVP.`, true); OP.toast('No shipment reference recognised', 'error'); }
       if (r.matches.includes(ctx.s.id)){ drawTabs(ctx); drawPane(ctx); }
     } }] });
@@ -6086,7 +6304,7 @@ function openTeam(ctx){
 function openStatus(ctx){
   const s = ctx.s;
   OP.modal({ title:'Update Shipment Status', sub:'Set the overall status of this job.',
-    body:`<div class="stack"><div class="field"><label for="sh-st">Shipment status</label><select class="select" id="sh-st">${OP.options(['Active','Completed','Cancelled'], s.status)}</select></div>
+    body:`<div class="stack"><div class="field"><label for="sh-st">Shipment status</label><select class="select" id="sh-st">${OP.options(['Pending','Active','Completed','Cancelled'], s.status)}</select></div>
       <div class="field"><label for="sh-st-note">Notes (optional)</label><textarea class="textarea" id="sh-st-note" rows="3" placeholder="Add context for this status change…"></textarea></div></div>`,
     actions:[{ label:'Cancel' }, { label:'Save', kind:'primary', onClick:(close, root) => {
       const v = root.querySelector('#sh-st').value, note = root.querySelector('#sh-st-note').value.trim();
@@ -7617,6 +7835,793 @@ OP.register('quotes', {
 })();
 
 </script>
+<script data-module="finance">
+/* ==========================================================================
+   Expense & Payables (ProPay) — module key: expenses, prefix: ex-
+   Routes:
+     #expenses                  register (payables / receivables)
+     #expenses--<shipmentId>    shipment cost page (cost overview, payable/receivable lines)
+   Data added: OP.data.payables, OP.data.receivables, OP.data.fxNGNperUSD
+   ========================================================================== */
+(function(){
+const D = OP.data;
+const FX = D.fxNGNperUSD = D.fxNGNperUSD || 1550;           // ₦ per US$1 (prototype rate)
+const STATUSES = ['Awaiting approval','Approved','Part paid','Paid','Rejected'];
+const ST_CHIP = { 'Awaiting approval':'gold', 'Approved':'green', 'Part paid':'blue', 'Paid':'lime', 'Rejected':'red' };
+const RC_CHIP = { 'Outstanding':'gold', 'Overdue':'red', 'Part received':'blue', 'Received':'lime' };
+const FINANCE_ROLES = ['Finance','Super Admin'];
+
+/* ---------- vendors (Nigerian freight supply chain) ---------- */
+const VENDORS = [
+  ['MSC Nigeria Ltd','Shipping line'],['Maersk Nigeria Ltd','Shipping line'],['Hapag-Lloyd Nigeria','Shipping line'],['CMA CGM Nigeria','Shipping line'],['Grimaldi Agency Nigeria','Shipping line'],
+  ['APM Terminals Apapa','Terminal'],['ENL Consortium','Terminal'],['PTML Terminal (Tin Can)','Terminal'],['Five Star Logistics Terminal','Terminal'],
+  ['KLM Cargo','Airline'],['Air France Cargo','Airline'],['NAHCO Aviance','Ground handler'],['SAHCO','Ground handler'],
+  ['Mainland Haulage Ltd','Haulage'],['Truckit Haulage','Haulage'],['Trans-Sahel Haulage','Haulage'],
+  ['Eko Clearing & Forwarding','Customs agent'],['Primeline Customs Agency','Customs agent'],['Seme Border Clearing Services','Customs agent'],
+  ['NAFDAC','Regulator'],['Standards Organisation of Nigeria (SON)','Regulator'],['NAQS (Agric Quarantine)','Regulator'],['NEPC','Regulator'],['Nigeria Customs Service','Regulator'],
+  ['AXA Mansard Insurance','Insurance'],
+].map(([name,type]) => ({ name, type }));
+D.payableVendors = VENDORS;
+const vendorType = n => (VENDORS.find(v => v.name === n) || {}).type || 'Other vendor';
+const CATEGORIES = ['Ocean freight','Air freight','Ro-Ro freight','Haulage','Terminal handling','Storage','Demurrage','Customs clearance','Documentation','Ground handling','Regulatory permit','Insurance','Other'];
+
+/* ---------- seed: payment requests (payables) ---------- */
+const pay = (amount, kind, at, by, ref) => ({ amount, kind, at, by, ref: ref || null });
+const cm = (by, text, at, replyTo) => ({ id: OP.uid('c'), by, role: (OP.user(by)||{}).role || 'Operations', text, at, replyTo: replyTo ?? null });
+const PO = (id, shipmentId, vendor, category, currency, amount, budget, sell, status, raisedBy, raisedAt, x={}) => ({
+  id, shipmentId, vendor, vendorType: vendorType(vendor), category, currency, amount, budget, sell, status, raisedBy, raisedAt,
+  qty: x.qty || 1, purpose: x.purpose || '', attachment: x.attachment ?? null,
+  approvedBy: x.approvedBy || null, approvedAt: x.approvedAt || null, rejectedBy: x.rejectedBy || null, rejectedAt: x.rejectedAt || null, rejectReason: x.rejectReason || null,
+  payments: x.payments || [], comments: x.comments || [], history: [] });
+D.payables = [
+  // ZILOS26070001 — Unilever, Shanghai → Lagos (over budget)
+  PO('PO-26-10-031','ZILOS26070001','MSC Nigeria Ltd','Ocean freight','USD',15200,15200,17024,'Paid','u-sa','2026-10-28',{qty:4, purpose:'Ocean freight Shanghai to Apapa, 4 × 40HC.', attachment:'msc-freight-invoice-031.pdf', approvedBy:'u-fa', approvedAt:'2026-10-29', payments:[pay(15200,'Full','2026-11-03','u-to','GTB-TRF-883120')]}),
+  PO('PO-26-11-044','ZILOS26070001','APM Terminals Apapa','Terminal handling','NGN',1240000,1085000,1302000,'Awaiting approval','u-sa','2026-11-26',{qty:4, purpose:'Terminal handling plus 4 days storage after the berthing delay at Apapa.', attachment:'apmt-invoice-44871.pdf',
+    comments:[cm('u-sa','APMT added 4 days storage: the vessel waited at anchorage for a berth. Invoice attached.','2026-11-26T10:14'), cm('u-mi','Checked with the terminal desk. The storage is valid and no waiver is available.','2026-11-26T11:02',0)]}),
+  PO('PO-26-11-046','ZILOS26070001','Eko Clearing & Forwarding','Customs clearance','NGN',697500,697500,871875,'Approved','u-mi','2026-11-24',{purpose:'Customs clearance and PAAR processing for the Unilever import.', attachment:'eko-clearing-046.pdf', approvedBy:'u-fa', approvedAt:'2026-11-25'}),
+  PO('PO-26-11-047','ZILOS26070001','Mainland Haulage Ltd','Haulage','NGN',3720000,3720000,4278000,'Part paid','u-sa','2026-11-20',{qty:4, purpose:'4 trucks from Apapa to the Unilever Agbara warehouse.', attachment:'mainland-haulage-047.pdf', approvedBy:'u-to', approvedAt:'2026-11-21', payments:[pay(1860000,'Partial','2026-11-24','u-fa','ZEN-TRF-551902')]}),
+  PO('PO-26-11-052','ZILOS26070001','Standards Organisation of Nigeria (SON)','Regulatory permit','NGN',310000,280000,322000,'Awaiting approval','u-mi','2026-11-27',{purpose:'SONCAP certificate for the packaging materials.', attachment:'soncap-fee-notice.pdf',
+    comments:[cm('u-mi','SON raised the SONCAP fee this month. The new fee schedule is attached.','2026-11-27T15:40')]}),
+  // ZILOS26070002 — Dangote, Hamburg → Lagos (within budget)
+  PO('PO-26-11-033','ZILOS26070002','Hapag-Lloyd Nigeria','Ocean freight','USD',8400,8400,9240,'Approved','u-mi','2026-11-11',{qty:2, purpose:'Ocean freight Hamburg to Apapa, 2 × 40FT.', attachment:'hlag-freight-033.pdf', approvedBy:'u-fa', approvedAt:'2026-11-12'}),
+  PO('PO-26-11-049','ZILOS26070002','ENL Consortium','Terminal handling','NGN',155000,155000,186000,'Awaiting approval','u-ce','2026-11-27',{qty:2, purpose:'Terminal handling at ENL, 2 × 40FT.', attachment:'enl-thc-049.pdf'}),
+  PO('PO-26-11-038','ZILOS26070002','Eko Clearing & Forwarding','Documentation','NGN',131750,131750,158100,'Paid','u-mi','2026-11-15',{purpose:'Form M and documentation for the plant spare parts.', approvedBy:'u-to', approvedAt:'2026-11-16', payments:[pay(131750,'Full','2026-11-18','u-to','GTB-TRF-889004')]}),
+  // ZILOS26090001 — Coscharis, Ro-Ro (over budget, one rejected + resubmitted)
+  PO('PO-26-11-028','ZILOS26090001','Grimaldi Agency Nigeria','Ro-Ro freight','USD',17400,17400,19140,'Paid','u-ce','2026-11-07',{qty:12, purpose:'Ro-Ro freight Baltimore to Lagos, 12 vehicles.', attachment:'grimaldi-028.pdf', approvedBy:'u-fa', approvedAt:'2026-11-08', payments:[pay(17400,'Full','2026-11-10','u-fa','ACC-SWIFT-20931')]}),
+  PO('PO-26-11-041','ZILOS26090001','PTML Terminal (Tin Can)','Terminal handling','NGN',2232000,2232000,2566800,'Approved','u-ce','2026-11-25',{qty:12, purpose:'Port charges for 12 units at PTML.', attachment:'ptml-port-041.pdf', approvedBy:'u-fa', approvedAt:'2026-11-26'}),
+  PO('PO-26-11-042','ZILOS26090001','Primeline Customs Agency','Customs clearance','NGN',930000,620000,713000,'Rejected','u-sa','2026-11-25',{purpose:'Clearance plus per-vehicle inspection fee.', attachment:'primeline-042.pdf', rejectedBy:'u-to', rejectedAt:'2026-11-26',
+    rejectReason:'Duplicates the clearance fee in the agency retainer. Resubmit only the inspection portion.',
+    comments:[cm('u-sa','The agent charged a per-vehicle inspection on top of the clearance fee.','2026-11-25T09:30'), cm('u-to','Rejected: duplicates the clearance fee in the agency retainer. Resubmit only the inspection portion.','2026-11-26T14:05',0)]}),
+  PO('PO-26-11-053','ZILOS26090001','Primeline Customs Agency','Customs clearance','NGN',620000,620000,713000,'Awaiting approval','u-sa','2026-11-27',{purpose:'Resubmitted: vehicle inspection and clearance for 12 units at the retainer rate.', attachment:'primeline-053.pdf',
+    comments:[cm('u-sa','Resubmitted at the agreed retainer rate.','2026-11-27T10:12')]}),
+  // ZEPHC26080001 — NLNG, air export
+  PO('PO-26-11-050','ZEPHC26080001','KLM Cargo','Air freight','USD',3720,3720,4241,'Approved','u-ao','2026-11-26',{qty:1200, purpose:'Air freight Port Harcourt to Aberdeen, 1,200 kg chargeable.', attachment:'klm-awb-050.pdf', approvedBy:'u-fa', approvedAt:'2026-11-27'}),
+  PO('PO-26-11-054','ZEPHC26080001','NAHCO Aviance','Ground handling','NGN',279000,279000,334800,'Awaiting approval','u-ao','2026-11-28',{purpose:'Screening and export handling at PHC.', attachment:'nahco-054.pdf'}),
+  // ZELOS26080001 — House of Adire, air export
+  PO('PO-26-11-035','ZELOS26080001','Air France Cargo','Air freight','USD',4420,4500,5525,'Paid','u-ao','2026-11-14',{qty:340, purpose:'Air freight Lagos to Paris, 340 kg.', attachment:'af-cargo-035.pdf', approvedBy:'u-fa', approvedAt:'2026-11-15', payments:[pay(4420,'Full','2026-11-20','u-fa','ACC-SWIFT-21007')]}),
+  PO('PO-26-11-043','ZELOS26080001','SAHCO','Ground handling','NGN',465000,387500,418500,'Approved','u-ao','2026-11-25',{purpose:'Handling plus a second X-ray screening after a manifest weight mismatch.', attachment:'sahco-043.pdf', approvedBy:'u-to', approvedAt:'2026-11-26',
+    comments:[cm('u-ao','SAHCO ran a second X-ray after the manifest weight did not match the scale. The re-screen fee is on the invoice.','2026-11-25T12:20')]}),
+  PO('PO-26-11-036','ZELOS26080001','NEPC','Regulatory permit','NGN',77500,77500,93000,'Paid','u-ao','2026-11-14',{purpose:'NXP export registration.', approvedBy:'u-fa', approvedAt:'2026-11-15', payments:[pay(77500,'Full','2026-11-17','u-fa','REMITA-55019922')]}),
+  // ZILOS26070003 — completed
+  PO('PO-26-08-011','ZILOS26070003','MSC Nigeria Ltd','Ocean freight','USD',15200,15200,17024,'Paid','u-sa','2026-07-28',{qty:4, purpose:'Ocean freight Shanghai to Apapa, 4 × 40HC.', approvedBy:'u-fa', approvedAt:'2026-07-29', payments:[pay(15200,'Full','2026-08-05','u-fa','GTB-TRF-771022')]}),
+  PO('PO-26-09-014','ZILOS26070003','APM Terminals Apapa','Terminal handling','NGN',1085000,1085000,1302000,'Paid','u-sa','2026-09-09',{qty:4, approvedBy:'u-fa', approvedAt:'2026-09-10', payments:[pay(1085000,'Full','2026-09-15','u-to','GTB-TRF-772310')]}),
+  PO('PO-26-09-015','ZILOS26070003','Eko Clearing & Forwarding','Customs clearance','NGN',697500,697500,871875,'Paid','u-mi','2026-09-10',{approvedBy:'u-fa', approvedAt:'2026-09-11', payments:[pay(697500,'Full','2026-09-16','u-to','GTB-TRF-772388')]}),
+  PO('PO-26-09-016','ZILOS26070003','Mainland Haulage Ltd','Haulage','NGN',3720000,3720000,4278000,'Paid','u-sa','2026-09-12',{qty:4, approvedBy:'u-to', approvedAt:'2026-09-13', payments:[pay(3720000,'Full','2026-09-20','u-fa','ZEN-TRF-540010')]}),
+  // ZELOS26090001 — Valency Agro, air export
+  PO('PO-26-11-055','ZELOS26090001','KLM Cargo','Air freight','USD',16400,16800,19680,'Awaiting approval','u-td','2026-11-28',{qty:2050, purpose:'Air freight Lagos to Amsterdam, 2,050 kg.', attachment:'klm-awb-055.pdf'}),
+  PO('PO-26-11-051','ZELOS26090001','NAHCO Aviance','Storage','NGN',1240000,1085000,1240000,'Awaiting approval','u-td','2026-11-27',{purpose:'Export handling plus 2 days cool-room storage.', attachment:'nahco-051.pdf',
+    comments:[cm('u-td','Cool-room storage for 2 days: the cargo arrived before the booked flight and could not wait in the open shed.','2026-11-27T16:45')]}),
+  PO('PO-26-11-048','ZELOS26090001','NAQS (Agric Quarantine)','Regulatory permit','NGN',155000,155000,186000,'Approved','u-ao','2026-11-26',{purpose:'Phytosanitary certificate.', approvedBy:'u-to', approvedAt:'2026-11-27'}),
+  // ZELOS26100001 — Fast track export, Apapa → Rotterdam
+  PO('PO-26-11-024','ZELOS26100001','Maersk Nigeria Ltd','Ocean freight','USD',22000,22000,25520,'Approved','u-mi','2026-11-18',{qty:4, purpose:'Ocean freight Apapa to Rotterdam, 4 × 40FT.', attachment:'maersk-024.pdf', approvedBy:'u-fa', approvedAt:'2026-11-19'}),
+  PO('PO-26-11-029','ZELOS26100001','APM Terminals Apapa','Terminal handling','NGN',2480000,2325000,2790000,'Part paid','u-td','2026-11-19',{qty:4, purpose:'Export THC at APMT, 4 × 40FT.', attachment:'apmt-export-029.pdf', approvedBy:'u-fa', approvedAt:'2026-11-20', payments:[pay(1240000,'Partial','2026-11-25','u-fa','GTB-TRF-889771')],
+    comments:[cm('u-td','Export THC went up on 1 Nov under the new APMT tariff.','2026-11-19T11:00'), cm('u-fa','Approved above budget: the APMT tariff change applies to all November gate-ins. Pricing to update the rate sheet.','2026-11-20T09:15',0)]}),
+  PO('PO-26-11-030','ZELOS26100001','Truckit Haulage','Haulage','NGN',2790000,2790000,3348000,'Paid','u-mi','2026-11-19',{qty:4, purpose:'Empty pickup and export haulage to Apapa.', approvedBy:'u-to', approvedAt:'2026-11-20', payments:[pay(2790000,'Full','2026-11-23','u-to','ZEN-TRF-552118')]}),
+  PO('PO-26-11-056','ZELOS26100001','NAQS (Agric Quarantine)','Regulatory permit','NGN',248000,248000,297600,'Awaiting approval','u-td','2026-11-28',{purpose:'Phytosanitary inspection for sesame, 4 containers.'}),
+  // ZELOS26100002 — Lafarge, Lomé → Cotonou haulage (over budget)
+  PO('PO-26-11-037','ZELOS26100002','Trans-Sahel Haulage','Haulage','USD',42000,42000,45000,'Part paid','u-ce','2026-11-20',{qty:6, purpose:'6 trucks Lomé to Cotonou, break bulk.', attachment:'transsahel-037.pdf', approvedBy:'u-fa', approvedAt:'2026-11-21', payments:[pay(21000,'Partial','2026-11-24','u-fa','ACC-SWIFT-21110')]}),
+  PO('PO-26-11-057','ZELOS26100002','Seme Border Clearing Services','Customs clearance','NGN',6200000,5580000,6200000,'Awaiting approval','u-ce','2026-11-28',{purpose:'Transit bond and border clearance at Seme and Kraké.', attachment:'seme-border-057.pdf',
+    comments:[cm('u-ce','Benin customs reassessed the transit bond at Seme. The border receipt is attached.','2026-11-28T08:20')]}),
+  PO('PO-26-11-045','ZELOS26100002','AXA Mansard Insurance','Insurance','NGN',3255000,3255000,3580500,'Approved','u-ao','2026-11-24',{purpose:'Goods-in-transit cover for 6 trucks.', attachment:'axa-git-045.pdf', approvedBy:'u-to', approvedAt:'2026-11-25'}),
+  // ZELOS26100003 — cancelled
+  PO('PO-26-10-027','ZELOS26100003','CMA CGM Nigeria','Documentation','NGN',155000,155000,186000,'Rejected','u-sa','2026-10-26',{purpose:'Booking and documentation fee.', rejectedBy:'u-fa', rejectedAt:'2026-10-28', rejectReason:'Shipment cancelled before the booking was confirmed. No charge is due.'}),
+];
+// history (audit trail) derived from the seed
+D.payables.forEach(p => {
+  p.history.push({ at:p.raisedAt, by:p.raisedBy, text:'Raised by Operations' });
+  if (p.approvedAt) p.history.push({ at:p.approvedAt, by:p.approvedBy, text:'Approved' });
+  if (p.rejectedAt) p.history.push({ at:p.rejectedAt, by:p.rejectedBy, text:`Rejected: ${p.rejectReason}` });
+  p.payments.forEach(x => p.history.push({ at:x.at, by:x.by, text:`${x.kind === 'Full' ? 'Paid in full' : 'Partial payment'} · ${OP.fmt.money(x.amount, p.currency)}` }));
+});
+
+/* ---------- seed: receivables (customer invoices) ---------- */
+const RV = (id, shipmentId, amount, issuedAt, dueAt, receipts=[]) => { const s = OP.shipment(shipmentId); return { id, shipmentId, companyId:s.companyId, customer:s.customer, currency:s.currency, amount, issuedAt, dueAt, receipts, attachment:id.toLowerCase()+'.pdf' }; };
+D.receivables = [
+  RV('INV-26-11-101','ZILOS26070001',21402,'2026-11-03','2026-12-03',[pay(10000,'Partial','2026-11-20','u-fa','UNL-PAY-77120')]),
+  RV('INV-26-11-104','ZILOS26070002',9342,'2026-11-11','2026-12-11'),
+  RV('INV-26-11-097','ZILOS26090001',20796,'2026-11-07','2026-12-07',[pay(20796,'Full','2026-11-25','u-to','COS-TRF-11902')]),
+  RV('INV-26-11-112','ZEPHC26080001',4457,'2026-11-27','2027-01-11'),
+  RV('INV-26-11-095','ZELOS26080001',6400,'2026-11-14','2026-11-14',[pay(6400,'Full','2026-11-14','u-fa','ADR-TRF-0091')]),
+  RV('INV-26-08-061','ZILOS26070003',21402,'2026-08-02','2026-09-01',[pay(21402,'Full','2026-08-29','u-fa','UNL-PAY-70011')]),
+  RV('INV-26-11-099','ZELOS26090001',22500,'2026-11-10','2026-11-25'),
+  RV('INV-26-10-090','ZELOS26100001',30000,'2026-10-20','2026-10-20',[pay(30000,'Full','2026-10-22','u-to','FTE-TRF-3310')]),
+  RV('INV-26-10-088','ZELOS26100002',25500,'2026-10-10','2026-10-10',[pay(25500,'Full','2026-10-14','u-fa','LAF-TRF-88123')]),
+  RV('INV-26-11-118','ZELOS26100002',25500,'2026-11-26','2026-12-26'),
+];
+
+D.notifications = D.notifications || [];
+D.notifications.splice(1, 0, { id:'n-ex1', text:'PO-26-11-057 (Seme Border Clearing) is ₦620,000 over budget and needs approval.', href:'#expenses--ZELOS26100002', at:'2026-11-28T08:21', unread:true });
+
+/* ---------- helpers ---------- */
+const esc = OP.esc, money = OP.fmt.money;
+const toUSD = (n, cur) => cur === 'NGN' ? n / FX : n;
+const fromUSD = (n, cur) => cur === 'NGN' ? n * FX : n;
+const paidOf = p => (p.payments||p.receipts).reduce((s,x) => s + x.amount, 0);
+const outstanding = p => Math.max(0, p.amount - paidOf(p));
+const isOver = p => p.budget != null && p.amount > p.budget;
+const overBy = p => p.amount - p.budget;
+const hasFinanceNote = p => p.comments.some(c => FINANCE_ROLES.includes(c.role));
+const needsNote = p => isOver(p) && ['Approved','Part paid','Paid'].includes(p.status) && !hasFinanceNote(p);
+const byId = id => D.payables.find(p => p.id === id);
+const rcById = id => D.receivables.find(r => r.id === id);
+const shipPayables = id => D.payables.filter(p => p.shipmentId === id);
+const userName = id => (OP.user(id)||{}).name || '—';
+const nowStamp = () => { const d = new Date(); return OP.fmt.iso(OP.TODAY) + 'T' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
+const dLong = d => d ? OP.fmt.dateLong(String(d).slice(0,10)) : '—';
+const dTime = d => { if (!d) return '—'; const [day, t] = String(d).split('T'); return OP.fmt.dateLong(day).replace(/, \d{4}$/, '') + (t ? ', ' + t.slice(0,5) : ''); };
+const doaLevel = p => { const ngn = p.currency === 'NGN' ? p.amount : p.amount * FX; return ngn <= 500000 ? 'Ops lead (≤ ₦500k)' : ngn <= 2000000 ? 'Commercial manager (₦500k–₦2M)' : 'Finance director (> ₦2M)'; };
+const statusChip = s => `<span class="chip chip-${ST_CHIP[s]||'grey'}">${esc(s)}</span>`;
+const rcStatus = r => { const paid = paidOf(r); if (paid >= r.amount) return 'Received'; if (OP.fmt.daysFromToday(r.dueAt) < 0) return 'Overdue'; return paid > 0 ? 'Part received' : 'Outstanding'; };
+const budgetChip = p => {
+  if (p.budget == null) return '<span class="muted">—</span>';
+  return isOver(p) ? `<span class="chip chip-red">${OP.icon('alert',12)}Exceeds by ${money(overBy(p), p.currency)}</span>` : `<span class="chip chip-green">${OP.icon('check',12)}Within budget</span>`;
+};
+const can = perm => OP.can(perm);
+const gate = (perm, msg) => can(perm) ? '' : `disabled aria-disabled="true" title="${esc(msg)}"`;
+const NO = { approve:"Your role can't approve or reject payables", pay:"Your role can't record payments", request:"Your role can't raise payment requests" };
+
+function shipTotals(id){
+  const s = OP.shipment(id) || {};
+  const live = shipPayables(id).filter(p => p.status !== 'Rejected');
+  const actual = live.reduce((t,p) => t + toUSD(p.amount, p.currency), 0);
+  const paid = live.reduce((t,p) => t + toUSD(paidOf(p), p.currency), 0);
+  const pending = live.filter(p => p.status === 'Awaiting approval');
+  return { sell: s.sell || 0, budget: s.budget || 0, actual, paid, pending: pending.length, pendingValue: pending.reduce((t,p)=>t+toUSD(p.amount,p.currency),0), lines: live.length };
+}
+const shipOver = id => { const t = shipTotals(id); return t.budget > 0 && t.actual > t.budget; };
+
+/* ---------- module state ---------- */
+const st = { view:'payables', tab:'pending', q:'', ship:'', cat:'', budget:'', sort:null, dir:-1, rtab:'open', currency:'USD', sub:'payable', sq:'', sstatus:'' };
+let drawerCtx = null;   // { id, kind:'payable'|'receivable', root, close }
+let lastShip = null;
+
+function changed(type, id){
+  OP.emit('data', { type, id });
+  OP._renderRail?.();
+  rerender();
+  if (drawerCtx) renderDrawer();
+}
+function rerender(){
+  if (OP.current?.mod !== 'expenses') return;
+  const el = OP.qs('#content'); const y = window.scrollY;
+  render(el, OP.current.parts);
+  window.scrollTo(0, y);
+}
+
+/* ---------- cost chart (inline SVG, token colours) ---------- */
+function costChart(sellUSD, budgetUSD, actualUSD, opts={}){
+  const cur = st.currency, f = n => { const v = Math.round(fromUSD(n, cur)); return Math.abs(v) >= 1e7 ? (v < 0 ? '-' : '') + OP.fmt.compact(Math.abs(v), cur) : money(v, cur); };
+  const hasBudget = budgetUSD != null && budgetUSD > 0;
+  const max = Math.max(sellUSD||0, budgetUSD||0, actualUSD||0) || 1;
+  const pos = v => Math.max(0, Math.round(v / max * 1000) / 10);
+  const H = 40, GAP = 14;
+  const rows = [['sell','Sell price', sellUSD]].concat(hasBudget ? [['budget','Budgeted cost', budgetUSD]] : []).concat([['actual','Actual cost', actualUSD]]);
+  const over = hasBudget && actualUSD > budgetUSD;
+  const svgH = rows.length * (H + GAP) - GAP;
+  const bars = rows.map(([k, label, v], i) => {
+    const y = i * (H + GAP);
+    let rect;
+    if (k === 'actual' && over) rect = `<rect class="ex-b-actual" x="0" y="${y}" width="${Math.min(100,pos(budgetUSD)+1)}%" height="${H}" rx="8"><title>${label} ${f(v)}</title></rect><rect class="ex-b-over" x="${pos(budgetUSD)}%" y="${y}" width="${pos(v)-pos(budgetUSD)}%" height="${H}"><title>Over budget by ${f(v-budgetUSD)}</title></rect>`;
+    else rect = `<rect class="ex-b-${k}" x="0" y="${y}" width="${Math.max(0.6,pos(v))}%" height="${H}" rx="8"><title>${label} ${f(v)}</title></rect>`;
+    return rect + `<text class="ex-bt ex-bt-${k}" x="12" y="${y + H/2 + 4.5}">${label}</text>`;
+  }).join('');
+  const thr = hasBudget ? `<line class="ex-thr" x1="${pos(budgetUSD)}%" x2="${pos(budgetUSD)}%" y1="0" y2="${svgH}"/>` : '';
+  const thrLabel = hasBudget ? `<div class="ex-thr-label" style="left:${Math.min(88, Math.max(12, pos(budgetUSD)))}%">Variance threshold</div>` : '';
+  let stats = `<div class="ex-stat"><span class="ex-key"><i class="ex-k-sell"></i>Sell price</span><strong>${f(sellUSD)}</strong></div>`
+    + (hasBudget ? `<div class="ex-stat"><span class="ex-key"><i class="ex-k-budget"></i>Budgeted cost</span><strong>${f(budgetUSD)}</strong></div>` : '')
+    + `<div class="ex-stat"><span class="ex-key"><i class="ex-k-actual"></i>Actual cost</span><strong>${f(actualUSD)}</strong></div>`;
+  if (hasBudget) {
+    const margin = sellUSD - actualUSD, variance = actualUSD - budgetUSD;
+    stats += `<div class="ex-stat"><span class="ex-key">Margin</span><strong class="${margin<0?'red':''}">${sellUSD ? Math.round(margin/sellUSD*100) : 0}%</strong><small>${f(margin)} of sell price</small></div>`
+      + `<div class="ex-stat"><span class="ex-key">Variance</span><strong class="${variance>0?'red':''}">${variance>0?'+':variance<0?'−':''}${Math.abs(Math.round(variance/budgetUSD*100))}%</strong><small>${f(Math.abs(variance))} ${variance>0?'over budget':variance<0?'under budget':'on budget'}</small></div>`;
+  }
+  const picker = `<select class="select ex-cur" data-ex-cur aria-label="Chart currency">${OP.options(['USD','NGN'], cur)}</select>`;
+  return `<div class="ex-chart ${opts.compact?'compact':''}">
+    <div class="ex-chart-top">${opts.title?`<div><h3>${esc(opts.title)}</h3>${opts.sub?`<p class="muted small" style="margin:2px 0 0">${esc(opts.sub)}</p>`:''}</div>`:'<span></span>'}${picker}</div>
+    <div class="ex-plot">${thrLabel}<svg class="ex-svg" width="100%" height="${svgH}" role="img" aria-label="Sell ${f(sellUSD)}, budget ${hasBudget?f(budgetUSD):'none'}, actual ${f(actualUSD)}">${bars}${thr}</svg></div>
+    <div class="ex-stats">${stats}</div>
+    ${opts.note ? `<p class="muted xs" style="margin:12px 0 0">${opts.note}</p>` : ''}
+  </div>`;
+}
+function bindCur(root){ OP.qsa('[data-ex-cur]', root).forEach(s => s.onchange = () => { st.currency = s.value; rerender(); if (drawerCtx) renderDrawer(); }); }
+
+/* ==========================================================================
+   REGISTER
+   ========================================================================== */
+const TABS = [['pending','Pending approval', p => p.status === 'Awaiting approval'], ['approved','Approved', p => p.status === 'Approved' || p.status === 'Part paid'], ['paid','Paid', p => p.status === 'Paid'], ['rejected','Rejected', p => p.status === 'Rejected'], ['all','All', () => true]];
+const RTABS = [['open','Outstanding', r => rcStatus(r) !== 'Received'], ['overdue','Overdue', r => rcStatus(r) === 'Overdue'], ['received','Received', r => rcStatus(r) === 'Received'], ['all','All', () => true]];
+
+function filteredPayables(){
+  const tab = TABS.find(t => t[0] === st.tab) || TABS[0];
+  const q = st.q.trim().toLowerCase();
+  let rows = D.payables.filter(p => tab[2](p)
+    && (!st.ship || p.shipmentId === st.ship) && (!st.cat || p.category === st.cat)
+    && (!st.budget || (st.budget === 'over' ? isOver(p) : !isOver(p)))
+    && (!q || [p.id, p.vendor, p.category, p.shipmentId, OP.shipment(p.shipmentId)?.customer, userName(p.raisedBy)].join(' ').toLowerCase().includes(q)));
+  if (st.sort === 'amount') rows.sort((a,b) => (toUSD(a.amount,a.currency) - toUSD(b.amount,b.currency)) * st.dir);
+  else rows.sort((a,b) => (b.raisedAt + b.id).localeCompare(a.raisedAt + a.id));
+  return rows;
+}
+function filteredReceivables(){
+  const tab = RTABS.find(t => t[0] === st.rtab) || RTABS[0];
+  const q = st.q.trim().toLowerCase();
+  return D.receivables.filter(r => tab[2](r) && (!st.ship || r.shipmentId === st.ship) && (!q || [r.id, r.customer, r.shipmentId].join(' ').toLowerCase().includes(q)))
+    .sort((a,b) => b.issuedAt.localeCompare(a.issuedAt));
+}
+
+function kpis(){
+  const pend = D.payables.filter(p => p.status === 'Awaiting approval');
+  const pendOver = pend.filter(isOver).length;
+  const appr = D.payables.filter(p => p.status === 'Approved' || p.status === 'Part paid');
+  const apprOut = appr.reduce((t,p) => t + toUSD(outstanding(p), p.currency), 0);
+  const month = OP.fmt.iso(OP.TODAY).slice(0,7);
+  const payNov = D.payables.flatMap(p => p.payments.filter(x => x.at.startsWith(month)).map(x => toUSD(x.amount, p.currency)));
+  const overShips = D.shipments.filter(s => s.status !== 'Cancelled' && shipOver(s.id));
+  const k = (key, label, value, meta, ico, cls='') => `<button class="kpi ex-kpi ${key===st._kpi?'tint':''}" data-kpi="${key}"><div class="k-label">${label}</div><div class="k-value ${cls}">${value}</div><div class="k-meta">${meta}</div><span class="k-ico">${OP.icon(ico,18)}</span></button>`;
+  return `<div class="kpis k4">
+    ${k('pending','Pending approval', pend.length, `${OP.fmt.compact(pend.reduce((t,p)=>t+toUSD(p.amount,p.currency),0))} · ${pendOver} over budget`, 'clock')}
+    ${k('approved','Approved, unpaid', OP.fmt.compact(apprOut), `${appr.length} requests to pay`, 'wallet', 'gold')}
+    ${k('paid','Paid this month', OP.fmt.compact(payNov.reduce((a,b)=>a+b,0)), `${payNov.length} payments in Nov 2026`, 'bank')}
+    ${k('over','Over-budget shipments', overShips.length, overShips.length ? overShips.map(s=>s.id).join(', ') : 'All shipments within budget', 'alert', overShips.length?'red':'')}
+  </div>`;
+}
+
+function renderRegister(el){
+  OP.setCrumbs([{ label:'Expense & Payables' }]);
+  const shipOpts = D.shipments.map(s => ({ value:s.id, label:`${s.id} · ${s.customer}` }));
+  const isP = st.view === 'payables';
+  el.innerHTML = `<div class="ex">
+    <div class="ex-top">
+      <p class="muted small ex-lead">Payment requests and customer invoices for every shipment. Amounts in US$ equivalents use ₦${OP.fmt.num(FX)} = $1.</p>
+      <div class="row">
+        <button class="btn btn-outline" id="ex-export">${OP.icon('download',18)}Export CSV</button>
+        <button class="btn btn-primary" id="ex-raise" ${gate('expenses.request', NO.request)}>${OP.icon('plus',18)}Raise payment request</button>
+      </div>
+    </div>
+    ${kpis()}
+    <div class="tabs-card"><div class="tabs" id="ex-tabs"></div></div>
+    <div class="toolbar">
+      <div class="seg" role="tablist" aria-label="Ledger"><button class="${isP?'on':''}" data-view="payables">Payables</button><button class="${!isP?'on':''}" data-view="receivables">Receivables</button></div>
+      <label class="search">${OP.icon('search',18)}<input class="input" id="ex-q" placeholder="${isP?'Search PO #, vendor or shipment…':'Search invoice #, customer or shipment…'}" value="${esc(st.q)}" aria-label="Search"></label>
+      <select class="select" id="ex-ship" aria-label="Shipment">${OP.options(shipOpts, st.ship, 'All shipments')}</select>
+      ${isP ? `<select class="select" id="ex-cat" aria-label="Category">${OP.options(CATEGORIES, st.cat, 'All categories')}</select>
+      <select class="select" id="ex-budget" aria-label="Budget check">${OP.options([{value:'over',label:'Over budget'},{value:'within',label:'Within budget'}], st.budget, 'Any budget check')}</select>` : ''}
+    </div>
+    <div class="table-wrap"><table class="tbl ex-tbl" id="ex-table"></table><div class="tbl-foot" id="ex-foot"></div></div>
+  </div>`;
+  OP.qs('#ex-export', el).onclick = exportCsv;
+  OP.qs('#ex-raise', el).onclick = () => openRaise();
+  OP.qsa('[data-view]', el).forEach(b => b.onclick = () => { st.view = b.dataset.view; st._kpi = null; rerender(); });
+  OP.qsa('[data-kpi]', el).forEach(b => b.onclick = () => {
+    const k = b.dataset.kpi; st.view = 'payables'; st._kpi = k;
+    if (k === 'over') { st.tab = 'all'; st.budget = ''; st.ship = ''; const first = D.shipments.find(s => s.status !== 'Cancelled' && shipOver(s.id)); if (first) return OP.go('expenses', first.id); }
+    else st.tab = k;
+    rerender();
+  });
+  const q = OP.qs('#ex-q', el);
+  q.oninput = () => { st.q = q.value; drawTable(el); };
+  OP.qs('#ex-ship', el).onchange = e => { st.ship = e.target.value; drawTable(el); };
+  if (isP) { OP.qs('#ex-cat', el).onchange = e => { st.cat = e.target.value; drawTable(el); }; OP.qs('#ex-budget', el).onchange = e => { st.budget = e.target.value; drawTable(el); }; }
+  drawTable(el);
+}
+
+function drawTable(el){
+  const isP = st.view === 'payables';
+  const tabsEl = OP.qs('#ex-tabs', el), tbl = OP.qs('#ex-table', el), foot = OP.qs('#ex-foot', el);
+  if (isP) {
+    tabsEl.innerHTML = TABS.map(([k,l,f]) => `<button class="tab ${st.tab===k?'on':''}" data-tab="${k}">${l} <span class="count">(${D.payables.filter(f).length})</span></button>`).join('');
+    OP.qsa('[data-tab]', tabsEl).forEach(b => b.onclick = () => { st.tab = b.dataset.tab; st._kpi = null; drawTable(el); OP.qsa('.ex-kpi', el).forEach(k => k.classList.toggle('tint', false)); });
+    const rows = filteredPayables();
+    tbl.innerHTML = payablesHead(true) + `<tbody>${rows.map(p => payableRow(p, true)).join('')}</tbody>`;
+    if (!rows.length) tbl.querySelector('tbody').innerHTML = `<tr><td colspan="11"><div class="empty"><div class="e-ico">${OP.icon('receipt',24)}</div><h3>No payables here</h3><p>No records match your search or filters.</p></div></td></tr>`;
+    foot.innerHTML = `<span>Showing ${rows.length} of ${D.payables.length} payment requests</span><span>${OP.icon('alert',13)} Over-budget requests need a written reason before approval</span>`;
+    bindPayableRows(tbl);
+    const sortTh = OP.qs('[data-sort]', tbl); if (sortTh) sortTh.onclick = () => { st.dir = st.sort === 'amount' ? -st.dir : -1; st.sort = 'amount'; drawTable(el); };
+  } else {
+    tabsEl.innerHTML = RTABS.map(([k,l,f]) => `<button class="tab ${st.rtab===k?'on':''}" data-rtab="${k}">${l} <span class="count">(${D.receivables.filter(f).length})</span></button>`).join('');
+    OP.qsa('[data-rtab]', tabsEl).forEach(b => b.onclick = () => { st.rtab = b.dataset.rtab; drawTable(el); });
+    const rows = filteredReceivables();
+    tbl.innerHTML = receivablesHead(true) + `<tbody>${rows.map(r => receivableRow(r, true)).join('')}</tbody>`;
+    if (!rows.length) tbl.querySelector('tbody').innerHTML = `<tr><td colspan="9"><div class="empty"><div class="e-ico">${OP.icon('receipt',24)}</div><h3>No invoices here</h3><p>No records match your search or filters.</p></div></td></tr>`;
+    const out = D.receivables.reduce((t,r) => t + outstanding(r), 0);
+    foot.innerHTML = `<span>Showing ${rows.length} of ${D.receivables.length} customer invoices</span><span>Outstanding across all customers: <b class="gold">${money(out,'USD')}</b></span>`;
+    bindReceivableRows(tbl);
+  }
+}
+
+/* ---------- table rows (shared by register + shipment page) ---------- */
+function payablesHead(full){
+  const arrow = st.sort === 'amount' ? (st.dir === 1 ? ' ▲' : ' ▼') : '';
+  return `<thead><tr><th>PO #</th><th>Vendor</th><th>Category</th>${full?'<th>Shipment #</th>':''}<th class="num ex-sort" data-sort="amount" tabindex="0" aria-sort="${st.sort?(st.dir===1?'ascending':'descending'):'none'}">Amount${arrow}</th><th>Budget check</th>${full?'<th class="num">Sell price</th>':''}<th>Status</th><th>By</th><th><span class="ex-sr">Comments and attachment</span></th><th class="actions">Action</th></tr></thead>`;
+}
+function payableRow(p, full){
+  const s = OP.shipment(p.shipmentId);
+  const n = p.comments.length, attn = needsNote(p);
+  let act = '';
+  if (p.status === 'Awaiting approval') act = `<button class="btn btn-xs btn-danger-outline ex-xbtn" data-reject="${p.id}" ${gate('expenses.approve', NO.approve)} aria-label="Reject ${p.id}" title="Reject">${OP.icon('x',14)}</button><button class="btn btn-xs btn-dark" data-approve="${p.id}" ${gate('expenses.approve', NO.approve)} aria-label="Approve ${p.id}">${OP.icon('check',13)}Approve</button>`;
+  else if ((p.status === 'Approved' || p.status === 'Part paid') && outstanding(p) > 0) act = `<button class="btn btn-xs btn-primary" data-pay="${p.id}" ${gate('expenses.pay', NO.pay)}>Record payment</button>`;
+  return `<tr class="click ${p.status==='Rejected'?'ex-dim':''}" data-open="${p.id}">
+    <td><div class="t-main nowrap">${esc(p.id)}</div><div class="t-sub">${dLong(p.raisedAt)}</div></td>
+    <td><div class="strong ex-vendor">${esc(p.vendor)}</div><div class="t-sub">${esc(p.vendorType)}</div></td>
+    <td><span class="chip chip-grey chip-sq">${esc(p.category)}</span></td>
+    ${full ? `<td><a class="link nowrap" href="${OP.link('expenses', p.shipmentId)}" data-stop>${esc(p.shipmentId)}</a><div class="t-sub ex-ellip">${esc(s?.customer||'')}</div></td>` : ''}
+    <td class="num"><div class="strong nowrap">${money(p.amount, p.currency)}</div><div class="t-sub nowrap">${p.budget!=null?'Budget '+money(p.budget, p.currency):'No budget line'}</div>${p.status==='Part paid'?`<div class="t-sub nowrap blue-t">${money(outstanding(p), p.currency)} due</div>`:''}</td>
+    <td>${budgetChip(p)}</td>
+    ${full ? `<td class="num nowrap">${money(p.sell, p.currency)}</td>` : ''}
+    <td>${statusChip(p.status)}</td>
+    <td>${OP.avatar(p.raisedBy)}</td>
+    <td class="nowrap"><button class="ex-ico-btn ${attn?'attn':''}" data-comments="${p.id}" aria-label="Comments on ${p.id} (${n})" title="${attn?'Over budget — add a finance note':'Add or view comments'}">${OP.icon('message',16)}${n?`<span class="ex-count">${n}</span>`:''}</button>${p.attachment?`<span class="ex-clip" title="${esc(p.attachment)}" aria-label="Attachment: ${esc(p.attachment)}">${OP.icon('paperclip',16)}</span>`:''}</td>
+    <td class="actions"><div class="ex-acts">${act}<button class="btn btn-xs btn-outline" data-more="${p.id}">View more</button></div></td>
+  </tr>`;
+}
+function bindPayableRows(root){
+  OP.qsa('tr[data-open]', root).forEach(tr => tr.onclick = e => {
+    if (e.target.closest('[data-stop]')) return;
+    const b = e.target.closest('button');
+    if (b) {
+      e.stopPropagation();
+      if (b.disabled) return;
+      if (b.dataset.approve) return approveFlow(byId(b.dataset.approve));
+      if (b.dataset.reject) return rejectFlow(byId(b.dataset.reject));
+      if (b.dataset.pay) return payModal(byId(b.dataset.pay));
+      if (b.dataset.comments) return openThread(byId(b.dataset.comments));
+      if (b.dataset.more) return openDrawer(b.dataset.more, 'payable');
+      return;
+    }
+    openDrawer(tr.dataset.open, 'payable');
+  });
+}
+function receivablesHead(full){ return `<thead><tr><th>Invoice #</th><th>Customer</th>${full?'<th>Shipment #</th>':''}<th class="num">Amount</th><th class="num">Received</th><th>Issued</th><th>Due</th><th>Status</th><th class="actions">Action</th></tr></thead>`; }
+function receivableRow(r, full){
+  const s = rcStatus(r), due = OP.fmt.daysFromToday(r.dueAt);
+  return `<tr class="click ${s==='Overdue'?'expired':''}" data-ropen="${r.id}">
+    <td><div class="t-main nowrap">${esc(r.id)}</div><div class="t-sub">${OP.icon('paperclip',11)} ${esc(r.attachment)}</div></td>
+    <td><a class="link" href="${OP.link('crm','company',r.companyId)}" data-stop>${esc(r.customer)}</a></td>
+    ${full ? `<td><a class="link nowrap" href="${OP.link('expenses', r.shipmentId)}" data-stop>${esc(r.shipmentId)}</a></td>` : ''}
+    <td class="num strong nowrap">${money(r.amount, r.currency)}</td>
+    <td class="num nowrap">${money(paidOf(r), r.currency)}</td>
+    <td class="nowrap">${OP.fmt.date(r.issuedAt)}</td>
+    <td class="nowrap ${s==='Overdue'?'red strong':''}">${OP.fmt.date(r.dueAt)}<div class="t-sub">${s==='Received'?'Settled':due<0?`${-due}d overdue`:due===0?'Due today':`in ${due}d`}</div></td>
+    <td><span class="chip chip-${RC_CHIP[s]}">${s}</span></td>
+    <td class="actions"><div class="ex-acts">${s!=='Received'?`<button class="btn btn-xs btn-primary" data-receipt="${r.id}" ${gate('expenses.pay', NO.pay)}>Record receipt</button>`:''}<button class="btn btn-xs btn-outline" data-rmore="${r.id}">View more</button></div></td>
+  </tr>`;
+}
+function bindReceivableRows(root){
+  OP.qsa('tr[data-ropen]', root).forEach(tr => tr.onclick = e => {
+    if (e.target.closest('[data-stop]')) return;
+    const b = e.target.closest('button');
+    if (b) { e.stopPropagation(); if (b.disabled) return; if (b.dataset.receipt) return payModal(rcById(b.dataset.receipt)); if (b.dataset.rmore) return openDrawer(b.dataset.rmore, 'receivable'); return; }
+    openDrawer(tr.dataset.ropen, 'receivable');
+  });
+}
+
+/* ==========================================================================
+   SHIPMENT COST PAGE  (#expenses--<shipmentId>)
+   ========================================================================== */
+function renderShipment(el, id){
+  const s = OP.shipment(id);
+  OP.setCrumbs([{ label:'Expense & Payables', href:OP.link('expenses') }, { label:id }]);
+  const t = shipTotals(id);
+  const lines = shipPayables(id), recs = D.receivables.filter(r => r.shipmentId === id);
+  const util = t.budget ? t.actual / t.budget * 100 : 0;
+  const statusKind = { Active:'green', Completed:'grey', Cancelled:'red' }[s.status] || 'grey';
+  // budget lines by category
+  const cats = {};
+  lines.filter(p => p.status !== 'Rejected').forEach(p => { const c = cats[p.category] ||= { budget:0, actual:0, n:0 }; c.budget += toUSD(p.budget||0, p.currency); c.actual += toUSD(p.amount, p.currency); c.n++; });
+  const cur = st.currency, f = n => money(Math.round(fromUSD(n, cur)), cur);
+  const catRows = Object.entries(cats).sort((a,b) => b[1].actual - a[1].actual).map(([k,c]) => { const v = c.actual - c.budget; return `<tr><td>${esc(k)}</td><td class="num">${f(c.budget)}</td><td class="num">${f(c.actual)}</td><td class="num ${v>0?'red strong':v<0?'green':''}">${v>0?'+':v<0?'−':''}${f(Math.abs(v))}</td></tr>`; }).join('');
+  const sub = st.sub;
+  el.innerHTML = `<div class="ex">
+    <a class="back" href="${OP.link('expenses')}">${OP.icon('arrowLeft',16)}Back to Expense & Payables</a>
+    <section class="card card-pad ex-hero">
+      <div class="ex-hero-top">
+        <div class="row-tight" style="gap:12px;flex-wrap:wrap"><h2 class="ex-h">${esc(id)}</h2><span class="chip chip-${statusKind}">${esc(s.status)}</span>${shipOver(id)?`<span class="chip chip-red">${OP.icon('alert',12)}Over budget</span>`:t.lines?`<span class="chip chip-green">${OP.icon('check',12)}Within budget</span>`:''}</div>
+        <div class="row">
+          <a class="btn btn-outline" href="${OP.link('shipments', id)}">${OP.icon('ship',18)}Open shipment</a>
+          <button class="btn btn-primary" id="ex-raise" ${gate('expenses.request', NO.request)} ${s.status==='Cancelled'?'disabled title="This shipment is cancelled"':''}>${OP.icon('plus',18)}Raise payment request</button>
+        </div>
+      </div>
+      <div class="kv c4">
+        <div><div class="k">Customer</div><div class="v"><a class="link" href="${OP.link('crm','company',s.companyId)}">${esc(s.customer)}</a></div></div>
+        <div><div class="k">Route</div><div class="v">${esc(s.route)}</div></div>
+        <div><div class="k">Mode / service</div><div class="v">${esc(s.mode)} · ${esc(s.serviceType)}</div></div>
+        <div><div class="k">Carrier</div><div class="v">${esc(s.carrier||'—')}${s.vessel?' · '+esc(s.vessel):''}</div></div>
+        <div><div class="k">${s.mode.startsWith('Air')?'Air waybill':'Bill of lading'}</div><div class="v">${esc(s.bl||'—')}</div></div>
+        <div><div class="k">Load</div><div class="v">${esc(s.containers||'—')}</div></div>
+        <div><div class="k">ETD / ETA</div><div class="v">${OP.fmt.date(s.etd)} → ${OP.fmt.date(s.eta)}</div></div>
+        <div><div class="k">Shipment owner</div><div class="v">${OP.who(s.ownerId)}</div></div>
+      </div>
+    </section>
+    <div class="ex-cost-grid">
+      <section class="card card-pad">${costChart(t.sell, t.budget, t.actual, { title:'Cost overview', sub:'Payables on this shipment against the accepted quote.', note:`Actual cost includes every request that is not rejected (${t.lines} lines). Paid to date: ${f(t.paid)}.` })}</section>
+      <section class="card ex-side">
+        <div class="ex-side-stats">
+          <div><div class="k">Budget utilised</div><div class="v ${util>100?'red':util>85?'gold':''}">${Math.round(util)}%</div><div class="ex-meter" role="img" aria-label="Budget utilised ${Math.round(util)}%"><span style="width:${Math.min(100,util)}%" class="${util>100?'over':util>85?'risk':''}"></span><i style="left:85%" title="Margin threshold 85%"></i></div><div class="xs muted">Margin at risk above 85%</div></div>
+          <div><div class="k">Open requests</div><div class="v">${t.pending}</div><div class="xs muted">${f(t.pendingValue)} awaiting approval</div></div>
+        </div>
+        <div class="ex-side-head">Budget lines</div>
+        ${catRows ? `<div class="ex-mini-wrap"><table class="ex-mini"><thead><tr><th>Category</th><th class="num">Budget</th><th class="num">Actual</th><th class="num">Variance</th></tr></thead><tbody>${catRows}</tbody></table></div>` : '<p class="muted small" style="padding:0 18px 18px">No cost lines yet.</p>'}
+      </section>
+    </div>
+    <div class="tabs-card"><div class="tabs">
+      <button class="tab ${sub==='payable'?'on':''}" data-sub="payable">${OP.icon('wallet',16)}Payable <span class="count">(${lines.length})</span>${t.pending?`<span class="ex-tab-badge">${t.pending}</span>`:''}</button>
+      <button class="tab ${sub==='receivable'?'on':''}" data-sub="receivable">${OP.icon('receipt',16)}Receivable <span class="count">(${recs.length})</span></button>
+    </div></div>
+    ${sub==='payable' ? `<div class="toolbar">
+      <label class="search">${OP.icon('search',18)}<input class="input" id="ex-sq" placeholder="Search PO number, vendor or category…" value="${esc(st.sq)}" aria-label="Search payables"></label>
+      <select class="select" id="ex-sst" aria-label="Status">${OP.options(STATUSES, st.sstatus, 'All statuses')}</select>
+    </div>` : `<p class="muted small" style="margin:-6px 0 14px">Customer invoices raised against this shipment's accepted quote${s.quoteId?` (<a class="link" href="${OP.link('quotes', s.quoteId)}">${esc(s.quoteId)}</a>)`:''}.</p>`}
+    <div class="table-wrap"><table class="tbl ex-tbl" id="ex-stbl"></table></div>
+  </div>`;
+  bindCur(el);
+  OP.qs('#ex-raise', el).onclick = () => openRaise(id);
+  OP.qsa('[data-sub]', el).forEach(b => b.onclick = () => { st.sub = b.dataset.sub; rerender(); });
+  const draw = () => {
+    const tb = OP.qs('#ex-stbl', el);
+    if (st.sub === 'payable') {
+      const q = st.sq.trim().toLowerCase();
+      let rows = lines.filter(p => (!st.sstatus || p.status === st.sstatus) && (!q || [p.id,p.vendor,p.category].join(' ').toLowerCase().includes(q)));
+      if (st.sort === 'amount') rows.sort((a,b) => (toUSD(a.amount,a.currency)-toUSD(b.amount,b.currency))*st.dir);
+      tb.innerHTML = payablesHead(false) + `<tbody>${rows.map(p => payableRow(p, false)).join('') || `<tr><td colspan="9"><div class="empty"><div class="e-ico">${OP.icon('wallet',24)}</div><h3>No payables on this shipment yet</h3><p>${lines.length?'No records match your search or filters.':'Operations raises payment requests here as vendor invoices arrive.'}</p></div></td></tr>`}</tbody>`;
+      bindPayableRows(tb);
+      const th = OP.qs('[data-sort]', tb); if (th) th.onclick = () => { st.dir = st.sort === 'amount' ? -st.dir : -1; st.sort = 'amount'; draw(); };
+    } else {
+      tb.innerHTML = receivablesHead(false) + `<tbody>${recs.map(r => receivableRow(r, false)).join('') || `<tr><td colspan="8"><div class="empty"><div class="e-ico">${OP.icon('receipt',24)}</div><h3>No receivables on this shipment yet</h3></div></td></tr>`}</tbody>`;
+      bindReceivableRows(tb);
+    }
+  };
+  if (st.sub === 'payable') { const q = OP.qs('#ex-sq', el); q.oninput = () => { st.sq = q.value; draw(); }; OP.qs('#ex-sst', el).onchange = e => { st.sstatus = e.target.value; draw(); }; }
+  draw();
+}
+
+/* ==========================================================================
+   DRAWER — request / invoice details
+   ========================================================================== */
+function openDrawer(id, kind){
+  const rec = kind === 'receivable' ? rcById(id) : byId(id); if (!rec) return;
+  const foot = document.createElement('div'); foot.className = 'ex-dfoot';
+  const d = OP.drawer({ eyebrow: kind === 'receivable' ? 'Customer invoice' : 'Payment request', title: id, width: 600, body: '<div class="ex-dbody"></div>', foot,
+    onClose: () => { drawerCtx = null; } });
+  drawerCtx = { id, kind, root: d.root, close: d.close };
+  // following a link inside the drawer closes it
+  d.root.addEventListener('click', e => { if (e.target.closest('a[href^="#"]')) d.close(); });
+  renderDrawer();
+  setTimeout(() => OP.qs('.op-x', d.root)?.focus(), 20);
+}
+function field(label, value, cls=''){ return `<div class="${cls}"><div class="k">${label}</div><div class="v">${value}</div></div>`; }
+
+function approvalBanner(p){
+  const nC = p.comments.length;
+  if (p.status === 'Awaiting approval' && isOver(p)) return `<div class="ex-banner bad">${OP.icon('alert',18)}<div><b>Over budget by ${money(overBy(p), p.currency)} (${Math.round(overBy(p)/p.budget*100)}%)</b><span>${nC ? `Operations left ${nC} comment${nC>1?'s':''} explaining the overrun. Read them before you approve.` : 'No justification yet. Ask Operations for one before you approve.'}</span></div></div>`;
+  if (p.status === 'Awaiting approval') return `<div class="ex-banner ok">${OP.icon('check',18)}<div><b>Within budget</b><span>No comment needed. Approve when the invoice checks out. Approver level: ${doaLevel(p)}.</span></div></div>`;
+  if (p.status === 'Rejected') return `<div class="ex-banner bad">${OP.icon('x',18)}<div><b>Rejected by ${esc(userName(p.rejectedBy))} on ${dLong(p.rejectedAt)}</b><span>${esc(p.rejectReason||'')}</span></div></div>`;
+  return `<div class="ex-banner ${needsNote(p)?'warn':'done'}">${OP.icon(needsNote(p)?'alert':'shield',18)}<div><b>Approved by ${esc(userName(p.approvedBy))} on ${dLong(p.approvedAt)}</b><span>${needsNote(p) ? `Approved ${money(overBy(p), p.currency)} over budget. Add a comment with the reason.` : p.status === 'Paid' ? 'Fully paid.' : `${money(outstanding(p), p.currency)} left to pay.`}</span></div></div>`;
+}
+
+function renderDrawer(){
+  if (!drawerCtx) return;
+  const { id, kind, root } = drawerCtx;
+  const body = OP.qs('.ex-dbody', root), foot = OP.qs('.ex-dfoot', root);
+  if (kind === 'receivable') return renderRcDrawer(rcById(id), body, foot);
+  const p = byId(id), s = OP.shipment(p.shipmentId);
+  const paid = paidOf(p), due = outstanding(p);
+  const payStatus = due === 0 ? 'Paid' : paid > 0 ? 'Part paid' : 'Unpaid';
+  const canPayNow = (p.status === 'Approved' || p.status === 'Part paid') && due > 0;
+  const ext = p.attachment ? p.attachment.split('.').pop().toUpperCase() : '';
+  OP.qs('.op-drawer-head h3', root).innerHTML = `${esc(p.id)} ${statusChip(p.status)}`;
+  body.innerHTML = `
+    ${approvalBanner(p)}
+    <section class="card card-pad ex-dsec">${costChart(toUSD(p.sell,p.currency), p.budget!=null?toUSD(p.budget,p.currency):null, toUSD(p.amount,p.currency), { compact:true })}</section>
+    <section class="card card-pad ex-dsec">
+      <div class="kv">
+        ${field('Vendor', esc(p.vendor) + `<div class="xs muted">${esc(p.vendorType)}</div>`)}
+        ${field('Category', esc(p.category))}
+        ${field('Amount', `<span class="ex-money">${money(p.amount, p.currency)}</span>${p.currency==='USD'?'':`<div class="xs muted">≈ ${money(Math.round(toUSD(p.amount,'NGN')),'USD')}</div>`}`)}
+        ${field('Shipment #', `<a class="link" href="${OP.link('expenses', p.shipmentId)}">${esc(p.shipmentId)}</a><div class="xs muted">${esc(s?.customer||'')}</div>`)}
+        ${field('Quantity', OP.fmt.num(p.qty))}
+        ${field('Raised by', esc(userName(p.raisedBy)))}
+        ${field('Date submitted', dLong(p.raisedAt))}
+        ${field('Date approved', p.approvedAt ? dLong(p.approvedAt) : '<span class="muted">Pending</span>')}
+        ${field('Approved by', p.approvedBy ? esc(userName(p.approvedBy)) : '<span class="muted">Pending</span>')}
+        ${field('Budget', p.budget!=null ? money(p.budget, p.currency) : '—')}
+        ${field('Budget check', budgetChip(p))}
+        ${field('Approval level', esc(doaLevel(p)))}
+        ${field('Payment status', `<span class="chip chip-${{Paid:'lime','Part paid':'blue',Unpaid:'gold'}[payStatus]}">${payStatus}</span>`)}
+        ${field('Amount paid', money(paid, p.currency))}
+        ${field('Outstanding', `<b>${money(due, p.currency)}</b>`)}
+        ${field('Purpose', esc(p.purpose || '—'), 'ex-wide')}
+        ${field('Attachment', p.attachment ? `<div class="ex-file">${OP.icon('doc',20)}<div class="ex-file-nm"><b title="${esc(p.attachment)}">${esc(p.attachment)}</b><span class="xs muted">${ext}</span></div><button class="btn btn-icon btn-ghost" data-dl="${esc(p.attachment)}" aria-label="Download ${esc(p.attachment)}">${OP.icon('download',18)}</button></div>` : '<span class="muted">No attachment</span>', 'ex-wide')}
+      </div>
+    </section>
+    <section class="card card-pad ex-dsec">
+      <h4 class="ex-h4">Payments</h4>
+      ${p.payments.length ? `<ul class="ex-pays">${p.payments.map(x => `<li><div><b>${money(x.amount, p.currency)}</b> <span class="chip chip-${x.kind==='Full'?'lime':'blue'}">${x.kind}</span><div class="xs muted">${dLong(x.at)} · ${esc(userName(x.by))}</div></div><span class="xs muted">${x.ref?'Ref '+esc(x.ref):'No reference'}</span></li>`).join('')}</ul>` : '<p class="muted small" style="margin:0 0 12px">No payments recorded yet.</p>'}
+      ${canPayNow ? `<div class="ex-payform-host"></div>` : `<p class="ex-note">${due === 0 ? 'Fully settled.' : p.status === 'Rejected' ? 'Rejected. No payment can be recorded.' : 'Payments can be recorded once approved.'}</p>`}
+    </section>
+    <section class="card card-pad ex-dsec">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px"><h4 class="ex-h4" style="margin:0">Comments</h4><button class="link" data-thread>${p.comments.length > 2 ? 'View all ' + p.comments.length : 'Open thread'}</button></div>
+      ${needsNote(p) ? `<div class="ex-callout">${OP.icon('alert',16)}Approved ${money(overBy(p), p.currency)} over budget. Add a comment with the reason.</div>` : ''}
+      ${commentsHtml(p, 2)}
+      <form class="ex-composer" data-cform>
+        <textarea class="textarea" rows="2" aria-label="Add a comment" placeholder="${needsNote(p) ? 'Why was this approved above budget?' : 'Add a comment…'}"></textarea>
+        <button class="btn btn-outline btn-sm" type="submit">Post</button>
+      </form>
+    </section>
+    <section class="card card-pad ex-dsec">
+      <h4 class="ex-h4">History</h4>
+      <ol class="ex-hist">${p.history.slice().sort((a,b)=>String(a.at).localeCompare(String(b.at))).map(h => `<li><span class="dot"></span><div><div>${esc(h.text)}</div><div class="xs muted">${dTime(h.at)} · ${esc(userName(h.by))}</div></div></li>`).join('')}</ol>
+    </section>`;
+  bindCur(body);
+  OP.qsa('[data-dl]', body).forEach(b => b.onclick = () => OP.toast(`${b.dataset.dl} is a sample file — downloads aren't part of the prototype`));
+  OP.qs('[data-thread]', body).onclick = () => openThread(p);
+  OP.qs('[data-cform]', body).onsubmit = e => { e.preventDefault(); const ta = e.target.querySelector('textarea'); if (addComment(p, ta.value)) { OP.toast('Comment added'); changed('payable', p.id); } else ta.focus(); };
+  const host = OP.qs('.ex-payform-host', body);
+  if (host) mountPayForm(host, p, null);
+  // footer: approve / reject
+  if (p.status === 'Awaiting approval') {
+    foot.parentElement.style.display = '';
+    foot.innerHTML = `<button class="btn btn-danger-outline" data-dreject ${gate('expenses.approve', NO.approve)}>${OP.icon('x',16)}Reject</button><button class="btn btn-dark" data-dapprove ${gate('expenses.approve', NO.approve)}>${OP.icon('check',16)}Approve${isOver(p)?' above budget':''}</button>`;
+    foot.style.cssText = 'display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;width:100%';
+    OP.qs('[data-dreject]', foot).onclick = () => rejectFlow(p);
+    OP.qs('[data-dapprove]', foot).onclick = () => approveFlow(p);
+  } else { foot.innerHTML = ''; foot.parentElement.style.display = 'none'; }
+}
+
+function renderRcDrawer(r, body, foot){
+  const s = rcStatus(r), due = outstanding(r);
+  OP.qs('.op-drawer-head h3', drawerCtx.root).innerHTML = `${esc(r.id)} <span class="chip chip-${RC_CHIP[s]}">${s}</span>`;
+  body.innerHTML = `
+    <section class="card card-pad ex-dsec"><div class="kv">
+      ${field('Customer', `<a class="link" href="${OP.link('crm','company',r.companyId)}">${esc(r.customer)}</a>`)}
+      ${field('Shipment #', `<a class="link" href="${OP.link('expenses', r.shipmentId)}">${esc(r.shipmentId)}</a>`)}
+      ${field('Credit terms', esc(OP.company(r.companyId)?.creditTerms || '—'))}
+      ${field('Amount', `<span class="ex-money">${money(r.amount, r.currency)}</span>`)}
+      ${field('Received', money(paidOf(r), r.currency))}
+      ${field('Outstanding', `<b>${money(due, r.currency)}</b>`)}
+      ${field('Issued', dLong(r.issuedAt))}
+      ${field('Due', `<span class="${s==='Overdue'?'red strong':''}">${dLong(r.dueAt)}</span>`)}
+      ${field('Attachment', `<span class="row-tight">${OP.icon('doc',16)}${esc(r.attachment)}</span>`)}
+    </div></section>
+    <section class="card card-pad ex-dsec"><h4 class="ex-h4">Receipts</h4>
+      ${r.receipts.length ? `<ul class="ex-pays">${r.receipts.map(x => `<li><div><b>${money(x.amount, r.currency)}</b> <span class="chip chip-${x.kind==='Full'?'lime':'blue'}">${x.kind}</span><div class="xs muted">${dLong(x.at)} · ${esc(userName(x.by))}</div></div><span class="xs muted">${x.ref?'Ref '+esc(x.ref):''}</span></li>`).join('')}</ul>` : '<p class="muted small" style="margin:0 0 12px">No receipts recorded yet.</p>'}
+      ${due > 0 ? '<div class="ex-payform-host"></div>' : '<p class="ex-note">Fully settled.</p>'}
+    </section>`;
+  const host = OP.qs('.ex-payform-host', body); if (host) mountPayForm(host, r, null);
+  foot.innerHTML = ''; foot.parentElement.style.display = 'none';
+}
+
+/* ---------- comments ---------- */
+function commentsHtml(p, limit){
+  if (!p.comments.length) return '<p class="muted small" style="margin:0 0 10px">No comments yet.</p>';
+  const list = limit ? p.comments.slice(-limit) : p.comments;
+  return `<ul class="ex-comments">${list.map(c => { const idx = p.comments.indexOf(c), par = c.replyTo != null ? p.comments[c.replyTo] : null; return `<li class="${par?'reply':''}">
+    <div class="ex-c-head">${OP.avatar(c.by)}<b>${esc(userName(c.by))}</b><span class="chip chip-grey ex-role">${esc(c.role)}</span><span class="xs muted">${dTime(c.at)}</span></div>
+    ${par ? `<p class="ex-quote">↳ ${esc(userName(par.by))}: ${esc(par.text.slice(0,60))}${par.text.length>60?'…':''}</p>` : ''}
+    <p class="ex-c-text">${esc(c.text)}</p>
+    ${limit ? '' : `<button class="link xs" data-reply="${idx}">Reply</button>`}</li>`; }).join('')}</ul>`;
+}
+function addComment(p, text, replyTo){
+  text = String(text||'').trim(); if (!text) return false;
+  const me = OP.me();
+  p.comments.push({ id: OP.uid('c'), by: me.id, role: me.role, text, at: nowStamp(), replyTo: replyTo ?? null });
+  return true;
+}
+function openThread(p){
+  let replyTo = null;
+  const m = OP.modal({ title:`Comments · ${p.id}`, sub:`${p.vendor} · ${p.status}`, size:'wide', body:'<div class="ex-thread"></div>' });
+  const draw = () => {
+    const host = OP.qs('.ex-thread', m.root), rp = replyTo != null ? p.comments[replyTo] : null;
+    host.innerHTML = `${isOver(p) ? `<div class="ex-callout">${OP.icon('alert',16)}Exceeds budget by ${money(overBy(p), p.currency)}. Finance can respond here even after approval.</div>` : ''}
+      ${commentsHtml(p, 0)}
+      <form class="ex-tform">
+        ${rp ? `<p class="small" style="margin:0 0 6px">Replying to <b>${esc(userName(rp.by))}</b> <button type="button" class="link" data-cancel>Cancel</button></p>` : ''}
+        <div class="field"><label for="ex-tta">${rp ? 'Your reply' : 'Add a comment'}</label><textarea class="textarea" id="ex-tta" rows="3" placeholder="Write a comment…"></textarea></div>
+        <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn btn-outline" data-close>Close</button><button type="submit" class="btn btn-dark">${rp ? 'Post reply' : 'Post comment'}</button></div>
+      </form>`;
+    OP.qsa('[data-reply]', host).forEach(b => b.onclick = () => { replyTo = +b.dataset.reply; draw(); OP.qs('textarea', host).focus(); });
+    OP.qs('[data-cancel]', host)?.addEventListener('click', () => { replyTo = null; draw(); });
+    OP.qs('[data-close]', host).onclick = m.close;
+    OP.qs('form', host).onsubmit = e => {
+      e.preventDefault(); const ta = OP.qs('textarea', host);
+      if (!addComment(p, ta.value, replyTo)) { ta.closest('.field').classList.add('err'); ta.focus(); return; }
+      OP.toast(replyTo != null ? 'Reply posted' : 'Comment added'); replyTo = null; draw(); changed('payable', p.id);
+    };
+  };
+  draw();
+  setTimeout(() => OP.qs('textarea', m.root)?.focus(), 40);
+}
+
+/* ---------- approve / reject ---------- */
+function approveFlow(p){
+  if (!can('expenses.approve')) return OP.toast(NO.approve, 'error');
+  const doApprove = (note) => {
+    const me = OP.me();
+    p.status = 'Approved'; p.approvedBy = me.id; p.approvedAt = OP.fmt.iso(OP.TODAY);
+    p.history.push({ at: nowStamp(), by: me.id, text: isOver(p) ? `Approved ${money(overBy(p), p.currency)} above budget` : 'Approved' });
+    if (note) addComment(p, note);
+    OP.notify({ text:`${p.id} (${p.vendor}, ${money(p.amount, p.currency)}) approved by ${me.name}. Ready to pay.`, href: OP.link('expenses', p.shipmentId) });
+    OP.toast(`${p.id} approved — ready to pay`);
+    changed('payable', p.id);
+  };
+  if (!isOver(p)) return doApprove(null);
+  const opsNotes = p.comments.filter(c => !FINANCE_ROLES.includes(c.role));
+  OP.modal({ title:'Approve above budget?', sub:`${p.id} · ${p.vendor} · ${money(p.amount, p.currency)}`, body:`
+    <div class="ex-banner bad" style="margin-bottom:14px">${OP.icon('alert',18)}<div><b>Exceeds budget by ${money(overBy(p), p.currency)}</b><span>Budget ${money(p.budget, p.currency)} · approver level ${esc(doaLevel(p))}</span></div></div>
+    ${opsNotes.length ? `<div class="label" style="margin-bottom:6px">Justification from Operations</div><ul class="ex-comments" style="margin-bottom:14px">${opsNotes.map(c => `<li><div class="ex-c-head">${OP.avatar(c.by)}<b>${esc(userName(c.by))}</b><span class="xs muted">${dTime(c.at)}</span></div><p class="ex-c-text">${esc(c.text)}</p></li>`).join('')}</ul>` : '<p class="small red" style="margin:0 0 14px">Operations has not explained this overrun.</p>'}
+    <div class="field"><label for="ex-anote">Approval note</label><textarea class="textarea" id="ex-anote" placeholder="Why is this approved above budget?"></textarea><span class="hint">Saved as a Finance comment for audit. Without a note the request stays flagged until someone adds one.</span></div>`,
+    actions:[{ label:'Cancel' }, { label:'Approve above budget', kind:'dark', icon:'check', onClick:(close, root) => { const note = OP.qs('#ex-anote', root).value; close(); doApprove(note); } }] });
+}
+function rejectFlow(p){
+  if (!can('expenses.approve')) return OP.toast(NO.approve, 'error');
+  OP.modal({ title:'Reject this request', sub:`${p.id} · ${p.vendor} · ${money(p.amount, p.currency)}`, body:`
+    <div class="field"><label for="ex-rreason">Reason for rejection <span class="req">*</span></label><textarea class="textarea" id="ex-rreason" required placeholder="Explain why this request is being rejected…"></textarea><span class="err-msg" hidden>A reason is required before this request can be rejected.</span></div>`,
+    actions:[{ label:'Cancel' }, { label:'Reject request', kind:'danger', onClick:(close, root) => {
+      const ta = OP.qs('#ex-rreason', root), reason = ta.value.trim();
+      if (!reason) { ta.closest('.field').classList.add('err'); OP.qs('.err-msg', root).hidden = false; ta.focus(); return false; }
+      const me = OP.me();
+      p.status = 'Rejected'; p.rejectedBy = me.id; p.rejectedAt = OP.fmt.iso(OP.TODAY); p.rejectReason = reason;
+      p.history.push({ at: nowStamp(), by: me.id, text:`Rejected: ${reason}` });
+      addComment(p, `Rejected: ${reason}`);
+      close();
+      OP.notify({ text:`${p.id} (${p.vendor}) was rejected by ${me.name}: ${reason}`, href: OP.link('expenses', p.shipmentId) });
+      OP.toast(`${p.id} rejected`);
+      changed('payable', p.id);
+    } }] });
+}
+
+/* ---------- record payment / receipt ---------- */
+function mountPayForm(host, rec, onDone){
+  const isRc = !!rec.receipts, due = outstanding(rec), cur = rec.currency, sym = OP.curSymbol(cur);
+  const allowed = can('expenses.pay');
+  host.innerHTML = `<form class="ex-payform" novalidate>
+    <div class="seg light ex-kind" role="radiogroup" aria-label="Payment type"><button type="button" class="on" data-kind="Full" role="radio" aria-checked="true">Full payment</button><button type="button" data-kind="Partial" role="radio" aria-checked="false">Partial payment</button></div>
+    <div class="form-grid">
+      <div class="field"><label for="ex-pamt-${rec.id}">Amount (${sym}) <span class="req">*</span></label><input class="input" type="number" min="1" step="any" id="ex-pamt-${rec.id}" value="${due}" readonly></div>
+      <div class="field"><label for="ex-pdate-${rec.id}">Date <span class="req">*</span></label><input class="input" type="date" id="ex-pdate-${rec.id}" value="${OP.fmt.iso(OP.TODAY)}" required></div>
+      <div class="field full"><label for="ex-pref-${rec.id}">Bank reference</label><input class="input" id="ex-pref-${rec.id}" placeholder="e.g. GTB-TRF-889120"></div>
+    </div>
+    <p class="hint small muted ex-phelp">Clears the full outstanding balance of ${money(due, cur)}.</p>
+    <button type="submit" class="btn btn-primary ex-block" ${allowed?'':`disabled title="${NO.pay}"`}>${isRc ? 'Record receipt' : 'Record payment'}</button>
+  </form>`;
+  const f = OP.qs('form', host), amt = OP.qs('input[type=number]', f), help = OP.qs('.ex-phelp', f);
+  let kind = 'Full';
+  OP.qsa('[data-kind]', f).forEach(b => b.onclick = () => {
+    kind = b.dataset.kind;
+    OP.qsa('[data-kind]', f).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+    amt.closest('.field').classList.remove('err'); help.classList.remove('red');
+    if (kind === 'Full') { amt.value = due; amt.readOnly = true; help.textContent = `Clears the full outstanding balance of ${money(due, cur)}.`; }
+    else { amt.value = ''; amt.readOnly = false; help.textContent = `Enter the amount ${isRc?'received':'paid'} — up to ${money(due - 1, cur)}.`; amt.focus(); }
+  });
+  f.onsubmit = e => {
+    e.preventDefault();
+    if (!can('expenses.pay')) return OP.toast(NO.pay, 'error');
+    const a = Number(amt.value), date = OP.qs('input[type=date]', f).value, ref = OP.qs('[id^=ex-pref]', f).value.trim();
+    if (!a || a <= 0 || a > due) { amt.closest('.field').classList.add('err'); help.textContent = `Enter an amount between ${sym}1 and ${money(due, cur)}.`; help.classList.add('red'); amt.focus(); return; }
+    if (!date) { OP.qs('input[type=date]', f).closest('.field').classList.add('err'); return; }
+    const me = OP.me(), k = a >= due ? 'Full' : 'Partial';
+    if (isRc) {
+      rec.receipts.push({ amount:a, kind:k, at:date, by:me.id, ref });
+      OP.toast(`Receipt of ${money(a, cur)} recorded`);
+      onDone?.(); changed('receivable', rec.id);
+    } else {
+      rec.payments.push({ amount:a, kind:k, at:date, by:me.id, ref });
+      rec.status = outstanding(rec) === 0 ? 'Paid' : 'Part paid';
+      rec.history.push({ at: nowStamp(), by: me.id, text:`${k === 'Full' ? 'Paid in full' : 'Partial payment'} · ${money(a, cur)}` });
+      OP.toast(`Payment of ${money(a, cur)} recorded`);
+      onDone?.(); changed('payable', rec.id);
+    }
+  };
+}
+function payModal(rec){
+  if (!can('expenses.pay')) return OP.toast(NO.pay, 'error');
+  const isRc = !!rec.receipts, due = outstanding(rec), paid = paidOf(rec);
+  const m = OP.modal({ title: isRc ? 'Record a receipt' : 'Record a payment', sub: `${rec.id} · ${isRc ? rec.customer : rec.vendor} · ${paid > 0 ? money(due, rec.currency) + ' remaining of ' + money(rec.amount, rec.currency) : money(rec.amount, rec.currency)}`,
+    body: `${!isRc && needsNote(rec) ? `<div class="ex-callout">${OP.icon('alert',16)}Approved ${money(overBy(rec), rec.currency)} over budget with no finance note yet.</div>` : ''}<div class="ex-pm-host"></div>` });
+  mountPayForm(OP.qs('.ex-pm-host', m.root), rec, () => m.close());
+}
+
+/* ---------- raise payment request (Operations) ---------- */
+function openRaise(shipmentId){
+  if (!can('expenses.request')) return OP.toast(NO.request, 'error');
+  const ships = D.shipments.filter(s => s.status === 'Active');
+  const m = OP.modal({ title:'Raise payment request', sub:'Finance approves it before anyone pays the vendor.', size:'wide', sticky:true, body:`
+    <form class="form-grid ex-raise" novalidate>
+      <div class="field"><label for="ex-r-ship">Shipment <span class="req">*</span></label><select class="select" id="ex-r-ship" name="shipmentId" required>${OP.options(ships.map(s=>({value:s.id,label:`${s.id} · ${s.customer}`})), shipmentId || '', 'Select shipment')}</select><span class="hint">A payable can't exist without a shipment.</span></div>
+      <div class="field"><label for="ex-r-vendor">Vendor <span class="req">*</span></label><input class="input" id="ex-r-vendor" name="vendor" list="ex-vendors" required placeholder="Select or type a vendor"><datalist id="ex-vendors">${VENDORS.map(v=>`<option value="${esc(v.name)}">${esc(v.type)}</option>`).join('')}</datalist><span class="hint" id="ex-r-vtype">&nbsp;</span></div>
+      <div class="field"><label for="ex-r-cat">Category <span class="req">*</span></label><select class="select" id="ex-r-cat" name="category" required>${OP.options(CATEGORIES, '', 'Select category')}</select></div>
+      <div class="field"><label for="ex-r-qty">Quantity</label><input class="input" type="number" min="1" id="ex-r-qty" name="qty" value="1"></div>
+      <div class="field"><label for="ex-r-cur">Currency</label><select class="select" id="ex-r-cur" name="currency">${OP.options(['NGN','USD'], 'NGN')}</select></div>
+      <div class="field"><label for="ex-r-amt">Invoice amount <span class="req">*</span></label><input class="input" type="number" min="1" step="any" id="ex-r-amt" name="amount" required placeholder="0"></div>
+      <div class="field"><label for="ex-r-bud">Budgeted amount <span class="req">*</span></label><input class="input" type="number" min="0" step="any" id="ex-r-bud" name="budget" required placeholder="From the cost of job"><span class="hint">Budget line for this cost on the shipment.</span></div>
+      <div class="field"><label for="ex-r-sell">Sell price</label><input class="input" type="number" min="0" step="any" id="ex-r-sell" name="sell" placeholder="What the customer is charged"></div>
+      <div class="full ex-r-check" id="ex-r-check"></div>
+      <div class="field full"><label for="ex-r-purpose">Purpose <span class="req">*</span></label><textarea class="textarea" id="ex-r-purpose" name="purpose" required placeholder="What is this payment for?"></textarea></div>
+      <div class="field full" id="ex-r-justf" hidden><label for="ex-r-just">Why is this over budget? <span class="req">*</span></label><textarea class="textarea" id="ex-r-just" name="justification" placeholder="Explain the overrun for the approver, e.g. storage after a berthing delay."></textarea><span class="hint">Over-budget requests need a justification. It is posted as the first comment.</span></div>
+      <div class="field full"><label for="ex-r-file">Vendor invoice</label><input class="input ex-file-in" type="file" id="ex-r-file" accept=".pdf,.png,.jpg,.jpeg"><span class="hint">PDF or image. Stays on this device in the prototype.</span></div>
+    </form>`,
+    actions:[{ label:'Cancel' }, { label:'Submit for approval', kind:'dark', icon:'send', onClick:(close, root) => submit(root, close) }] });
+  const root = m.root, $ = s => OP.qs(s, root);
+  const check = () => {
+    const amt = Number($('#ex-r-amt').value), bud = $('#ex-r-bud').value === '' ? null : Number($('#ex-r-bud').value), cur = $('#ex-r-cur').value;
+    const over = amt > 0 && bud != null && amt > bud;
+    $('#ex-r-justf').hidden = !over; $('#ex-r-just').required = over;
+    $('#ex-r-check').innerHTML = amt > 0 && bud != null ? (over ? `<div class="ex-banner bad">${OP.icon('alert',18)}<div><b>Exceeds budget by ${money(amt - bud, cur)}</b><span>Finance will see your justification before approving. Approver level: ${doaLevel({amount:amt,currency:cur})}.</span></div></div>` : `<div class="ex-banner ok">${OP.icon('check',18)}<div><b>Within budget</b><span>No justification needed. Approver level: ${doaLevel({amount:amt,currency:cur})}.</span></div></div>`) : '';
+  };
+  ['#ex-r-amt','#ex-r-bud','#ex-r-cur'].forEach(s => $(s).addEventListener('input', check));
+  $('#ex-r-vendor').addEventListener('input', e => { const t = VENDORS.find(v => v.name === e.target.value); $('#ex-r-vtype').textContent = t ? t.type : e.target.value ? 'New vendor' : ' '; });
+  function submit(root, close){
+    check();
+    if (!OP.validate(root)) return false;
+    const fd = OP.formData(root), me = OP.me();
+    const yymm = OP.fmt.iso(OP.TODAY).slice(2,7).replace('-','-');
+    const n = D.payables.filter(p => p.id.startsWith('PO-' + yymm)).reduce((mx,p) => Math.max(mx, +p.id.slice(-3)), 0) + 1;
+    const file = $('#ex-r-file').files?.[0]?.name || null;
+    const p = { id:`PO-${yymm}-${String(n).padStart(3,'0')}`, shipmentId: fd.shipmentId, vendor: fd.vendor, vendorType: vendorType(fd.vendor), category: fd.category, currency: fd.currency,
+      amount: Number(fd.amount), budget: Number(fd.budget), sell: fd.sell === '' ? Number(fd.amount) : Number(fd.sell), status:'Awaiting approval', raisedBy: me.id, raisedAt: OP.fmt.iso(OP.TODAY),
+      qty: Number(fd.qty) || 1, purpose: fd.purpose, attachment: file, approvedBy:null, approvedAt:null, rejectedBy:null, rejectedAt:null, rejectReason:null, payments:[], comments:[], history:[{ at: nowStamp(), by: me.id, text:'Raised by ' + me.role }] };
+    if (isOver(p)) addComment(p, fd.justification);
+    D.payables.unshift(p);
+    close();
+    OP.notify({ text:`${p.id} (${p.vendor}, ${money(p.amount, p.currency)}) needs approval${isOver(p) ? ` — ${money(overBy(p), p.currency)} over budget` : ''}.`, href: OP.link('expenses', p.shipmentId) });
+    OP.toast(`${p.id} sent to Finance for approval`);
+    st.tab = 'pending';
+    changed('payable', p.id);
+  }
+}
+
+/* ---------- CSV export ---------- */
+function exportCsv(){
+  const isP = st.view === 'payables';
+  const rows = isP ? [['PO #','Vendor','Vendor type','Category','Shipment #','Customer','Currency','Amount','Budget','Sell price','Status','Paid','Outstanding','Raised by','Raised on']]
+    .concat(filteredPayables().map(p => [p.id,p.vendor,p.vendorType,p.category,p.shipmentId,OP.shipment(p.shipmentId)?.customer,p.currency,p.amount,p.budget,p.sell,p.status,paidOf(p),outstanding(p),userName(p.raisedBy),p.raisedAt]))
+    : [['Invoice #','Customer','Shipment #','Currency','Amount','Received','Issued','Due','Status']].concat(filteredReceivables().map(r => [r.id,r.customer,r.shipmentId,r.currency,r.amount,paidOf(r),r.issuedAt,r.dueAt,rcStatus(r)]));
+  const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g,'""')}"`).join(',')).join('\n');
+  try {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type:'text/csv' })); a.download = `${isP?'payables':'receivables'}-${OP.fmt.iso(OP.TODAY)}.csv`;
+    document.body.append(a); a.click(); a.remove();
+    OP.toast(`Exported ${rows.length - 1} ${isP ? 'payment requests' : 'invoices'}`);
+  } catch(e) { OP.toast('Export is not available in this browser', 'error'); }
+}
+
+/* ---------- register module ---------- */
+function render(el, parts){
+  const id = parts && parts[0];
+  if (id && OP.shipment(id)) {
+    if (lastShip !== id) { st.sq = ''; st.sstatus = ''; st.sub = 'payable'; lastShip = id; }
+    return renderShipment(el, id);
+  }
+  lastShip = null;
+  renderRegister(el);
+}
+OP.register('expenses', {
+  title: 'Expense & Payables', icon: 'money',
+  badge: () => D.payables.filter(p => p.status === 'Awaiting approval').length || null,
+  render,
+});
+OP.on('user', () => OP._renderRail?.());
+})();
+
+</script>
 <script data-module="expenses">
 /* ==========================================================================
    Expense & Payables (ProPay) — module key: expenses, prefix: ex-
@@ -8555,7 +9560,7 @@ const savePref = () => { try { localStorage.setItem('ld-view', ui.view); localSt
 function rowsFor(q){
   const order = { breached:0, atrisk:1, ontrack:2, complete:3 };
   S().ensureAll && S().ensureAll();
-  return D.shipments.filter(s => s.status === 'Active' && s.milestones && (!q || s.id.toLowerCase().includes(q) || String(s.customer).toLowerCase().includes(q) || String(s.route).toLowerCase().includes(q)))
+  return D.shipments.filter(s => (s.status === 'Active' || s.status === 'Pending') && s.milestones && (!q || s.id.toLowerCase().includes(q) || String(s.customer).toLowerCase().includes(q) || String(s.route).toLowerCase().includes(q)))
     .map(s => ({ s, a:analyse(s) })).sort((x, y) => order[x.a.health] - order[y.a.health] || x.s.id.localeCompare(y.s.id));
 }
 
@@ -8565,7 +9570,7 @@ function drawKpis(root){
   const breached = n('breached'), risk = n('atrisk'), ok = n('ontrack') + n('complete');
   const pct = v => all.length ? Math.round(v / all.length * 100) + '% of active' : '—';
   root.querySelector('#ld-kpis').innerHTML = `
-    <div class="kpi tint"><div class="k-label">Active shipments</div><div class="k-value">${all.length}</div><div class="k-meta">${D.shipments.filter(s => s.status === 'Completed').length} completed · ${D.shipments.filter(s => s.status === 'Cancelled').length} cancelled</div><span class="k-ico">${OP.icon('ship', 18)}</span></div>
+    <div class="kpi tint"><div class="k-label">Active shipments</div><div class="k-value">${all.length}</div><div class="k-meta">${D.shipments.filter(s => s.status === 'Pending').length} pending · ${D.shipments.filter(s => s.status === 'Completed').length} completed · ${D.shipments.filter(s => s.status === 'Cancelled').length} cancelled</div><span class="k-ico">${OP.icon('ship', 18)}</span></div>
     <div class="kpi"><div class="k-label">On track</div><div class="k-value green">${ok}</div><div class="k-meta">${pct(ok)}</div><span class="k-ico">${OP.icon('check', 18)}</span></div>
     <div class="kpi"><div class="k-label">At risk</div><div class="k-value gold">${risk}</div><div class="k-meta">Flagged or due within 2 days</div><span class="k-ico ld-ico-gold">${OP.icon('clock', 18)}</span></div>
     <div class="kpi"><div class="k-label">Breached</div><div class="k-value red">${breached}</div><div class="k-meta">An open task is past its SLA</div><span class="k-ico ld-ico-red">${OP.icon('alert', 18)}</span></div>`;

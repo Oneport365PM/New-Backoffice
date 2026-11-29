@@ -393,6 +393,22 @@ function buildDetail(s, cfg, seed){
 }
 
 /* ---------------- map source shipments onto shared OP.data.shipments ---------------- */
+/* Live job-number format: Z + I/E + branch (LOS/PHC/ABV/KAN) + YYMM + 4-digit seq.
+   data.js renamed ZELO000001.. to these; LEGACY maps old ids so either data version works. */
+const LEGACY = { ZELO000001:'ZILOS26070001', ZELO000002:'ZILOS26070002', ZELO000003:'ZILOS26090001', ZELO000004:'ZEPHC26080001', ZELO000005:'ZELOS26080001',
+  ZELO000006:'ZILOS26070003', ZELO000007:'ZELOS26090001', ZELO000008:'ZELOS26100001', ZELO000009:'ZELOS26100002', ZELO000010:'ZELOS26100003' };
+const curId = old => { const n = LEGACY[old]; return n && OP.shipment(n) ? n : OP.shipment(old) ? old : (n || old); };
+SH.legacyId = curId;
+const BRANCH_OF = loc => /Port Harcourt|Onne/i.test(loc) ? 'PHC' : /Abuja/i.test(loc) ? 'ABV' : /Kano/i.test(loc) ? 'KAN' : 'LOS';
+function branchFor(mode, origin, destination){ return BRANCH_OF(/Import/.test(mode) ? destination : origin); }
+function newShipmentId(mode, branch, date){
+  try { if (OP.nextShipmentId){ const id = OP.nextShipmentId({ mode, branch, date }); if (typeof id === 'string' && id && !OP.shipment(id)) return id; } } catch(e){}
+  const d = OP.fmt.toDate(date) || now();
+  const prefix = 'Z' + (/Import/.test(mode) ? 'I' : 'E') + branch + String(d.getFullYear()).slice(2) + pad(d.getMonth() + 1);
+  const seq = Math.max(0, ...D.shipments.filter(x => String(x.id).startsWith(prefix)).map(x => +String(x.id).slice(prefix.length) || 0)) + 1;
+  return prefix + String(seq).padStart(4, '0');
+}
+SH.newShipmentId = newShipmentId;
 const SRC_USER = { u1:'u-ce', u2:'u-sa', u3:'u-mi', u4:'u-ao', u5:'u-td', u6:'u-mi' };
 const CORE_MAP = {
   ZELO000001:{ serviceId:'OI-HCBT', done:9, lead:0.6, origin:'Shanghai, China', destination:'Lagos, Nigeria', pol:'Shanghai Yangshan Port', pod:'Apapa Port, Lagos', incoterm:'FOB' },
@@ -427,15 +443,17 @@ const EXTRA = [
   ['c-unilever','VA-AFH-EXPORT','Lagos → London','Air Export','Air Freight','Active','u2',['u5','u6'],5,1,'MAWB-125-903311','FCA','Lagos, Nigeria','London, United Kingdom','Murtala Muhammed Airport','London Heathrow Airport','British Airways World Cargo','1,480 kg',9800,'Airline offloaded the cargo to the next flight for lack of space.'],
 ];
 const SEED_CFG = {};
-D.shipments.forEach(s => { const m = CORE_MAP[s.id]; if (m){ Object.assign(s, { serviceId:m.serviceId, incoterm:m.incoterm, origin:m.origin, destination:m.destination, pol:m.pol, pod:m.pod }); SEED_CFG[s.id] = m; } });
+const NEW2OLD = Object.fromEntries(Object.entries(LEGACY).map(([o, n]) => [n, o]));
+D.shipments.forEach(s => { const m = CORE_MAP[s.id] || CORE_MAP[NEW2OLD[s.id]]; if (m){ Object.assign(s, { serviceId:m.serviceId, incoterm:m.incoterm, origin:m.origin, destination:m.destination, pol:m.pol, pod:m.pod }); SEED_CFG[s.id] = m; } });
 EXTRA.forEach((r, i) => {
   const [companyId, serviceId, route, mode, serviceType, status, owner, supp, done, lead, bl, incoterm, origin, destination, pol, pod, carrier, containers, sell, openFlag] = r;
   const co = OP.company(companyId);
-  const id = 'ZELO' + String(11 + i).padStart(6, '0');
+  const created = OP.fmt.iso(new Date(nowMs() - (20 + i * 2) * DAY));
+  const id = newShipmentId(mode, branchFor(mode, origin, destination), created);
   const ownerId = SRC_USER[owner];
   D.shipments.push({ id, dealId:null, quoteId:null, companyId, customer: co ? co.name : companyId, mode, serviceType, route, status, ownerId,
     supportingOwnerIds: [...new Set(supp.map(u => SRC_USER[u]))].filter(u => u !== ownerId), carrier, vessel: /Ocean/.test(mode) ? carrier + ' ' + ['Lagos','Accra','Tema','Onne','Lekki'][i % 5] : null,
-    bl, containers, etd:null, eta:null, created: OP.fmt.iso(new Date(nowMs() - (20 + i * 2) * DAY)), sell, budget: Math.round(sell * 0.87), currency:'USD',
+    bl, containers, etd:null, eta:null, created, sell, budget: Math.round(sell * 0.87), currency:'USD',
     serviceId, incoterm, origin, destination, pol, pod });
   SEED_CFG[id] = { done, lead, openFlag };
 });
@@ -465,7 +483,7 @@ SH.ensureAll = ensureAll;
 /* Live shipment SLA health (Progress tab's rule, applied to open tasks) */
 function slaOf(s){
   ensure(s);
-  if (s.status !== 'Active') return 'Healthy';
+  if (s.status !== 'Active' && s.status !== 'Pending') return 'Healthy';
   const open = progress(s).filter(m => m.status !== 'Completed');
   if (open.some(m => m.dueDate && m.dueDate.getTime() < nowMs())) return 'Breached';
   if (open.some(m => m.flagged) || open.some(m => liveHealth(m.dueDate) === 'At-Risk')) return 'At-Risk';
@@ -493,17 +511,17 @@ function matchesTriggerPolicy(c){
   if (c.source === 'WATI') return [c.phone, c.sender, ...(c.recipients || [])].filter(Boolean).some(isWatchedPhone);
   return false;
 }
-const extractZelo = t => [...new Set((t.match(/ZELO\d{4,}/gi) || []).map(m => m.toUpperCase()))];
+const extractZelo = t => [...new Set((t.match(/\bZ[IE][A-Z]{3}\d{8}\b|\bZELO\d{4,}\b/gi) || []).map(m => m.toUpperCase()))];
 const extractBl = t => D.shipments.filter(s => s.bl && t.includes(s.bl)).map(s => s.id);
 const ingestLog = SH.ingestLog = [];
 function resolveMatches(c){
   const text = [c.subject || '', c.content || ''].join(' ');
   const ids = extractZelo(text);
   const zeloMatches = ids.filter(id => OP.shipment(id)), invalidZelo = ids.filter(id => !OP.shipment(id));
-  if (invalidZelo.length) ingestLog.push(`Unresolved ZELO reference(s) in ${c.id}: ${invalidZelo.join(', ')}`);
+  if (invalidZelo.length) ingestLog.push(`Unresolved job number(s) in ${c.id}: ${invalidZelo.join(', ')}`);
   const blMatches = [...new Set(extractBl(text))];
   if (zeloMatches.length && blMatches.length && new Set([...zeloMatches, ...blMatches]).size > 1){
-    ingestLog.push(`Conflicting references in ${c.id}: ZELO→[${zeloMatches}] vs B/L→[${blMatches}] — not associated, logged for review.`);
+    ingestLog.push(`Conflicting references in ${c.id}: Job no.→[${zeloMatches}] vs B/L→[${blMatches}] — not associated, logged for review.`);
     return { matches:[], conflict:true, zeloMatches, blMatches, invalidZelo };
   }
   return { matches:[...new Set([...zeloMatches, ...blMatches])], conflict:false, zeloMatches, blMatches, invalidZelo };
@@ -561,7 +579,7 @@ const T = (m, d, h, mi) => new Date(2026, m, d, h, mi);
   { id:'c12b', source:'WATI', sender:'Folake Adebayo', recipients:['Unilever Finance'], phone:'+2348020001122', content:'Perfect, thank you for confirming so quickly!', timestamp:T(8,15,14,45), sourceThreadId:'WATI-CONV-4200', attachments:[] },
   { id:'c13', source:'OUTLOOK', sender:'newsletter@shippingweekly.example', recipients:['distribution@shippingweekly-subscribers.example'], subject:'Industry News feat. ZELO000001',
     content:'This week in shipping news, we highlight ZELO000001 as an example of efficient customs clearance...', timestamp:T(10,27,8,0), sourceThreadId:'THREAD-OUT-915', attachments:[] },
-].forEach(ingest);
+].map(c => { const fix = v => typeof v === 'string' ? v.replace(/ZELO0000(\d\d)/g, (m, n) => n === '99' ? 'ZILOS26079999' : curId(m)) : v; c.subject = fix(c.subject); c.content = fix(c.content); return c; }).forEach(ingest);
 
 function groupThreads(comms){
   const order = [], by = {};
@@ -582,7 +600,9 @@ const allThreadsGlobal = () => { ensureAll(); const seen = new Map(); D.shipment
 const canEdit = () => OP.can('shipments.edit');
 const NO_EDIT = "Your role can't update shipments";
 const gate = () => canEdit() ? '' : `disabled title="${NO_EDIT}"`;
+const ST_ORDER = { Pending:0, Active:1, Completed:2, Cancelled:3 };
 function statusChip(st){
+  if (st === 'Pending') return '<span class="chip chip-gold sh-chip-sm">Pending</span>';
   if (st === 'Completed') return OP.chip('Completed', 'green', 'check');
   if (st === 'Cancelled') return OP.chip('Cancelled', 'grey', 'x');
   return `<span class="chip chip-lime"><span class="sh-pulse"></span>Active</span>`;
@@ -598,7 +618,6 @@ const SRC_TAG = { Terminal:'chip-grey', Vessel:'chip-blue', Flight:'chip-blue', 
 const SRC_ICON = { Terminal:'building', Vessel:'anchor', Flight:'plane', Haulage:'truck' };
 const sourceChip = d => d.source === 'OUTLOOK' ? `<span class="chip chip-grey sh-chip-sm">${OP.icon('mail', 11)}Outlook</span>` : d.source === 'WATI' ? `<span class="chip chip-green sh-chip-sm">${OP.icon('whatsapp', 11)}WhatsApp</span>` : `<span class="chip chip-grey sh-chip-sm">Manual</span>`;
 const emptyRow = (cols, text) => `<tr><td colspan="${cols}"><div class="empty" style="padding:28px 12px">${esc(text)}</div></td></tr>`;
-function nextShipmentId(){ const n = Math.max(0, ...D.shipments.map(s => +String(s.id).replace(/\D/g, '') || 0)) + 1; return 'ZELO' + String(n).padStart(6, '0'); }
 const cityOf = loc => String(loc || '').split(',')[0].trim();
 function emitShip(id){ OP.emit('data', { type:'shipment', id }); try { (OP.refreshRail || OP._renderRail)(); } catch(e){} }
 
@@ -617,7 +636,7 @@ function renderList(root){
     </div>
     <div class="toolbar">
       <label class="search">${OP.icon('search', 18)}<input class="input" id="sh-q" placeholder="Search by shipment number, customer, product or owner…" value="${esc(ui.listQ)}"></label>
-      <select class="select" id="sh-status">${OP.options([{value:'',label:'All statuses'},'Active','Completed','Cancelled'], ui.listStatus)}</select>
+      <select class="select" id="sh-status">${OP.options([{value:'',label:'All statuses'},'Pending','Active','Completed','Cancelled'], ui.listStatus)}</select>
       <select class="select" id="sh-sla">${OP.options([{value:'',label:'All SLA states'},{value:'Healthy',label:'Healthy'},{value:'At-Risk',label:'At-Risk'},{value:'Breached',label:'Breached'}], ui.listSla)}</select>
       <select class="select" id="sh-mode">${OP.options([{value:'',label:'All transport modes'},'Ocean Freight','Air Freight','Haulage'], ui.listMode)}</select>
     </div>
@@ -635,7 +654,7 @@ function renderList(root){
       const names = teamIds(s).map(id => (OP.user(id) || {}).name || '').join(' ').toLowerCase();
       const p = productOf(s);
       return [s.id, s.customer, p.tier1, p.tier2, s.serviceId, s.bl, s.route].some(v => String(v || '').toLowerCase().includes(q)) || names.includes(q);
-    }).sort((a, b) => ({ Active:0, Completed:1, Cancelled:2 }[a.status] - { Active:0, Completed:1, Cancelled:2 }[b.status]) || a.id.localeCompare(b.id));
+    }).sort((a, b) => (ST_ORDER[a.status] - ST_ORDER[b.status]) || a.id.localeCompare(b.id));
     OP.qs('#sh-count', root).innerHTML = `Showing <b class="strong" style="color:var(--ink)">${list.length}</b> of ${D.shipments.length} shipments${q ? ` matching “${esc(ui.listQ.trim())}”` : ''}`;
     OP.qs('#sh-tbody', root).innerHTML = list.map(s => { const p = productOf(s), o = OP.user(s.ownerId);
       return `<tr class="click" data-open="${s.id}" tabindex="0">
@@ -715,7 +734,7 @@ function openCreate(kind){
       <div class="field"><label>ETD <span class="req">*</span></label><input class="input" type="date" name="etd" required></div>
       <div class="field"><label>ETA <span class="req">*</span></label><input class="input" type="date" name="eta" required></div>
     </div>`;
-  OP.modal({ title: kind === 'quote' ? 'Create shipment from quote' : 'Create shipment manually', sub:'The job opens as Active with its Booking and Post-Booking tasks planned from today.', size:'wide',
+  OP.modal({ title: kind === 'quote' ? 'Create shipment from quote' : 'Create shipment manually', sub:'The job opens as Pending with its Booking and Post-Booking tasks planned from today.', size:'wide',
     body: body + dataLists(),
     onOpen(root){
       const f = n => root.querySelector(`[name="${n}"]`);
@@ -737,23 +756,25 @@ function openCreate(kind){
       const v = OP.formData(root);
       if (v.eta < v.etd){ const fe = root.querySelector('[name="eta"]').closest('.field'); fe.classList.add('err'); OP.toast('ETA must be on or after ETD', 'error'); return; }
       let s;
-      const id = nextShipmentId();
       if (kind === 'quote'){
         const q = OP.quote(v.quoteId), r = OP.rfq(q.rfqId) || {}, deal = OP.deal(q.dealId), qm = quoteMode(q), co = OP.company(q.companyId);
+        const id = newShipmentId(qm.mode, branchFor(qm.mode, locFromRfq(r.origin), locFromRfq(r.destination)), now());
         s = { id, dealId:q.dealId, quoteId:q.id, companyId:q.companyId, customer:co ? co.name : '', mode:qm.mode, serviceType:qm.serviceType, route:`${cityOf(r.origin)} → ${cityOf(r.destination)}`,
-          status:'Active', ownerId:v.ownerId, supportingOwnerIds:[], carrier:q.carrier || null, vessel:null, bl:v.bl || null,
+          status:'Pending', ownerId:v.ownerId, supportingOwnerIds:[], carrier:q.carrier || null, vessel:null, bl:v.bl || null,
           containers:(r.containers || []).map(c => `${c.count} × ${String(c.size).replace(' FT','FT')}`).join(', '), etd:v.etd, eta:v.eta, created:OP.fmt.iso(now()),
           sell:D.quoteTotal(q), budget:D.quoteCost(q), currency:q.currency || 'USD', serviceId:v.serviceId, incoterm:r.incoterm || 'FOB',
           origin:locFromRfq(r.origin), destination:locFromRfq(r.destination), pol:portFromRfq(r.origin), pod:portFromRfq(r.destination) };
         if (deal) (deal.shipmentIds = deal.shipmentIds || []).push(id);
       } else {
         const co = OP.company(v.companyId);
+        const id = newShipmentId(v.mode, branchFor(v.mode, v.origin, v.destination), now());
         s = { id, dealId:null, quoteId:null, companyId:v.companyId, customer:co.name, mode:v.mode, serviceType:v.serviceType, route:`${cityOf(v.origin)} → ${cityOf(v.destination)}`,
-          status:'Active', ownerId:v.ownerId, supportingOwnerIds:[], carrier:v.carrier || null, vessel:null, bl:v.bl || null, containers:'', etd:v.etd, eta:v.eta, created:OP.fmt.iso(now()),
+          status:'Pending', ownerId:v.ownerId, supportingOwnerIds:[], carrier:v.carrier || null, vessel:null, bl:v.bl || null, containers:'', etd:v.etd, eta:v.eta, created:OP.fmt.iso(now()),
           sell:0, budget:0, currency:'USD', serviceId:v.serviceId, incoterm:v.incoterm, origin:v.origin, destination:v.destination, pol:portFromLabel(v.pol || ''), pod:portFromLabel(v.pod || '') };
       }
+      const id = s.id;
       D.shipments.push(s);
-      buildDetail(s, { done:0, lead:1, activatedAt:now(), docs:0 }, D.shipments.length + 2);
+      buildDetail(s, { done:0, lead:1, activatedAt:null, docs:0 }, D.shipments.length + 2);
       s.tracking.forEach(t => { t.done = false; t.at = null; });
       close();
       emitShip(id);
@@ -766,7 +787,7 @@ function openCreate(kind){
 /* ==========================================================================
    Detail view
    ========================================================================== */
-const TABS = [['overview','Overview','layers'],['progress','Progress','activity'],['documents','Documents','doc'],['communications','Communications','mail']];
+const TABS = [['overview','Overview'],['progress','Progress'],['documents','Documents'],['propay','Propay'],['communications','Communications']];
 function renderDetail(root, id, tab){
   const s = ensure(OP.shipment(id));
   if (!s){ OP.setCrumbs([{ label:'Shipments', href:OP.link('shipments') }, { label:id }]);
@@ -774,7 +795,7 @@ function renderDetail(root, id, tab){
   if (ui.lastShip !== id){ ui.lastShip = id; ui.commFilter = 'all'; ui.commSearch = ''; ui.selThread = null; }
   ui.tab = TABS.some(t => t[0] === tab) ? tab : 'overview';
   OP.setCrumbs([{ label:'Shipments', href:OP.link('shipments') }, { label:s.id }]);
-  root.innerHTML = `<a class="back" href="${OP.link('shipments')}">${OP.icon('arrowLeft', 15)}Back to Shipments</a>
+  root.innerHTML = `<a class="back" href="${OP.link('shipments')}">${OP.icon('chevLeft', 15)}Back to Shipments</a>
     <div class="card sh-head" id="sh-head"></div>
     <div class="tabs-card"><div class="tabs" id="sh-tabs"></div></div>
     <div id="sh-pane"></div>`;
@@ -784,31 +805,26 @@ function renderDetail(root, id, tab){
 }
 function drawTabs(ctx){
   const s = ctx.s, counts = { documents:s.documents.length, communications:groupThreads(s.communications).length };
-  OP.qs('#sh-tabs', ctx.root).innerHTML = TABS.map(([k, l, ic]) => `<button class="tab ${ui.tab === k ? 'on' : ''}" data-tab="${k}">${OP.icon(ic, 16)}${l}${counts[k] != null ? ` <span class="count">(${counts[k]})</span>` : ''}</button>`).join('');
+  OP.qs('#sh-tabs', ctx.root).innerHTML = TABS.map(([k, l]) => `<button class="tab ${ui.tab === k ? 'on' : ''}" data-tab="${k}">${l}${counts[k] != null ? ` <span class="count">(${counts[k]})</span>` : ''}</button>`).join('');
 }
 function drawHeader(ctx){
-  const s = ctx.s, p = productOf(s), co = OP.company(s.companyId);
+  const s = ctx.s, co = OP.company(s.companyId);
   OP.qs('#sh-head', ctx.root).innerHTML = `
     <div class="sh-head-row">
-      <div class="sh-head-id"><h1>${esc(s.id)}</h1><span class="muted small">${esc(s.route)}</span></div>
-      <div class="row-tight sh-head-actions">
-        <button class="btn btn-outline btn-sm" data-act="simulate">${OP.icon('message', 16)}Simulate Communication</button>
-        <button class="btn btn-dark btn-sm" data-act="actions" ${gate()}>Actions${OP.icon('chevDown', 15)}</button>
-      </div>
+      <div class="sh-head-id"><h1>${esc(s.id)}</h1>${statusChip(s.status)}</div>
+      <button class="btn btn-primary btn-sm" data-act="actions">Actions${OP.icon('chevDown', 15)}</button>
     </div>
     <div class="sh-strip">
-      <div class="sh-cell"><div class="k">${OP.icon('building', 12)}Customer</div><div class="v">${co ? `<a class="sh-plain" href="${OP.link('crm','company',co.id)}">${esc(s.customer)}</a>` : esc(s.customer)}</div></div>
-      <div class="sh-cell"><div class="k">Product</div><div class="v">${esc(p.tier1)}<span class="sh-sub">${esc(p.tier2)}</span></div></div>
-      <div class="sh-cell"><div class="k">Transport Mode</div><div class="v">${esc(transportLabel(s))}</div></div>
-      <div class="sh-cell"><div class="k">POL</div><div class="v">${esc(portCode(s.pol))}</div></div>
-      <div class="sh-cell"><div class="k">POD</div><div class="v">${esc(portCode(s.pod))}</div></div>
-      <div class="sh-cell"><div class="k">Status</div><div class="v">${statusChip(s.status)}</div></div>
-      <div class="sh-cell"><div class="k">SLA</div><div class="v">${slaChip(slaOf(s))}</div></div>
+      <div class="sh-cell"><div class="k">Customer</div><div class="v">${co ? `<a class="sh-plain" href="${OP.link('crm','company',co.id)}">${esc(s.customer)}</a>` : esc(s.customer)}</div></div>
+      <div class="sh-cell"><div class="k">Transport mode</div><div class="v">${esc(transportLabel(s))}</div></div>
+      <div class="sh-cell"><div class="k">Port of loading</div><div class="v" title="${esc(s.pol || '')}">${esc(portCode(s.pol))}</div></div>
+      <div class="sh-cell"><div class="k">Port of discharge</div><div class="v" title="${esc(s.pod || '')}">${esc(portCode(s.pod))}</div></div>
+      <div class="sh-cell"><div class="k">SLA</div><div class="v">${slaChip(slaOf(s), true)}</div></div>
     </div>`;
 }
 function drawPane(ctx){
   const pane = OP.qs('#sh-pane', ctx.root);
-  ({ overview:paneOverview, progress:paneProgress, documents:paneDocuments, communications:paneComms })[ui.tab](pane, ctx);
+  ({ overview:paneOverview, progress:paneProgress, documents:paneDocuments, propay:panePropay, communications:paneComms })[ui.tab](pane, ctx);
 }
 function refreshDetail(ctx){ drawHeader(ctx); drawTabs(ctx); drawPane(ctx); }
 
@@ -820,10 +836,13 @@ function onDetailClick(e, ctx){
   if (!act || act.disabled) return;
   const a = act.dataset.act;
   if (a === 'simulate') return openSimulate(ctx);
-  if (a === 'actions') return OP.menu(act, [
-    { label:'Shipment Team', icon:'users', onClick:() => openTeam(ctx) },
-    { label:'Update Shipment Status', icon:'check', onClick:() => openStatus(ctx) },
-    { label:'Edit Shipment', icon:'edit', onClick:() => openEdit(ctx) } ]);
+  if (a === 'actions'){ const g = fn => () => canEdit() ? fn(ctx) : OP.toast(NO_EDIT, 'error');
+    return OP.menu(act, [
+    { label:'Shipment Team', icon:'users', onClick:g(openTeam) },
+    { label:'Update Shipment Status', icon:'check', onClick:g(openStatus) },
+    { label:'Edit Shipment', icon:'edit', onClick:g(openEdit) },
+    '-',
+    { label:'Simulate Communication', icon:'message', onClick:() => openSimulate(ctx) } ]); }
   if (a === 'team') return openTeam(ctx);
   if (a === 'add-container') return openContainer(ctx, null);
   if (a === 'edit-container') return openContainer(ctx, act.dataset.id);
@@ -858,7 +877,7 @@ function paneOverview(pane, ctx){
           ${kv('Customer', s.companyId ? `<a class="link" href="${OP.link('crm','company',s.companyId)}">${esc(s.customer)}</a>` : esc(s.customer))}
           ${kv('Linked deal', deal ? `<a class="link" href="${OP.link('crm','deal',deal.id)}">${esc(deal.id)}</a>` : '<span class="muted">Not linked</span>', deal ? esc(deal.product) : '')}
           ${kv('Quote reference', q ? `<a class="link" href="${OP.link('quotes',q.id)}">${esc(q.id)}</a>` : '<span class="muted">Not linked</span>', q ? `${esc(q.status)} · ${OP.fmt.money(D.quoteTotal(q), q.currency)}` : '')}
-          ${kv('Payables', `<a class="link" href="${OP.link('expenses',s.id)}">View payables</a>`, s.budget ? `Budget ${OP.fmt.money(s.budget, s.currency)} · Sell ${OP.fmt.money(s.sell, s.currency)}` : '')}
+          ${kv('Payables', `<a class="link" href="${OP.link('shipments',s.id,'propay')}">View payables</a>`, s.budget ? `Budget ${OP.fmt.money(s.budget, s.currency)} · Sell ${OP.fmt.money(s.sell, s.currency)}` : '')}
           ${kv('Bill of Lading (B/L)', esc(s.bl || '—'))}
           ${kv('Product (Tier 1)', esc(p.tier1))}
           ${kv('Service Combination (Tier 2)', esc(p.tier2), `${esc(s.serviceId)} · ${esc(p.sourceStatus)}`)}
@@ -901,6 +920,17 @@ function paneOverview(pane, ctx){
           <td class="actions"><button class="btn btn-ghost btn-icon" data-act="edit-container" data-id="${c.id}" title="Edit container" aria-label="Edit container" ${gate()}>${OP.icon('edit', 16)}</button><button class="btn btn-ghost btn-icon" data-act="del-container" data-id="${c.id}" title="Remove container" aria-label="Remove container" ${gate()}>${OP.icon('trash', 16)}</button></td></tr>`).join('')
           || emptyRow(6, /Ocean/.test(s.mode) && s.serviceType !== 'Ro-Ro' ? 'No containers added yet.' : `No containers — this is ${/Air/.test(s.mode) ? 'an air' : s.serviceType === 'Ro-Ro' ? 'a Ro-Ro' : 'a haulage'} shipment (${s.containers || 'no equipment'}).`)}</tbody></table></div>
     </div>`;
+}
+
+/* ---------------- Propay (rendered by the Finance module) ---------------- */
+function panePropay(pane, ctx){
+  const fin = OP.finance && OP.finance.renderShipmentPropay;
+  if (typeof fin === 'function'){
+    const host = OP.h('<div class="sh-propay"></div>'); pane.innerHTML = ''; pane.append(host);
+    try { fin(host, ctx.s.id); return; } catch(e){ console.error(e); }
+  }
+  pane.innerHTML = `<div class="card"><div class="empty"><div class="e-ico">${OP.icon('wallet', 24)}</div><h3>Propay isn't available yet</h3>
+    <p>Shipment payables appear here once the Finance module is loaded. <a class="link" href="${OP.link('expenses', ctx.s.id)}">Open Expense &amp; Payables</a></p></div></div>`;
 }
 
 /* ---------------- Progress ---------------- */
@@ -1110,7 +1140,7 @@ function openReplace(ctx, d){
 function paneComms(pane, ctx){
   pane.innerHTML = `<div class="card card-pad">
     <div class="card-title" style="margin-bottom:2px">Communications</div>
-    <p class="small muted sh-cap">Emails and WhatsApp messages matched to this shipment via ZELO ID or B/L Number.</p>
+    <p class="small muted sh-cap">Emails and WhatsApp messages matched to this shipment via job number or B/L Number.</p>
     <div class="sh-inbox">
       <div class="sh-ib-list">
         <div class="sh-ib-head"><div class="seg light sh-ib-seg" id="sh-ib-seg"></div>
@@ -1161,7 +1191,7 @@ function drawComms(ctx){
 function openSimulate(ctx){
   const emailBits = EMAIL_WATCHLIST.map(r => `${r.address}${r.members.length ? ` (+ ${r.members.length} DL members)` : ''}`).join(', ');
   const phoneBits = PHONE_WATCHLIST.map(r => `${r.number} — ${r.label}`).join(', ');
-  OP.modal({ title:'Simulate Incoming Communication', sub:'Draft a test email or WhatsApp message and run it through the same trigger policy and deterministic ZELO ID / B/L Number matcher used for real Outlook and WATI ingestion.', size:'wide',
+  OP.modal({ title:'Simulate Incoming Communication', sub:'Draft a test email or WhatsApp message and run it through the same trigger policy and deterministic job number / B/L Number matcher used for real Outlook and WATI ingestion.', size:'wide',
     body:`<div class="sh-watch small"><b>Active watch-list</b> (customer engagement trigger policy) — only messages sent or received by these are ingested at all.<br>Emails: ${esc(emailBits)}<br>Numbers: ${esc(phoneBits)}</div>
     <div class="form-grid">
       <div class="field"><label>Message type</label><select class="select" name="mode">${OP.options([{value:'new',label:'New conversation'},{value:'reply',label:'Reply to existing conversation'}], 'new')}</select></div>
@@ -1172,7 +1202,7 @@ function openSimulate(ctx){
       <div class="field full" data-w="group" hidden><label>WhatsApp group name (optional)</label><input class="input" name="group" placeholder="e.g. Ops Team — Customer X"></div>
       <div class="field full" data-w="phone" hidden><label>Phone number (used for trigger matching)</label><input class="input" name="phone" placeholder="e.g. +2348020001122"></div>
       <div class="field full"><label>Recipients (comma-separated, optional)</label><input class="input" name="recipients" placeholder="e.g. ops@oneport365.com, finance@oneport365.com"></div>
-      <div class="field full"><label>Message content <span class="req">*</span></label><textarea class="textarea" name="content" rows="4" placeholder="Type the message body — include a ZELOxxxxxx ID or a shipment's Bill of Lading number to test matching…"></textarea></div>
+      <div class="field full"><label>Message content <span class="req">*</span></label><textarea class="textarea" name="content" rows="4" placeholder="Type the message body — include a job number (e.g. ZILOS26070001) or a shipment's Bill of Lading number to test matching…"></textarea></div>
       <div class="field full"><label>Attachment file name(s) (comma-separated, optional)</label><input class="input" name="attachments" placeholder="e.g. Booking_Confirmation.pdf"></div>
     </div>
     <div class="sh-sim-result" hidden></div>`,
@@ -1207,9 +1237,9 @@ function openSimulate(ctx){
       const box = root.querySelector('.sh-sim-result'); box.hidden = false;
       const pre = reply ? '<b>Added as a reply in the existing conversation.</b> ' : '';
       const show = (html, bad) => { box.className = 'sh-sim-result ' + (bad ? 'bad' : 'ok'); box.innerHTML = pre + html; };
-      if (!r.triggered){ show("<b>Not ingested.</b> Sender and recipients aren't on the watched email/DL or phone list, so this message never entered the pipeline — per the customer engagement trigger policy, ZELO/B/L matching was not attempted.", true); OP.toast('Not on watch-list — communication not ingested', 'error'); }
-      else if (r.matches.length){ show(`<b>Matched to:</b> ${r.matches.map(id => `<a class="link" href="${OP.link('shipments', id, 'communications')}">${esc(id)}</a>`).join(', ')}${r.inherited ? ' (no ZELO ID/B-L Number in this message — inherited from its conversation trail)' : ''} — now visible in ${r.matches.length > 1 ? "each shipment's" : "the shipment's"} Communications tab${attachments.length ? ' and Documents tab' : ''}.`, false); OP.toast(`Communication matched to ${r.matches.join(', ')}`); }
-      else if (r.conflict){ show(`<b>Conflicting references detected</b> — the ZELO ID and B/L Number point to different shipments (ZELO → ${esc(r.zeloMatches.join(', ') || '—')}, B/L → ${esc(r.blMatches.join(', ') || '—')}). Per the matching rules, no association was made; the conflict is logged for review.`, true); OP.toast('Conflict detected — not associated', 'error'); }
+      if (!r.triggered){ show("<b>Not ingested.</b> Sender and recipients aren't on the watched email/DL or phone list, so this message never entered the pipeline — per the customer engagement trigger policy, job number/B/L matching was not attempted.", true); OP.toast('Not on watch-list — communication not ingested', 'error'); }
+      else if (r.matches.length){ show(`<b>Matched to:</b> ${r.matches.map(id => `<a class="link" href="${OP.link('shipments', id, 'communications')}">${esc(id)}</a>`).join(', ')}${r.inherited ? ' (no job number or B/L Number in this message — inherited from its conversation trail)' : ''} — now visible in ${r.matches.length > 1 ? "each shipment's" : "the shipment's"} Communications tab${attachments.length ? ' and Documents tab' : ''}.`, false); OP.toast(`Communication matched to ${r.matches.join(', ')}`); }
+      else if (r.conflict){ show(`<b>Conflicting references detected</b> — the job number and B/L Number point to different shipments (Job no. → ${esc(r.zeloMatches.join(', ') || '—')}, B/L → ${esc(r.blMatches.join(', ') || '—')}). Per the matching rules, no association was made; the conflict is logged for review.`, true); OP.toast('Conflict detected — not associated', 'error'); }
       else { show(`<b>No shipment reference recognised.</b>${r.invalidZelo.length ? ` ${esc(r.invalidZelo.join(', '))} doesn't exist.` : ''} This message was not stored against any shipment — there is no unmatched-communications queue in this MVP.`, true); OP.toast('No shipment reference recognised', 'error'); }
       if (r.matches.includes(ctx.s.id)){ drawTabs(ctx); drawPane(ctx); }
     } }] });
@@ -1266,7 +1296,7 @@ function openTeam(ctx){
 function openStatus(ctx){
   const s = ctx.s;
   OP.modal({ title:'Update Shipment Status', sub:'Set the overall status of this job.',
-    body:`<div class="stack"><div class="field"><label for="sh-st">Shipment status</label><select class="select" id="sh-st">${OP.options(['Active','Completed','Cancelled'], s.status)}</select></div>
+    body:`<div class="stack"><div class="field"><label for="sh-st">Shipment status</label><select class="select" id="sh-st">${OP.options(['Pending','Active','Completed','Cancelled'], s.status)}</select></div>
       <div class="field"><label for="sh-st-note">Notes (optional)</label><textarea class="textarea" id="sh-st-note" rows="3" placeholder="Add context for this status change…"></textarea></div></div>`,
     actions:[{ label:'Cancel' }, { label:'Save', kind:'primary', onClick:(close, root) => {
       const v = root.querySelector('#sh-st').value, note = root.querySelector('#sh-st-note').value.trim();

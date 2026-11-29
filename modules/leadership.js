@@ -148,7 +148,7 @@ const savePref = () => { try { localStorage.setItem('ld-view', ui.view); localSt
 function rowsFor(q){
   const order = { breached:0, atrisk:1, ontrack:2, complete:3 };
   S().ensureAll && S().ensureAll();
-  return D.shipments.filter(s => s.status === 'Active' && s.milestones && (!q || s.id.toLowerCase().includes(q) || String(s.customer).toLowerCase().includes(q) || String(s.route).toLowerCase().includes(q)))
+  return D.shipments.filter(s => (s.status === 'Active' || s.status === 'Pending') && s.milestones && (!q || s.id.toLowerCase().includes(q) || String(s.customer).toLowerCase().includes(q) || String(s.route).toLowerCase().includes(q)))
     .map(s => ({ s, a:analyse(s) })).sort((x, y) => order[x.a.health] - order[y.a.health] || x.s.id.localeCompare(y.s.id));
 }
 
@@ -158,7 +158,7 @@ function drawKpis(root){
   const breached = n('breached'), risk = n('atrisk'), ok = n('ontrack') + n('complete');
   const pct = v => all.length ? Math.round(v / all.length * 100) + '% of active' : '—';
   root.querySelector('#ld-kpis').innerHTML = `
-    <div class="kpi tint"><div class="k-label">Active shipments</div><div class="k-value">${all.length}</div><div class="k-meta">${D.shipments.filter(s => s.status === 'Completed').length} completed · ${D.shipments.filter(s => s.status === 'Cancelled').length} cancelled</div><span class="k-ico">${OP.icon('ship', 18)}</span></div>
+    <div class="kpi tint"><div class="k-label">Active shipments</div><div class="k-value">${all.length}</div><div class="k-meta">${D.shipments.filter(s => s.status === 'Pending').length} pending · ${D.shipments.filter(s => s.status === 'Completed').length} completed · ${D.shipments.filter(s => s.status === 'Cancelled').length} cancelled</div><span class="k-ico">${OP.icon('ship', 18)}</span></div>
     <div class="kpi"><div class="k-label">On track</div><div class="k-value green">${ok}</div><div class="k-meta">${pct(ok)}</div><span class="k-ico">${OP.icon('check', 18)}</span></div>
     <div class="kpi"><div class="k-label">At risk</div><div class="k-value gold">${risk}</div><div class="k-meta">Flagged or due within 2 days</div><span class="k-ico ld-ico-gold">${OP.icon('clock', 18)}</span></div>
     <div class="kpi"><div class="k-label">Breached</div><div class="k-value red">${breached}</div><div class="k-meta">An open task is past its SLA</div><span class="k-ico ld-ico-red">${OP.icon('alert', 18)}</span></div>`;

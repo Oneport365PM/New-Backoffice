@@ -202,3 +202,20 @@
   .sh-ib-msgs{padding:12px}
 }
 .sh-ib-note svg{flex:none}
+/* round 2: live detail header */
+.sh-head{padding:0;margin-bottom:20px}
+.sh-head .sh-head-row{padding:20px 24px;margin:0;border-bottom:1px solid var(--line);align-items:center}
+.sh-head .sh-head-id{align-items:center}
+.sh-head .sh-head-id h1{font-size:26px;font-weight:800;color:var(--rail)}
+.sh-head .sh-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;border-top:0;padding:16px 24px 18px;gap:0}
+.sh-head .sh-cell{padding:2px 20px;border-left:1px solid var(--line)}
+.sh-head .sh-cell:first-child{padding-left:0;border-left:0}
+.sh-head .sh-cell .k{font-size:10.5px;font-weight:600;color:var(--ink-2);margin-bottom:4px}
+.sh-head .sh-cell .v{font-size:13.5px;font-weight:500;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:760px){
+  .sh-head .sh-head-row{padding:16px}
+  .sh-head .sh-head-id h1{font-size:21px}
+  .sh-head .sh-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 0;padding:14px 16px}
+  .sh-head .sh-cell:nth-child(odd){padding-left:0;border-left:0}
+}
+.sh-propay{min-width:0}

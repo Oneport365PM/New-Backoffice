@@ -147,16 +147,16 @@ D.deals = [
   Dl('OP-26-11-019','c-moversbill',8000,'u-ku','SME','2026-11-20','closed',{outcome:'won', product:'Haulage', closedAt:'2026-11-24'}),
   Dl('OP-26-11-021','c-kimee',2000,'u-ku','Growth','2026-11-20','closed',{outcome:'lost', lostReason:'Price', lostNote:'Lost deal — customer went with a cheaper NVOCC.', closedAt:'2026-11-25'}),
   Dl('OP-26-11-012','c-chisco',890000,'u-ku','SME','2026-11-02','closed',{outcome:'won', product:'Haulage contract', closedAt:'2026-11-18'}),
-  Dl('OP-26-07-002','c-unilever',184000,'u-ka','Enterprise','2026-07-02','closed',{outcome:'won', product:'Ocean freight', rfqIds:['RFQ-26-07-002'], quoteIds:['Q-26-07-003'], shipmentIds:['ZELO000001','ZELO000006'], closedAt:'2026-07-08'}),
-  Dl('OP-26-07-004','c-dangote',96500,'u-ka','Enterprise','2026-07-05','closed',{outcome:'won', product:'Ocean freight', rfqIds:['RFQ-26-07-004'], quoteIds:['Q-26-07-005'], shipmentIds:['ZELO000002'], closedAt:'2026-07-10'}),
-  Dl('OP-26-08-006','c-nlng',42000,'u-go','Enterprise','2026-08-04','closed',{outcome:'won', product:'Air freight', rfqIds:['RFQ-26-08-005'], quoteIds:['Q-26-08-006'], shipmentIds:['ZELO000004'], closedAt:'2026-08-09'}),
-  Dl('OP-26-08-010','c-adire',6400,'u-aj','SME','2026-08-14','closed',{outcome:'won', product:'Air freight', shipmentIds:['ZELO000005'], closedAt:'2026-08-18'}),
-  Dl('OP-26-09-003','c-coscharis',118000,'u-mo','Enterprise','2026-09-01','closed',{outcome:'won', product:'Ro-Ro', rfqIds:['RFQ-26-09-003'], quoteIds:['Q-26-09-004'], shipmentIds:['ZELO000003'], closedAt:'2026-09-06'}),
-  Dl('OP-26-09-009','c-valency',22500,'u-nm','Growth','2026-09-10','closed',{outcome:'won', product:'Air freight', shipmentIds:['ZELO000007'], closedAt:'2026-09-14'}),
-  Dl('OP-26-10-015','c-fasttrack',30000,'u-nm','SME','2026-10-09','closed',{outcome:'won', product:'Ocean freight', shipmentIds:['ZELO000008'], closedAt:'2026-10-15'}),
-  Dl('OP-26-10-011','c-lafarge',51000,'u-mo','Enterprise','2026-10-02','closed',{outcome:'won', product:'Haulage', shipmentIds:['ZELO000009'], closedAt:'2026-10-07'}),
+  Dl('OP-26-07-002','c-unilever',184000,'u-ka','Enterprise','2026-07-02','closed',{outcome:'won', product:'Ocean freight', rfqIds:['RFQ-26-07-002'], quoteIds:['Q-26-07-003'], shipmentIds:['ZILOS26070001','ZILOS26070003'], closedAt:'2026-07-08'}),
+  Dl('OP-26-07-004','c-dangote',96500,'u-ka','Enterprise','2026-07-05','closed',{outcome:'won', product:'Ocean freight', rfqIds:['RFQ-26-07-004'], quoteIds:['Q-26-07-005'], shipmentIds:['ZILOS26070002'], closedAt:'2026-07-10'}),
+  Dl('OP-26-08-006','c-nlng',42000,'u-go','Enterprise','2026-08-04','closed',{outcome:'won', product:'Air freight', rfqIds:['RFQ-26-08-005'], quoteIds:['Q-26-08-006'], shipmentIds:['ZEPHC26080001'], closedAt:'2026-08-09'}),
+  Dl('OP-26-08-010','c-adire',6400,'u-aj','SME','2026-08-14','closed',{outcome:'won', product:'Air freight', shipmentIds:['ZELOS26080001'], closedAt:'2026-08-18'}),
+  Dl('OP-26-09-003','c-coscharis',118000,'u-mo','Enterprise','2026-09-01','closed',{outcome:'won', product:'Ro-Ro', rfqIds:['RFQ-26-09-003'], quoteIds:['Q-26-09-004'], shipmentIds:['ZILOS26090001'], closedAt:'2026-09-06'}),
+  Dl('OP-26-09-009','c-valency',22500,'u-nm','Growth','2026-09-10','closed',{outcome:'won', product:'Air freight', shipmentIds:['ZELOS26090001'], closedAt:'2026-09-14'}),
+  Dl('OP-26-10-015','c-fasttrack',30000,'u-nm','SME','2026-10-09','closed',{outcome:'won', product:'Ocean freight', shipmentIds:['ZELOS26100001'], closedAt:'2026-10-15'}),
+  Dl('OP-26-10-011','c-lafarge',51000,'u-mo','Enterprise','2026-10-02','closed',{outcome:'won', product:'Haulage', shipmentIds:['ZELOS26100002'], closedAt:'2026-10-07'}),
   Dl('OP-26-08-007','c-delta',6800,'u-ku','Growth','2026-08-12','closed',{outcome:'lost', lostReason:'Credit terms', lostNote:'Finance declined credit terms.', product:'Reefer haulage', closedAt:'2026-08-30'}),
-  Dl('OP-26-10-020','c-eunisell',14200,'u-aj','SME','2026-10-20','closed',{outcome:'won', product:'Ocean freight', shipmentIds:['ZELO000010'], closedAt:'2026-10-24'}),
+  Dl('OP-26-10-020','c-eunisell',14200,'u-aj','SME','2026-10-20','closed',{outcome:'won', product:'Ocean freight', shipmentIds:['ZELOS26100003'], closedAt:'2026-10-24'}),
 ];
 
 /* ---------- RFQs ----------
@@ -217,16 +217,16 @@ const S = (id, dealId, quoteId, mode, serviceType, route, status, extra={}) => {
     sell: extra.sell || 0, budget: extra.budget || 0, currency:'USD' };
 };
 D.shipments = [
-  S('ZELO000001','OP-26-07-002','Q-26-07-003','Ocean Import','FCL','Shanghai → Lagos','Active',{ownerId:'u-sa', supportingOwnerIds:['u-mi'], carrier:'MSC', vessel:'MSC Aurora', bl:'MEDUSH4410023', containers:'4 × 40HC', etd:'2026-11-02', eta:'2026-12-09', sell:21402, budget:18800, created:'2026-07-10'}),
-  S('ZELO000002','OP-26-07-004','Q-26-07-005','Ocean Import','FCL','Hamburg → Lagos','Active',{ownerId:'u-mi', supportingOwnerIds:['u-ce'], carrier:'Hapag-Lloyd', vessel:'Hamburg Express', bl:'HLCUHAM774410', containers:'2 × 40FT', etd:'2026-11-10', eta:'2026-12-04', sell:9342, budget:8600, created:'2026-07-11'}),
-  S('ZELO000003','OP-26-09-003','Q-26-09-004','Ocean Import','Ro-Ro','Baltimore → Lagos','Active',{ownerId:'u-ce', supportingOwnerIds:['u-sa'], carrier:'Grimaldi', vessel:'Grande Lagos', bl:'GRIMBAL771002', containers:'12 vehicles', etd:'2026-11-06', eta:'2026-11-27', sell:20796, budget:19100, created:'2026-09-08'}),
-  S('ZELO000004','OP-26-08-006','Q-26-08-006','Air Export','Air Freight','Port Harcourt → Aberdeen','Active',{ownerId:'u-ao', supportingOwnerIds:['u-ce'], carrier:'KLM Cargo', bl:'MAWB-074-55102231', containers:'1,200 kg', etd:'2026-11-29', eta:'2026-12-01', sell:4457, budget:3950, created:'2026-08-10'}),
-  S('ZELO000005','OP-26-08-010',null,'Air Export','Air Freight','Lagos → Paris','Active',{ownerId:'u-ao', carrier:'Air France Cargo', bl:'MAWB-057-88120044', containers:'340 kg', etd:'2026-11-30', eta:'2026-12-01', sell:6400, budget:5100, created:'2026-08-19'}),
-  S('ZELO000006','OP-26-07-002','Q-26-07-003','Ocean Import','FCL','Shanghai → Lagos','Completed',{ownerId:'u-sa', carrier:'MSC', vessel:'MSC Leonie', bl:'MEDUSH4398811', containers:'4 × 40HC', etd:'2026-08-01', eta:'2026-09-08', sell:21402, budget:18800, created:'2026-07-12'}),
-  S('ZELO000007','OP-26-09-009',null,'Air Export','Air Freight','Lagos → Amsterdam','Active',{ownerId:'u-td', supportingOwnerIds:['u-ao'], carrier:'KLM Cargo', bl:'MAWB-074-55109932', containers:'2,050 kg', etd:'2026-12-02', eta:'2026-12-03', sell:22500, budget:19200, created:'2026-09-15'}),
-  S('ZELO000008','OP-26-10-015',null,'Ocean Export','FCL','Apapa → Rotterdam','Active',{ownerId:'u-mi', supportingOwnerIds:['u-td'], carrier:'Maersk', vessel:'Maersk Lagos', bl:'MAEU225118870', containers:'4 × 40FT', etd:'2026-11-22', eta:'2026-12-12', sell:30000, budget:26100, created:'2026-10-16'}),
-  S('ZELO000009','OP-26-10-011',null,'Haulage','Break Bulk','Lomé → Cotonou','Active',{ownerId:'u-ce', supportingOwnerIds:['u-ao'], carrier:'OnePort Haulage', bl:'CMR-LFW-20931', containers:'6 trucks', etd:'2026-11-25', eta:'2026-11-29', sell:51000, budget:47800, created:'2026-10-08'}),
-  S('ZELO000010','OP-26-10-020',null,'Ocean Export','FCL','Apapa → Antwerp','Cancelled',{ownerId:'u-sa', carrier:'CMA CGM', bl:null, containers:'2 × 20FT', sell:14200, budget:12300, created:'2026-10-25'}),
+  S('ZILOS26070001','OP-26-07-002','Q-26-07-003','Ocean Import','FCL','Shanghai → Lagos','Active',{ownerId:'u-sa', supportingOwnerIds:['u-mi'], carrier:'MSC', vessel:'MSC Aurora', bl:'MEDUSH4410023', containers:'4 × 40HC', etd:'2026-11-02', eta:'2026-12-09', sell:21402, budget:18800, created:'2026-07-10'}),
+  S('ZILOS26070002','OP-26-07-004','Q-26-07-005','Ocean Import','FCL','Hamburg → Lagos','Active',{ownerId:'u-mi', supportingOwnerIds:['u-ce'], carrier:'Hapag-Lloyd', vessel:'Hamburg Express', bl:'HLCUHAM774410', containers:'2 × 40FT', etd:'2026-11-10', eta:'2026-12-04', sell:9342, budget:8600, created:'2026-07-11'}),
+  S('ZILOS26090001','OP-26-09-003','Q-26-09-004','Ocean Import','Ro-Ro','Baltimore → Lagos','Active',{ownerId:'u-ce', supportingOwnerIds:['u-sa'], carrier:'Grimaldi', vessel:'Grande Lagos', bl:'GRIMBAL771002', containers:'12 vehicles', etd:'2026-11-06', eta:'2026-11-27', sell:20796, budget:19100, created:'2026-09-08'}),
+  S('ZEPHC26080001','OP-26-08-006','Q-26-08-006','Air Export','Air Freight','Port Harcourt → Aberdeen','Active',{ownerId:'u-ao', supportingOwnerIds:['u-ce'], carrier:'KLM Cargo', bl:'MAWB-074-55102231', containers:'1,200 kg', etd:'2026-11-29', eta:'2026-12-01', sell:4457, budget:3950, created:'2026-08-10'}),
+  S('ZELOS26080001','OP-26-08-010',null,'Air Export','Air Freight','Lagos → Paris','Active',{ownerId:'u-ao', carrier:'Air France Cargo', bl:'MAWB-057-88120044', containers:'340 kg', etd:'2026-11-30', eta:'2026-12-01', sell:6400, budget:5100, created:'2026-08-19'}),
+  S('ZILOS26070003','OP-26-07-002','Q-26-07-003','Ocean Import','FCL','Shanghai → Lagos','Completed',{ownerId:'u-sa', carrier:'MSC', vessel:'MSC Leonie', bl:'MEDUSH4398811', containers:'4 × 40HC', etd:'2026-08-01', eta:'2026-09-08', sell:21402, budget:18800, created:'2026-07-12'}),
+  S('ZELOS26090001','OP-26-09-009',null,'Air Export','Air Freight','Lagos → Amsterdam','Active',{ownerId:'u-td', supportingOwnerIds:['u-ao'], carrier:'KLM Cargo', bl:'MAWB-074-55109932', containers:'2,050 kg', etd:'2026-12-02', eta:'2026-12-03', sell:22500, budget:19200, created:'2026-09-15'}),
+  S('ZELOS26100001','OP-26-10-015',null,'Ocean Export','FCL','Apapa → Rotterdam','Active',{ownerId:'u-mi', supportingOwnerIds:['u-td'], carrier:'Maersk', vessel:'Maersk Lagos', bl:'MAEU225118870', containers:'4 × 40FT', etd:'2026-11-22', eta:'2026-12-12', sell:30000, budget:26100, created:'2026-10-16'}),
+  S('ZELOS26100002','OP-26-10-011',null,'Haulage','Break Bulk','Lomé → Cotonou','Active',{ownerId:'u-ce', supportingOwnerIds:['u-ao'], carrier:'OnePort Haulage', bl:'CMR-LFW-20931', containers:'6 trucks', etd:'2026-11-25', eta:'2026-11-29', sell:51000, budget:47800, created:'2026-10-08'}),
+  S('ZELOS26100003','OP-26-10-020',null,'Ocean Export','FCL','Apapa → Antwerp','Cancelled',{ownerId:'u-sa', carrier:'CMA CGM', bl:null, containers:'2 × 20FT', sell:14200, budget:12300, created:'2026-10-25'}),
 ];
 
 /* ---------- notifications (topbar bell) ---------- */
@@ -234,6 +234,6 @@ D.notifications = [
   { id:'n1', text:'Fuad plc deal is ready for Qualified — Finance review requested.', href:'#crm--deal--OP-26-11-028', at:'2026-11-28T09:05', unread:true },
   { id:'n2', text:'Quote Q-26-11-023 is below the 10% margin floor and needs approval.', href:'#quotes--Q-26-11-023', at:'2026-11-27T17:21', unread:true },
   { id:'n3', text:'3 ocean rates expire within 7 days.', href:'#rates', at:'2026-11-27T08:00', unread:true },
-  { id:'n4', text:'ZELO000003 vessel arrived at Lagos — discharge milestone due.', href:'#shipments--ZELO000003', at:'2026-11-27T06:40', unread:false },
+  { id:'n4', text:'ZILOS26090001 vessel arrived at Lagos — discharge milestone due.', href:'#shipments--ZILOS26090001', at:'2026-11-27T06:40', unread:false },
 ];
 })();

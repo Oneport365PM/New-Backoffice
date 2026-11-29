@@ -147,7 +147,7 @@ OP.emit = (evt, payload) => (subs[evt]||[]).slice().forEach(fn => { try { fn(pay
    OP.register('crm', { title:'CRM', icon:'crm', render(el, parts, ctx){...}, crumbs?(parts) })
    OP.go('crm','deal','OP-26-11-023')  or  OP.go('#crm--deal--OP-26-11-023')
 */
-OP.RAIL = ['crm','rates','users','shipments','rfq','quotes','expenses','leadership'];
+OP.RAIL = ['crm','rates','users','shipments','rfq','quotes','finance','leadership'];
 OP.register = (key, def) => { OP.modules[key] = Object.assign({ key }, def); if (OP._booted) OP._renderRail(); };
 OP.link = (...parts) => '#' + parts.filter(p => p != null && p !== '').join('--');
 OP.go = (...parts) => {
@@ -288,6 +288,16 @@ OP._renderRail = () => {
   });
 };
 OP.refreshRail = () => OP._renderRail();
+/** Shipment job number, as in the live Backoffice: Z + I/E (import/export) + branch code + YYMM + 4-digit sequence,
+    e.g. ZILOS26110004. OP.nextShipmentId({mode:'Ocean Import', branch:'Lagos', date:'2026-11-28'}) */
+OP.BRANCH_CODES = { 'Lagos':'LOS', 'Port Harcourt':'PHC', 'Abuja':'ABV', 'Kano':'KAN' };
+OP.nextShipmentId = ({ mode='', branch='Lagos', date=OP.TODAY } = {}) => {
+  const dir = /import/i.test(mode) ? 'I' : 'E';
+  const d = OP.fmt.toDate(date); const ym = String(d.getFullYear()).slice(2) + String(d.getMonth()+1).padStart(2,'0');
+  const prefix = 'Z' + dir + (OP.BRANCH_CODES[branch] || 'LOS') + ym;
+  const used = (OP.data.shipments||[]).map(s => s.id).filter(id => id.startsWith(prefix)).map(id => +id.slice(prefix.length));
+  return prefix + String((used.length ? Math.max(...used) : 0) + 1).padStart(4,'0');
+};
 OP.boot = () => {
   OP._booted = true;
   const me = OP.me();
@@ -310,5 +320,8 @@ OP.switchUser = () => {
     actions:[{label:'Cancel'},{label:'Switch', kind:'dark', onClick:(close, root)=>{ OP.data.currentUserId = root.querySelector('#sw-user').value; close(); OP.qs('#rail-me').textContent = OP.me().initials; OP.emit('user', OP.me()); OP.toast(`Now viewing as ${OP.me().name}`); OP.refresh(); }}]});
 };
 /** role-based permission check used by modules: OP.can('rates.upload') */
-OP.can = (perm) => { const me = OP.me(); if (!me) return false; const role = (OP.data.roles||[]).find(r => r.name === me.role); if (!role) return false; return role.permissions.includes('*') || role.permissions.includes(perm) || role.permissions.includes(perm.split('.')[0]+'.*'); };
+OP.can = (perm) => { const me = OP.me(); if (!me) return false;
+  // per-user module permissions (set in User Management) win over role defaults
+  if (Array.isArray(me.permissions)) { const p = me.permissions; return p.includes('*') || p.includes(perm) || p.includes(perm.split('.')[0]+'.*'); }
+  const role = (OP.data.roles||[]).find(r => r.name === me.role); if (!role) return false; return role.permissions.includes('*') || role.permissions.includes(perm) || role.permissions.includes(perm.split('.')[0]+'.*'); };
 })();

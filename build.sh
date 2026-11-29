@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")"
 python3 - <<'PY'
 import os
-ORDER="crm rates users shipments rfq quotes expenses leadership".split()
+ORDER="crm rates users shipments rfq quotes finance expenses leadership".split()
 css=open('css/base.css').read()
 for m in ORDER:
     p=f'modules/{m}.css'
