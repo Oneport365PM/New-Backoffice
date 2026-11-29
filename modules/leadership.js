@@ -185,7 +185,10 @@ function shipmentModel(s){
   };
   const stages = a.stages.map((c, si) => ({ label: STAGES[si], steps: si < 2 ? c.tasks.map(taskStep) : c.indicators.filter(i => i.ev.state !== 'na').map(indStep),
     href: si === 0 ? (deal ? OP.link('crm', 'deal', deal.id) : null) : si === 1 ? (q ? OP.link('quotes', q.id) : null) : OP.link('shipments', s.id, 'progress') }));
-  return finish({ kind:'shipment', key:'s:' + s.id, id:s.id, ref:s, customer:s.customer, route:`${s.route} (${modeWord(s)})`, value:s.sell, currency:s.currency || 'USD',
+  const rfqRec = rfqId ? OP.rfq(rfqId) : deal && (deal.rfqIds || []).map(OP.rfq).filter(Boolean).slice(-1)[0];
+  const qRec = q || (deal && (deal.quoteIds || []).map(OP.quote).filter(Boolean).slice(-1)[0]);
+  return finish({ kind:'shipment', key:'s:' + s.id, id:s.id, primary: deal ? deal.id : s.id, child: deal ? s.id : 'No deal', noDeal: !deal,
+    linked: [rfqRec && ['RFQ', rfqRec.id, OP.link('rfq', rfqRec.id)], qRec && ['Quote', qRec.id, OP.link('quotes', qRec.id)], ['Shipment', s.id, OP.link('shipments', s.id)]].filter(Boolean), ref:s, customer:s.customer, route:`${s.route} (${modeWord(s)})`, value:s.sell, currency:s.currency || 'USD',
     owner: deal ? uname(deal.ownerId) : (ops ? ops.name : '—'), ownerLabel: deal ? 'Deal owner' : 'Ops owner', ownerId: deal ? deal.ownerId : s.ownerId, created: deal ? deal.created : s.created, createdAt: deal ? S().dealTimeline(deal, null, null).created : null,
     lost: s.status === 'Cancelled', lostLabel:'Cancelled', complete: s.status === 'Completed', stages, status: s.status });
 }
@@ -223,7 +226,8 @@ function dealModel(d){
     if (open.waiting) open.status = 'waiting';
     else if (open.overdueFlag || (open.due && open.due.getTime() < nowMs())) open.status = 'overdue';
   }
-  return finish({ kind:'deal', key:'d:' + d.id, id:d.id, ref:d, customer:d.name, route: d.route || (rfq ? `${(rfq.origin || '').split(/[,(]/)[0].trim()} → ${(rfq.destination || '').split(/[,(]/)[0].trim()}` : d.product), value:d.amount, currency:d.currency || 'USD',
+  return finish({ kind:'deal', key:'d:' + d.id, id:d.id, primary:d.id, child: q ? q.id : rfq ? rfq.id : '',
+    linked: [rfq && ['RFQ', rfq.id, OP.link('rfq', rfq.id)], q && ['Quote', q.id, OP.link('quotes', q.id)]].filter(Boolean), ref:d, customer:d.name, route: d.route || (rfq ? `${(rfq.origin || '').split(/[,(]/)[0].trim()} → ${(rfq.destination || '').split(/[,(]/)[0].trim()}` : d.product), value:d.amount, currency:d.currency || 'USD',
     owner, ownerLabel:'Deal owner', ownerId:d.ownerId, created:d.created, createdAt:tl.created, lost, lostLabel: d.lostReason ? 'Lost · ' + d.lostReason : 'Lost', complete:false, stages, status: lost ? 'Lost' : d.stage });
 }
 
@@ -245,7 +249,7 @@ function filtered(rows){
   return rows.filter(r => {
     if (ui.show === 'open' && (r.lost || r.health === 'complete')) return false;
     if (['delayed','waiting','complete','lost'].includes(ui.show) && r.health !== ui.show) return false;
-    return !q || [r.id, r.customer, r.route, r.owner].some(v => String(v || '').toLowerCase().includes(q));
+    return !q || [r.primary, r.id, ...(r.linked || []).map(x => x[1]), r.customer, r.route, r.owner].some(v => String(v || '').toLowerCase().includes(q));
   });
 }
 function track(r){
@@ -253,8 +257,8 @@ function track(r){
   return `<div class="ld-track">${r.stages.map((st, i) => `<span class="ld-seg ${st.state}" style="flex:${SEG_W[i]}">${st.state === 'progress' ? `<span class="ld-stepchip" title="${esc(r.curStep)}">${esc(r.curStep)}</span>` : ''}</span>`).join('')}</div>`;
 }
 function rowHtml(r){
-  return `<div class="ld-row" data-key="${esc(r.key)}" tabindex="0" role="button" aria-label="Open ${esc(r.id)}">
-    <div class="ld-who"><div class="ld-id">${esc(r.id)}${r.dot ? `<span class="ld-dot ${r.dot}" title="${r.dot === 'red' ? 'Delayed or overdue' : 'Waiting on someone'}"></span>` : ''}</div><div class="ld-cust">${esc(r.customer)}</div></div>
+  return `<div class="ld-row" data-key="${esc(r.key)}" tabindex="0" role="button" aria-label="Open ${esc(r.primary)}${r.kind === 'shipment' ? ' · ' + esc(r.id) : ''}">
+    <div class="ld-who"><div class="ld-id"><span class="ld-pid">${esc(r.primary)}</span>${r.child ? `<span class="ld-child ${r.noDeal ? 'nodeal' : ''}">· ${esc(r.child)}</span>` : ''}${r.dot ? `<span class="ld-dot ${r.dot}" title="${r.dot === 'red' ? 'Delayed or overdue' : 'Waiting on someone'}"></span>` : ''}</div><div class="ld-cust">${esc(r.customer)}</div></div>
     ${track(r)}</div>`;
 }
 function drawList(root){
@@ -324,7 +328,10 @@ function openDrawer(key, root){
   const draw = () => {
     r = allRows().find(x => x.key === key) || r;
     const w = dr.root, cur = r.stages[Math.min(r.curStage, 3)];
-    w.querySelector('.op-drawer-head > div').innerHTML = `<h3 class="ld-dtitle">${esc(r.id)}</h3><div class="ld-dsub">${esc(r.customer)}</div>`;
+    w.querySelector('.op-drawer-head > div').innerHTML = `<h3 class="ld-dtitle">${esc(r.primary)}</h3><div class="ld-dsub">${esc(r.customer)}${r.noDeal ? ' · <span class="ld-nodeal">No deal linked</span>' : ''}</div>
+      ${(() => { const deal = r.kind === 'deal' ? r.ref : (r.ref.dealId && OP.deal(r.ref.dealId)); const sibs = deal ? (deal.shipmentIds || []).filter(x => x !== r.id && OP.shipment(x)) : [];
+        const items = r.linked.concat(r.kind === 'deal' ? (deal.shipmentIds || []).filter(x => OP.shipment(x)).map(x => ['Shipment', x, OP.link('shipments', x)]) : []);
+        return items.length ? `<div class="ld-linked"><span class="ld-lk">Linked records</span>${items.map(([t, id, h], i) => `${i ? `<span class="ld-arrow">→</span>` : ''}<a href="${h}" title="${t}">${esc(id)}</a>`).join('')}${sibs.length ? `<span class="ld-sibs">also ${sibs.map(x => `<a href="${OP.link('shipments', x)}">${esc(x)}</a>`).join(', ')}</span>` : ''}</div>` : ''; })()}`;
     const curLabel = r.lost ? r.lostLabel : r.curStage > 3 ? 'Complete' : `${cur.label} · ${r.curStep}`;
     w.querySelector('.ld-dbody').innerHTML = `
       <div class="ld-facts">

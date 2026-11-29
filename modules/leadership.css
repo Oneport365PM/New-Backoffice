@@ -129,3 +129,13 @@
   .ld-cust{font-size:12.5px}
   .ld-stepchip{font-size:12px;padding:2px 8px}
 }
+.ld-id{min-width:0;flex-wrap:nowrap}
+.ld-pid{white-space:nowrap}
+.ld-child{font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;letter-spacing:0}
+.ld-child.nodeal{font-style:italic}
+.ld-nodeal{font-style:italic}
+.ld-linked{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:10px;font-size:13px}
+.ld-linked a{color:var(--rail);font-weight:600;text-decoration:underline;text-decoration-color:rgba(2,56,25,.3);text-underline-offset:2px}
+.ld-lk{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);margin-right:4px}
+.ld-arrow{color:var(--muted)}
+.ld-sibs{color:var(--muted);font-size:12px;margin-left:6px}

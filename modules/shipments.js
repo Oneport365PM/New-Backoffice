@@ -521,7 +521,10 @@ EXTRA.forEach((r, i) => {
   const created = OP.fmt.iso(new Date(nowMs() - (20 + i * 2) * DAY));
   const id = newShipmentId(mode, branchFor(mode, origin, destination), created);
   const ownerId = SRC_USER[owner];
-  D.shipments.push({ id, dealId:null, quoteId:null, companyId, customer: co ? co.name : companyId, mode, serviceType, route, status, ownerId,
+  // attach to the customer's closed-won deal (the OP-YYYY-NNN parent) when one exists
+  const parent = D.deals.find(d => d.companyId === companyId && d.outcome === 'won');
+  if (parent) (parent.shipmentIds = parent.shipmentIds || []).push(id);
+  D.shipments.push({ id, dealId: parent ? parent.id : null, quoteId:null, companyId, customer: co ? co.name : companyId, mode, serviceType, route, status, ownerId,
     supportingOwnerIds: [...new Set(supp.map(u => SRC_USER[u]))].filter(u => u !== ownerId), carrier, vessel: /Ocean/.test(mode) ? carrier + ' ' + ['Lagos','Accra','Tema','Onne','Lekki'][i % 5] : null,
     bl, containers, etd:null, eta:null, created, sell, budget: Math.round(sell * 0.87), currency:'USD',
     serviceId, incoterm, origin, destination, pol, pod });
@@ -689,7 +692,7 @@ const SRC_ICON = { Terminal:'building', Vessel:'anchor', Flight:'plane', Haulage
 const sourceChip = d => d.source === 'OUTLOOK' ? `<span class="chip chip-grey sh-chip-sm">${OP.icon('mail', 11)}Outlook</span>` : d.source === 'WATI' ? `<span class="chip chip-green sh-chip-sm">${OP.icon('whatsapp', 11)}WhatsApp</span>` : `<span class="chip chip-grey sh-chip-sm">Manual</span>`;
 const emptyRow = (cols, text) => `<tr><td colspan="${cols}"><div class="empty" style="padding:28px 12px">${esc(text)}</div></td></tr>`;
 const cityOf = loc => String(loc || '').split(',')[0].trim();
-function emitShip(id){ OP.emit('data', { type:'shipment', id }); try { (OP.refreshRail || OP._renderRail)(); } catch(e){} }
+function emitShip(id){ OP.emit('data', { type:'shipment', id }); }
 
 const ui = { listQ:'', listStatus:'', listSla:'', listMode:'', tab:'overview', commFilter:'all', commSearch:'', selThread:null, readThreads:new Set(), lastShip:null };
 
@@ -1439,7 +1442,6 @@ function openContainer(ctx, cid){
    ========================================================================== */
 OP.register('shipments', {
   title:'Shipments', icon:'ship',
-  badge: () => D.shipments.filter(s => slaOf(s) === 'Breached').length || null,
   render(el, parts){
     const root = OP.h('<div class="sh-root"></div>'); el.append(root);
     if (!OP.can('shipments.view')){ root.innerHTML = `<div class="empty"><div class="e-ico">${OP.icon('lock', 24)}</div><h3>No access to Shipments</h3><p>Your role can't view shipments. Ask an admin to add the Shipments permission.</p></div>`; return; }
