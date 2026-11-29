@@ -1281,6 +1281,57 @@ button.rq-doc:hover{border-color:var(--rail)}
 .rq-fdl:hover{background:var(--surface-2);color:var(--rail)}
 @media (max-width:560px){.rq .toolbar .select{flex:1;min-width:0}.rq-foot{flex-direction:column;align-items:flex-start}}
 
+/* ---- round 5: live "Create new RFQ" form (outlined fields, label on the border) ---- */
+.rq-form2{max-width:670px;padding:22px 20px 18px;border-radius:12px}
+.rq-ftitle{font-size:18px;font-weight:700;color:var(--rail)}
+.rq-fsub{font-size:12px;color:var(--ink-2);margin:2px 0 18px}
+.rq-g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+.rq-g2 .rq-full{grid-column:1/-1}
+.rq-of-w{min-width:0;display:flex;flex-direction:column;gap:3px}
+.rq-of{position:relative;display:flex;align-items:center;min-height:42px;border:1px solid var(--rail);border-radius:6px;background:var(--surface);min-width:0}
+.rq-of:focus-within{box-shadow:0 0 0 3px var(--lime-soft)}
+.rq-of>label{position:absolute;top:-8px;left:8px;padding:0 4px;background:var(--surface);font-size:10.5px;font-weight:500;color:var(--ink);line-height:14px;white-space:nowrap;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis}
+.rq-of>label .req{color:var(--bad);margin-left:1px}
+.rq-of input,.rq-of select,.rq-of textarea{border:0;outline:0;background:transparent;width:100%;min-width:0;padding:10px 12px;font-size:13px;color:var(--ink);appearance:none;-webkit-appearance:none}
+.rq-of input::placeholder,.rq-of textarea::placeholder{color:var(--muted)}
+.rq-of select{padding-right:34px;cursor:pointer}
+.rq-of select:invalid,.rq-of select option[value=""]{color:var(--muted)}
+.rq-of .rq-chev{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--ink-2);line-height:0}
+.rq-of input[list]{padding-right:34px}
+.rq-of input[list]::-webkit-calendar-picker-indicator{opacity:0}
+.rq-of.dis{border-color:var(--line-2)}
+.rq-of.dis select{color:var(--muted);cursor:not-allowed}
+.rq-of.ro{border-style:dashed;border-color:var(--line-2);background:var(--surface-2)}
+.rq-of.ro>label{background:linear-gradient(var(--surface) 50%, var(--surface-2) 50%)}
+.rq-ro{padding:10px 12px;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rq-of.area{align-items:stretch}
+.rq-of textarea{min-height:76px;resize:vertical}
+.rq-of.bad{border-color:var(--bad)}
+.rq-of.bad>label{color:var(--bad)}
+.rq-err{font-size:11px;color:var(--bad);padding-left:4px}
+.rq-pre{display:flex;align-items:center;flex:none;border-right:1px solid var(--line);margin:8px 0}
+.rq-pre select{width:auto;padding:2px 22px 2px 10px;font-size:12px;font-weight:600;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' fill='none' stroke='%237a8278' stroke-width='2.4' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center}
+.rq-unit-ro{padding:2px 10px;font-size:12px;font-weight:600}
+.rq-up{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:10px 12px;font-size:12.5px;color:var(--ink-2);cursor:pointer;min-width:0}
+.rq-up span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rq-same{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;font-size:12.5px;color:var(--ink-2);align-self:center}
+.rq-same span{flex-basis:100%}
+.rq-same label,.rq-chk{display:inline-flex;align-items:center;gap:6px;color:var(--ink);cursor:pointer;font-size:12.5px}
+.rq-same input,.rq-chk input{accent-color:var(--lime-hover);width:15px;height:15px;margin:0}
+.rq-more{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.rq-ctr2{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px 14px}
+.rq-ctr2-h{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;margin-bottom:12px}
+.rq-sh2{font-size:13.5px;font-weight:600;margin:24px 0 14px;color:var(--ink)}
+.rq-h4b{font-size:13px;font-weight:600;margin:18px 0 12px;color:var(--ink)}
+.rq-tile{display:flex;align-items:center;gap:8px;height:38px;padding:0 14px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);font-size:12.5px;font-weight:500;color:var(--ink);text-align:left}
+.rq-tile:hover{border-color:var(--rail)}
+.rq-tile.on{background:var(--ok-soft);border-color:var(--rail)}
+.rq-where{margin-top:16px;font-size:12.5px;color:var(--ink-2);display:flex;flex-direction:column;gap:8px}
+.rq-where .row-tight{gap:18px;flex-wrap:wrap}
+.rq-foot2{display:flex;justify-content:flex-end;gap:10px;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.rq-foot2 .btn-primary.rq-off{background:var(--lime-soft);color:var(--muted)}
+@media (max-width:560px){.rq-g2{grid-template-columns:minmax(0,1fr)}.rq-form2{padding:18px 14px}}
+
 /* ===== module: quotes ===== */
 /* Quotes module — every selector is scoped with .qt / qt-
    Master-detail like the live Quotes screen: ALL QUOTES list left, quote right. */
