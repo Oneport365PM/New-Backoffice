@@ -356,3 +356,4 @@ table.tbl{width:100%;border-collapse:collapse}
 .esc-toggle{flex:none;border:1px solid var(--line-2);background:var(--surface);border-radius:8px;width:30px;height:30px;display:grid;place-items:center;color:var(--ink-2)}
 .esc-toggle:hover{border-color:var(--rail);color:var(--rail)}
 @media (max-width:760px){.alerts .al-btn{width:32px}}
+[hidden]{display:none!important}

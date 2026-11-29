@@ -111,19 +111,23 @@ OP.escalationTick = () => {
     });
   });
   if (changed) { OP.emit('data', { type:'escalation' }); OP._renderAlerts(); }
-  fresh.forEach(e => { if (OP.canSeeEscalation(e)) OP.toast(`${e.level === 2 ? 'L2 escalation → CEO' : 'L1 escalation → ' + e.recipient}: ${e.title} · ${e.label}`, e.level === 2 ? 'error' : 'success'); });
+  fresh.forEach(e => { if (OP.isRecipient(e.level) || isMine(e)) OP.toast(isMine(e) && !OP.isRecipient(e.level) ? `Your task was escalated (L${e.level} → ${e.recipient}): ${e.title} · ${e.label}` :`${e.level === 2 ? 'L2 escalation → CEO' : 'L1 escalation → ' + e.recipient}: ${e.title} · ${e.label}`, e.level === 2 ? 'error' : 'success'); });
 };
 
-/* ---------- visibility & read state ---------- */
-const RECIPIENT_PERSONAS = ['hos','hof','hoc','hoo','ceo','coo'];
-OP.isEscalationRecipient = () => RECIPIENT_PERSONAS.includes(OP.persona()?.id);
-OP.canSeeEscalation = (e) => {
-  const p = OP.persona(); if (!p || p.customer) return false;
-  if (RECIPIENT_PERSONAS.includes(p.id)) return true;            // every L1/L2 recipient sees all escalations
-  const me = OP.me(); return !!me && e.ownerUserId === me.id;     // others see escalations on their own work
-};
+/* ---------- visibility & read state ----------
+   Amber (L1) and red (L2) buttons exist only for that level's recipients:
+     L1 recipients: Head of Sales, Head of Finance, Head of Commercial, Head of Ops, CEO (margin check)
+     L2 recipient : CEO
+   Recipients see every escalation of their level there. Everyone else gets
+   escalations on their own tasks through the bell, mixed with notifications. */
+const L1_RECIPIENTS = ['hos','hof','hoc','hoo','ceo'], L2_RECIPIENTS = ['ceo'];
+OP.isRecipient = (level) => (level === 2 ? L2_RECIPIENTS : L1_RECIPIENTS).includes(OP.persona()?.id);
+OP.isEscalationRecipient = () => OP.isRecipient(1) || OP.isRecipient(2);
+const isMine = (e) => { const me = OP.me(); return !!me && !OP.isCustomer?.() && e.ownerUserId === me.id; };
+OP.canSeeEscalation = (e) => OP.isRecipient(e.level) || isMine(e);
+OP.escalationsFor = (level) => OP.isRecipient(level) ? (D.escalations||[]).filter(e => e.level === level) : [];
+OP.myEscalations = () => (D.escalations||[]).filter(isMine);
 const pid = () => OP.persona()?.id || 'me';
-OP.escalationsFor = (level) => (D.escalations||[]).filter(e => e.level === level && OP.canSeeEscalation(e));
 const isRead = e => !!(e.readBy && e.readBy[pid()]);
 const setRead = (e, v) => { e.readBy = Object.assign({}, e.readBy); if (v) e.readBy[pid()] = true; else delete e.readBy[pid()]; };
 
@@ -133,12 +137,12 @@ OP._renderAlerts = () => {
   const wrap = OP.qs('#tb-alerts'); if (!wrap) return;
   const showEsc = !OP.isCustomer?.();
   wrap.hidden = !showEsc;   // the customer persona sees no internal notifications or escalations
-  [['#tb-l1',1],['#tb-l2',2]].forEach(([sel, lvl]) => { const b = OP.qs(sel); if (!b) return; b.hidden = !showEsc; b.querySelector('.b-dot')?.remove(); const n = OP.escalationsFor(lvl).filter(e => !isRead(e)).length; if (n) b.append(OP.h(`<span class="b-dot">${n}</span>`)); });
+  [['#tb-l1',1],['#tb-l2',2]].forEach(([sel, lvl]) => { const b = OP.qs(sel); if (!b) return; b.hidden = !showEsc || !OP.isRecipient(lvl); b.querySelector('.b-dot')?.remove(); const n = OP.escalationsFor(lvl).filter(e => !isRead(e)).length; if (n) b.append(OP.h(`<span class="b-dot">${n}</span>`)); });
   OP._renderBell();
 };
 OP._openEscalations = (level, anchor) => {
   const existing = OP.qs('.esc-panel'); if (existing) { const same = existing.dataset.level === String(level); existing.remove(); if (same) return; }
-  OP.qs('.notif-panel')?.remove();
+  OP.qsa('.notif-panel').forEach(x => x.remove());
   const st = { filter: 'open' };
   const p = OP.h(`<div class="notif-panel esc-panel esc-l${level}" data-level="${level}" role="dialog" aria-label="Level ${level} escalations"></div>`);
   const draw = () => {
@@ -146,7 +150,7 @@ OP._openEscalations = (level, anchor) => {
     const list = all.filter(e => st.filter === 'all' ? true : st.filter === 'unread' ? !isRead(e) : e.status === 'open');
     const unread = all.filter(e => !isRead(e)).length;
     p.innerHTML = `<div class="np-head"><span>${level === 1 ? 'L1 escalations' : 'L2 escalations · CEO'}</span><button class="link" data-all>Mark all read</button></div>
-      <div class="esc-sub">${OP.isEscalationRecipient() ? 'You see every escalation as an escalation recipient.' : 'Escalations on work you own.'} Demo timings: 1–3 min.</div>
+      <div class="esc-sub">Every ${level === 1 ? 'L1' : 'L2'} escalation, kept apart from normal notifications. Demo timings: 1–3 min.</div>
       <div class="esc-tabs">${[['open','Open'],['unread',`Unread (${unread})`],['all','All']].map(([k,l]) => `<button data-f="${k}" class="${st.filter===k?'on':''}">${l}</button>`).join('')}</div>
       ${list.length ? list.map(e => `<div class="notif-item esc-item ${isRead(e)?'':'unread'}" data-id="${OP.esc(e.id)}">
         <span class="esc-ic l${e.level}">${OP.icon(e.level===2?'alert':'clock',14,2)}</span>
@@ -166,6 +170,40 @@ OP._openEscalations = (level, anchor) => {
   setTimeout(() => document.addEventListener('click', function off(ev){ if (!p.contains(ev.target) && !ev.target.closest('#tb-alerts')) { p.remove(); document.removeEventListener('click', off); } }), 0);
 };
 
+/* ---------- bell: normal notifications + escalations on my own tasks ---------- */
+OP._renderBell = () => {
+  const b = OP.qs('#tb-bell'); if (!b) return;
+  const n = (D.notifications||[]).filter(x => x.unread).length + OP.myEscalations().filter(e => !isRead(e)).length;
+  b.querySelector('.b-dot')?.remove();
+  if (n) b.append(OP.h(`<span class="b-dot">${n}</span>`));
+};
+OP._openNotifs = () => {
+  const open = OP.qs('.notif-panel:not(.esc-panel)'); if (open) { open.remove(); return; }
+  OP.qs('.esc-panel')?.remove();
+  const p = OP.h(`<div class="notif-panel" role="dialog" aria-label="Notifications"></div>`);
+  const draw = () => {
+    const notes = (D.notifications||[]).map(n => ({ kind:'n', at: new Date(n.at), unread: !!n.unread, ref:n }));
+    const escs = OP.myEscalations().map(e => ({ kind:'e', at: new Date(e.at), unread: !isRead(e), ref:e }));
+    const items = [...escs, ...notes].sort((a, b) => b.at - a.at);
+    p.innerHTML = `<div class="np-head"><span>Notifications</span><button class="link" data-all>Mark all read</button></div>
+      ${items.length ? items.map((it, i) => it.kind === 'e' ? `<div class="notif-item esc-item ${it.unread?'unread':''}" data-i="${i}">
+          <span class="esc-ic l${it.ref.level}">${OP.icon(it.ref.level===2?'alert':'clock',14,2)}</span>
+          <div class="esc-body"><div class="esc-top"><b>Your task was escalated</b>${it.ref.status==='resolved'?OP.chip('Resolved','green'):OP.chip('L'+it.ref.level+' → '+it.ref.recipient, it.ref.level===2?'red':'gold')}</div>
+            <div>${OP.esc(it.ref.title)} · ${OP.esc(it.ref.label)}</div>
+            <div class="n-time">SLA ${OP.esc(it.ref.sla)} · ${it.ref.status==='resolved' ? 'resolved ' + ago(it.ref.resolvedAt) : 'breached ' + ago(it.ref.at)} · ${OP.esc(it.ref.detail)}</div></div>
+          <button class="esc-toggle" data-t="${i}" title="${it.unread?'Mark as read':'Mark as unread'}" aria-label="${it.unread?'Mark as read':'Mark as unread'}">${it.unread?OP.icon('check',15,2.2):OP.icon('mail',15)}</button></div>`
+        : `<div class="notif-item ${it.unread?'unread':''}" data-i="${i}">${it.unread?'<span class="dot" style="background:var(--lime-hover);margin-top:6px"></span>':'<span class="dot"></span>'}<div class="esc-body"><div>${OP.esc(it.ref.text)}</div><div class="n-time">${OP.fmt.dateTime(it.ref.at)}</div></div>
+          <button class="esc-toggle" data-t="${i}" title="${it.unread?'Mark as read':'Mark as unread'}" aria-label="${it.unread?'Mark as read':'Mark as unread'}">${it.unread?OP.icon('check',15,2.2):OP.icon('mail',15)}</button></div>`).join('')
+        : '<div class="empty">You\'re all caught up.</div>'}`;
+    const mark = (it, v) => { if (it.kind === 'e') setRead(it.ref, v); else it.ref.unread = !v; };
+    p.querySelector('[data-all]').onclick = (ev) => { ev.stopPropagation(); items.forEach(it => mark(it, true)); OP.emit('data',{type:'escalation'}); OP._renderAlerts(); draw(); };
+    OP.qsa('[data-t]', p).forEach(b => b.onclick = (ev) => { ev.stopPropagation(); const it = items[+b.dataset.t]; mark(it, it.unread); OP.emit('data',{type:'escalation'}); OP._renderAlerts(); draw(); });
+    OP.qsa('.notif-item', p).forEach(el => el.onclick = () => { const it = items[+el.dataset.i]; mark(it, true); OP.emit('data',{type:'escalation'}); p.remove(); OP._renderAlerts(); const href = it.ref.href; if (href) OP.go(href); });
+  };
+  draw(); document.body.append(p); p._redraw = draw;
+  setTimeout(() => document.addEventListener('click', function off(ev){ if (!p.contains(ev.target) && !ev.target.closest('#tb-alerts')) { p.remove(); document.removeEventListener('click', off); } }), 0);
+};
+
 OP.startEscalations = async () => {
   OP.qs('#tb-l1').onclick = (e) => { e.stopPropagation(); OP._openEscalations(1); };
   OP.qs('#tb-l2').onclick = (e) => { e.stopPropagation(); OP._openEscalations(2); };
@@ -173,6 +211,6 @@ OP.startEscalations = async () => {
   OP.on('data', (ev) => { if (ev && ev.type === 'escalation') return; OP._renderAlerts(); clearTimeout(OP._escDeb); OP._escDeb = setTimeout(OP.escalationTick, 400); });
   try { await OP.sync?.whenReady; } catch (e) {}
   ready = true; OP.escalationTick(); OP._renderAlerts();
-  clearInterval(timer); timer = setInterval(() => { OP.escalationTick(); const p = OP.qs('.esc-panel'); if (p && p._redraw) p._redraw(); }, 5000);
+  clearInterval(timer); timer = setInterval(() => { OP.escalationTick(); OP.qsa('.notif-panel').forEach(p => p._redraw && p._redraw()); }, 5000);
 };
 })();
