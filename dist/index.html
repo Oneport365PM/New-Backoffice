@@ -1583,108 +1583,144 @@ button.qt-ver:hover{border-color:var(--rail)}
 /* ===== module: leadership ===== */
 /* Leadership View — every selector scoped with ld- */
 .ld-root{min-width:0}
-.ld-intro{margin-bottom:18px}
-.ld-title{font-size:18px;font-weight:600;margin-bottom:2px}
-.ld-ico-gold{background:var(--gold-soft)!important;color:var(--gold-ink)!important}
-.ld-ico-red{background:var(--bad-soft)!important;color:var(--bad)!important}
-.ld-root .kpi .k-value.green{color:var(--ok)}
-.ld-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:-4px 0 14px;font-size:12px;color:var(--ink-2)}
-.ld-leg{display:inline-flex;align-items:center;gap:6px}
-.ld-leg .ld-glyph{width:18px;height:18px}
-.ld-card{overflow:hidden}
-.ld-group+.ld-group{border-top:1px solid var(--line)}
-.ld-group-head{display:flex;align-items:baseline;gap:10px;padding:16px 20px 6px}
-.ld-group-head h3{font-size:14.5px;font-weight:600}
-.ld-group-head span{font-size:12px;color:var(--muted)}
-.ld-tbl-wrap{overflow-x:auto}
-.ld-matrix{border-collapse:separate;border-spacing:0;width:100%;min-width:900px}
-.ld-matrix.wide{min-width:1500px}
-.ld-matrix th{font-size:12px;font-weight:600;color:var(--ink-2);text-align:left;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--surface-2)}
-.ld-matrix th.key{text-align:center;white-space:normal;min-width:92px;line-height:1.25;color:var(--rail)}
-.ld-matrix th.key small{display:block;font-weight:500;color:var(--muted);font-size:10.5px;margin-bottom:2px}
-.ld-matrix td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle;background:var(--surface)}
-.ld-matrix tr:last-child td{border-bottom:0}
-.ld-matrix tr.ld-row{cursor:pointer}
-.ld-matrix tr.ld-row:hover td{background:#fafbf7}
-.ld-matrix tr.ld-row:focus-visible{outline:2px solid var(--rail);outline-offset:-2px}
-.ld-matrix th:first-child,.ld-matrix td:first-child{padding-left:20px;position:sticky;left:0;z-index:1}
-.ld-matrix td:first-child{box-shadow:1px 0 0 var(--line)}
-.ld-ref{font-weight:600;color:var(--rail);font-size:13.5px}
-.ld-cust{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px;color:var(--ink-2)}
-.ld-route{font-size:11.5px;color:var(--muted);white-space:nowrap}
-.ld-tier1{font-weight:600;color:var(--ink);font-size:12.5px;white-space:nowrap}
-.ld-tier2{font-size:11.5px;color:var(--muted);max-width:150px;line-height:1.35}
-.ld-matrix .who .nm{font-size:12.5px}
-.ld-tasks{min-width:96px;font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
-.ld-bar{height:6px;border-radius:4px;background:var(--grey-chip);overflow:hidden;margin-top:4px}
-.ld-bar i{display:block;height:100%;background:var(--ok)}
-.ld-ms{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;position:relative}
-.ld-ms::before{content:"";position:absolute;top:11px;left:-50%;width:100%;height:2px;background:var(--line)}
-.ld-first .ld-ms::before{display:none}
-.ld-ms .lbl{font-size:11px;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}
-.ld-ms.late .lbl,.ld-ms.breached .lbl{color:var(--bad)}
-.ld-ms.breached .lbl{font-weight:700}
-.ld-ms.atrisk .lbl{color:var(--gold-ink);font-weight:600}
-.ld-ms.ontrack .lbl{color:var(--rail);font-weight:600}
-.ld-ms.na .lbl,.ld-ms.unset .lbl{font-style:italic}
-.ld-glyph{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;position:relative;z-index:1;flex:none;box-sizing:border-box}
-.ld-g-done{background:var(--ok);color:#fff}
-.ld-g-late{background:var(--surface);border:2px solid var(--bad);color:var(--bad)}
-.ld-g-breached{background:var(--bad);color:#fff}
-.ld-g-atrisk{background:var(--gold);color:var(--rail)}
-.ld-g-ontrack{background:var(--surface);border:2px solid var(--rail)}
-.ld-g-ontrack::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--rail)}
-.ld-g-upcoming{background:var(--surface);border:2px solid var(--line-2)}
-.ld-g-unset{background:var(--surface);border:1.5px dashed var(--grey-chip-line);color:var(--muted);font-size:11px;font-weight:700}
-.ld-g-na{background:var(--grey-chip);color:var(--muted);font-size:12px;font-weight:700}
-.ld-flagmark{position:absolute;top:-5px;right:-7px;width:14px;height:14px;border-radius:50%;background:var(--surface);color:var(--bad);display:grid;place-items:center;box-shadow:0 0 0 1px var(--bad-line)}
-.ld-leg .ld-g-ontrack .ld-flagmark{top:-5px;right:-7px}
+.ld-kpis{gap:16px;margin-bottom:16px}
+.ld-kpis .kpi{padding:14px 16px}
+.ld-kpis .k-label{font-size:12.5px;display:flex;align-items:center;gap:6px}
+.ld-kpis .k-value{font-size:22px;margin-top:6px}
+.ld-kpis .k-value.green{color:var(--ok)}
+.ld-kpis .k-meta{font-size:12px;margin-top:2px}
 
-/* drawer (OP.drawer + .ld-drawer) */
-.ld-drawer .op-drawer-head h3{font-size:18px}
-.ld-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 14px;font-size:12px;margin-top:12px}
-.ld-facts .k{color:var(--muted)} .ld-facts .v{color:var(--rail);font-weight:600}
-@media (max-width:560px){.ld-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.ld-dfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;width:100%}
-.ld-stage{display:grid;grid-template-columns:22px minmax(0,1fr);gap:0 12px}
-.ld-spine{display:flex;flex-direction:column;align-items:center}
-.ld-spine .line{flex:1;width:2px;background:var(--line-2);margin:4px 0}
-.ld-stage:last-child .ld-spine .line{display:none}
-.ld-sbody{padding-bottom:18px;min-width:0}
-.ld-stop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;min-height:22px}
-.ld-stop h4{font-size:14.5px;font-weight:600}
-.ld-ssub{font-size:12px;color:var(--muted);margin-top:2px}
-.ld-ind-list{margin-top:10px;display:flex;flex-direction:column;gap:8px}
-.ld-ind{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.ld-ind.unset{background:transparent;border-style:dashed}
-.ld-ind.unset .ld-ind-name b{color:var(--muted)}
-.ld-ind-top{display:flex;align-items:center;gap:10px}
-.ld-ind-top .ld-glyph{width:20px;height:20px}
-.ld-ind-top .chip{flex:none}
-.ld-ind-name{flex:1;min-width:0;display:flex;flex-direction:column}
-.ld-ind-name b{font-weight:600;color:var(--rail);font-size:13.5px}
-.ld-ind-name span{font-size:11.5px;color:var(--muted)}
-.ld-ind-no{display:inline-block;font-size:10px;font-weight:700;color:var(--muted);margin-right:5px}
-.ld-ind-body{margin:8px 0 0 30px}
-.ld-reason{font-size:12.5px;padding:7px 10px;border-radius:8px}
-.ld-reason.bad{background:var(--bad-soft);color:var(--bad)}
-.ld-reason.warn{background:var(--gold-soft);color:var(--warn)}
-.ld-team{margin-top:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
-.ld-ind .ld-team{margin-left:30px}
-.ld-team summary{cursor:pointer;padding:8px 12px;font-size:12.5px;font-weight:600;color:var(--rail);display:flex;justify-content:space-between;gap:8px;list-style:none}
-.ld-team summary::-webkit-details-marker{display:none}
-.ld-team summary .muted{font-weight:500}
-.ld-task{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 12px;border-top:1px solid var(--line);font-size:12.5px}
-.ld-task .tick{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;margin-top:1px;color:#fff}
-.ld-task .tick svg{width:10px;height:10px}
-.ld-task .tick.on{background:var(--ok);border-color:var(--ok)}
-.ld-task .tn{font-weight:600;color:var(--rail)}
-.ld-task .tm{color:var(--muted);font-size:11.5px}
-.ld-task .tf{margin-top:4px;color:var(--bad);font-size:11.5px}
-.ld-task .td{font-size:11.5px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}
-.ld-task .td span{font-weight:400;color:var(--muted)}
-.ld-task .td.bad{color:var(--bad);font-weight:700}
-.ld-task .td.ok{color:var(--ok)}
+.ld-card{padding:24px 24px 12px;border-radius:16px}
+.ld-cardhead{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.ld-cardhead h2{font-size:22px;font-weight:600;color:var(--rail)}
+.ld-tools{display:flex;gap:10px;flex-wrap:wrap;flex:1;justify-content:flex-end;min-width:0}
+.ld-tools .search{max-width:300px;min-width:180px}
+.ld-tools .input,.ld-tools .select{height:38px;font-size:13px}
+.ld-tools .select{width:auto;min-width:150px}
+.ld-legend{display:flex;flex-wrap:wrap;gap:8px 26px;margin:18px 0 14px;font-size:13.5px;color:var(--ink-2)}
+.ld-legend>span{display:inline-flex;align-items:center;gap:8px}
+.ld-sw{display:inline-block;width:32px;height:14px;border-radius:5px;border:1.5px solid var(--line-2);background:var(--surface)}
+.ld-sw.done{background:var(--rail);border-color:var(--rail)}
+.ld-sw.progress{border-color:var(--rail);background:repeating-linear-gradient(-55deg,var(--lime) 0 4px,var(--rail) 4px 5px)}
+.ld-sw.lost{border:1.5px dashed var(--bad);background:var(--bad-soft)}
+.ld-dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
+.ld-dot.red{background:var(--bad)} .ld-dot.gold{background:var(--gold)}
+
+.ld-scroll{overflow-x:auto;margin:0 -12px;padding:0 12px 6px}
+.ld-grid{min-width:860px}
+.ld-headrow{display:flex;align-items:flex-end;gap:16px;padding:6px 10px 10px;border-bottom:1px solid var(--line)}
+.ld-h0{width:260px;flex:none;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.ld-hstages{flex:1;display:flex}
+.ld-hstages span{text-align:center;font-size:15px;font-weight:600;color:var(--rail)}
+.ld-ghead{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:16px 10px 6px}
+.ld-ghead span{font-weight:500;margin-left:6px}
+.ld-row{display:flex;align-items:center;gap:16px;padding:10px;border-radius:10px;cursor:pointer;margin-top:4px}
+.ld-row:hover,.ld-row:focus-visible{background:var(--surface-2)}
+.ld-row:focus-visible{outline:2px solid var(--rail);outline-offset:-2px}
+.ld-who{width:260px;flex:none;min-width:0}
+.ld-id{font-size:16px;font-weight:600;color:var(--rail);display:flex;align-items:center;gap:8px;letter-spacing:-.01em}
+.ld-cust{font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ld-track{flex:1;display:flex;height:44px;border:1.5px solid var(--line-2);border-radius:9px;overflow:hidden;background:var(--surface)}
+.ld-seg{position:relative;display:flex;align-items:center;justify-content:center;min-width:0}
+.ld-seg+.ld-seg{box-shadow:inset 1px 0 0 var(--line)}
+.ld-seg.done{background:var(--rail)}
+.ld-seg.done+.ld-seg.done{box-shadow:inset 1px 0 0 rgba(255,255,255,.12)}
+.ld-seg.progress{background:repeating-linear-gradient(-55deg,var(--lime) 0 11px,var(--lime-hover) 11px 13px,var(--rail) 13px 14px,var(--lime-hover) 14px 15px)}
+.ld-stepchip{background:var(--surface);color:var(--rail);font-size:13px;font-weight:600;padding:3px 10px;border-radius:7px;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 2px rgba(2,56,25,.12)}
+.ld-track.lost{border:1.5px dashed var(--bad);background:var(--surface)}
+.ld-track.lost .ld-seg{box-shadow:none}
+.ld-lostchip{display:inline-flex;align-items:center;gap:6px;background:var(--bad-soft);color:var(--bad);font-size:13px;font-weight:600;padding:3px 12px;border-radius:999px}
+
+/* drawer */
+.ld-drawer{background:var(--surface)}
+.ld-drawer .op-drawer-head{padding:26px 28px 20px}
+.ld-drawer .op-x{width:44px;height:44px;border:1px solid var(--line-2);border-radius:10px;display:grid;place-items:center;color:var(--ink);background:var(--surface-2)}
+.ld-dtitle{font-size:26px!important;font-weight:700!important;color:var(--rail);letter-spacing:-.01em}
+.ld-dsub{font-size:15px;color:var(--muted);margin-top:4px}
+.ld-drawer .op-drawer-body{padding:0}
+.ld-dbody{padding:0 28px 8px}
+.ld-facts{display:grid;grid-template-columns:1.4fr 1fr 1.1fr 1fr;gap:12px 18px;padding:20px 0 16px}
+.ld-facts .k{font-size:11.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);margin-bottom:4px}
+.ld-facts .v{font-size:14.5px;color:var(--ink)}
+.ld-facts .v.gold{color:var(--gold-ink);font-weight:700}
+@media (max-width:560px){.ld-facts{grid-template-columns:1fr 1fr}.ld-dbody{padding:0 18px 8px}.ld-drawer .op-drawer-head{padding:20px 18px 16px}}
+.ld-pills{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.ld-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:7px;font-size:14px;font-weight:600;text-decoration:none}
+.ld-pill.dark{background:var(--rail);color:#fff}
+.ld-pill.soft{background:var(--lime-soft);border:1px solid #cfe9a0;color:var(--rail)}
+.ld-pill.lost{background:var(--bad-soft);border:1px dashed var(--bad);color:var(--bad)}
+.ld-pill.link-pill{border:1px solid var(--line-2);color:var(--ink-2);font-weight:500;font-size:13px}
+.ld-pill.link-pill:hover{border-color:var(--rail);color:var(--rail)}
+.ld-dlegend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px!important;background:var(--surface-2);margin:0 -28px;padding:12px 28px;font-size:13.5px;color:var(--ink-2)}
+.ld-dlegend span{display:inline-flex;align-items:center;gap:7px}
+@media (max-width:560px){.ld-dlegend{margin:0 -18px;padding:12px 18px}}
+.ld-stage{padding:18px 0 6px}
+.ld-stagehead{display:flex;align-items:center;gap:16px;margin-bottom:8px}
+.ld-stagelink{display:inline-flex;align-items:center;gap:4px;font-size:18px;font-weight:600;color:var(--rail);text-decoration:none;border-bottom:2.5px solid var(--rail);padding-bottom:2px;flex:none}
+.ld-pbar{flex:1;height:5px;border-radius:4px;background:var(--line);overflow:hidden}
+.ld-pbar i{display:block;height:100%;background:var(--rail);border-radius:4px}
+.ld-step{display:grid;grid-template-columns:32px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) 108px;gap:4px 14px;align-items:center;padding:12px;margin:2px -12px;border-radius:10px}
+.ld-step.current{background:var(--tint)}
+.ld-step.dim .ld-sn{font-weight:500;color:var(--ink-2)}
+.ld-sn{font-size:15px;font-weight:600;color:var(--rail)}
+.ld-sn a{color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.ld-sn a svg{vertical-align:-2px;margin-left:2px}
+.ld-team{display:inline-block;font-size:12px;font-weight:600;color:var(--ink-2);background:var(--grey-chip);border-radius:5px;padding:1px 9px;margin-top:4px}
+.ld-sowner{font-size:14px;color:var(--ink-2);min-width:0;overflow-wrap:anywhere}
+.ld-stime{font-size:13.5px;color:var(--ink-2)}
+.ld-schip{text-align:left}
+.ld-chip{display:inline-block;font-size:13px;font-weight:600;padding:3px 11px;border-radius:7px;border:1px solid transparent;white-space:nowrap}
+.ld-c-done{background:var(--ok-soft);color:var(--ok);border-color:var(--ok-line)}
+.ld-c-ontime{background:var(--surface);color:var(--ok);border-color:var(--ok-line)}
+.ld-c-soon{background:var(--surface);color:var(--gold-ink);border-color:var(--gold-line)}
+.ld-c-late{background:var(--surface);color:var(--bad);border-color:var(--bad-line)}
+.ld-c-over{background:var(--bad);color:#fff}
+.ld-c-wait{background:var(--gold-soft);color:var(--gold-ink);border-color:var(--gold-line)}
+.ld-c-todo{background:var(--surface);color:var(--ink-2);border-color:var(--grey-chip-line)}
+.ld-circ{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--grey-chip-line);display:grid;place-items:center;background:var(--surface);flex:none}
+.ld-circ.done{background:var(--rail);border-color:var(--rail);color:#fff}
+.ld-circ.done.late{background:var(--bad);border-color:var(--bad)}
+.ld-circ.progress,.ld-circ.soon{background:var(--lime);border:2px solid var(--rail)}
+.ld-circ.overdue{border:2px solid var(--bad)}
+.ld-circ.waiting{border:2px solid var(--gold)}
+.ld-circ.sm{width:12px;height:12px;display:inline-block}
+.ld-circ.sm.done{border:0}
+.ld-circ.sm.progress{border-width:2px;background:var(--surface);border-color:var(--ok)}
+.ld-flagnote{font-size:12px;color:var(--gold-ink);margin-top:4px}
+.ld-step [data-survey]{margin-top:4px}
+.ld-tasks{margin-top:6px;font-size:12px}
+.ld-tasks summary{cursor:pointer;color:var(--ink-2);font-weight:500}
+.ld-task{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.ld-tick{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;margin-top:2px;color:#fff}
+.ld-tick.on{background:var(--ok);border-color:var(--ok)}
+.ld-tn{font-weight:600;color:var(--rail)}
+.ld-tm{color:var(--muted);font-size:11.5px}
+.ld-td{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.ld-td.bad{color:var(--bad);font-weight:600}
+@media (max-width:560px){
+  .ld-step{grid-template-columns:32px minmax(0,1fr) auto;gap:2px 10px}
+  .ld-step .ld-sowner,.ld-step .ld-stime{grid-column:2;font-size:12.5px}
+  .ld-step .ld-schip{grid-column:3;grid-row:1}
+  .ld-card{padding:16px 14px 8px}
+  .ld-tools .search{max-width:none}
+}
+.ld-dfoot{width:100%}
+@media (max-width:560px){
+  .ld-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
+  .ld-kpis .kpi{padding:12px}
+  .ld-kpis .k-meta{display:none}
+  .ld-cardhead h2{flex:1 0 100%}
+  .ld-tools{justify-content:stretch}
+  .ld-tools .search,.ld-tools .select{flex:1 1 100%;max-width:none;width:100%}
+  .ld-legend{gap:6px 16px;font-size:12.5px}
+}
+@media (max-width:560px){
+  .ld-who,.ld-h0{width:140px}
+  .ld-grid{min-width:680px}
+  .ld-id{font-size:14px}
+  .ld-cust{font-size:12.5px}
+  .ld-stepchip{font-size:12px;padding:2px 8px}
+}
 
 </style>
 <div class="app">
@@ -8624,7 +8660,7 @@ const INDICATORS = [
   { id:'origin', stage:'Post-Booking', no:10, label:'Origin & sailing', short:'Origin', trigger:{ kind:'task', missing:'na', tasks:['Loading on vessel','Confirm flight departure to customer','Track flight; send ETA to customer','Track vessel; send ETA updates to customer','Exit warehouse or terminal; gate in to port','Pick up cargo; deliver to airport export warehouse','Load trucks at origin terminal'] } },
   { id:'clearing', stage:'Post-Booking', no:11, label:'Pre-arrival & clearing', short:'Clearing', trigger:{ kind:'task', missing:'na', tasks:['Obtain exit and gate pass','Clear cargo: FA, IA, exit note, gate pass','Get Inspection Act; submit export documents to the shipping line','Export customs processing and inspection at the airport','Arrival notice to consignee','Clear border at Kraké / Seme'] } },
   { id:'cost', stage:'Post-Booking', no:12, label:'Cost capture & check', short:'Cost', trigger:{ kind:'task', missing:'unset', note:'No cost task in the workbook for this service yet', tasks:['Reconcile costs against quote','Reconcile vendor costs against quote','Obtain airline invoice and pay','Obtain and pay freight invoice'] } },
-  { id:'invoice', stage:'Post-Booking', no:13, label:'Invoice & collect', short:'Invoice', trigger:{ kind:'task', missing:'unset', tasks:['Final invoice','Issue customer invoice','Issue final invoice'] } },
+  { id:'invoice', stage:'Post-Booking', no:13, label:'Invoicing & collection', short:'Invoice', trigger:{ kind:'task', missing:'unset', tasks:['Final invoice','Issue customer invoice','Issue final invoice'] } },
   { id:'paid', stage:'Post-Booking', no:null, label:'Paid · docs released', short:'Paid', trigger:{ kind:'task', missing:'unset', note:'No document release task in the workbook for this service yet', tasks:['Release original documents after full payment or agreed terms','Approve and dispatch OBL / FECD to shipper','Approve dispatch of documents to customer','FECD closure; approve delivery of documents to customer','Release OBL or telex release to customer'] } },
   { id:'delivery', stage:'Post-Booking', no:14, label:'Delivery & handover', short:'Delivery', trigger:{ kind:'task', missing:'na', skip:['VA-AFCBT-IMPORT'], tasks:['Return empty; get EIR; claim deposit refund','Obtain waybill from driver','Obtain Terminal Delivery Order','Pay air freight (prepaid or collect); release AWB','Approve and dispatch OBL / FECD to shipper','Deliver closing documents to shipper','Release OBL or telex release to customer'] } },
   { id:'ack', stage:'Post-Booking', no:null, label:'Handover acknowledged', short:'Ack.', trigger:{ kind:'task', missing:'unset', note:'Customer portal click or signed form (not built yet)', tasks:['Dispatch documents; file customer acknowledgement','Deliver closing documents to shipper'] } },
@@ -8729,123 +8765,232 @@ function analyse(s){
   return { stages, indCols, health, done: live.filter(i => i.ev.state === 'done' || i.ev.state === 'late').length, total: live.length };
 }
 
-function glyph(state, flagged){
-  if (state === 'na') return '<span class="ld-glyph ld-g-na" aria-hidden="true">–</span>';
-  if (state === 'unset') return '<span class="ld-glyph ld-g-unset" aria-hidden="true">?</span>';
-  const inner = { done:G.check, late:G.check, breached:G.bang, atrisk:G.clock }[state] || '';
-  return `<span class="ld-glyph ld-g-${state}" aria-hidden="true">${inner}${flagged ? `<span class="ld-flagmark">${G.flag}</span>` : ''}</span>`;
-}
-function cellLabel(ev){
-  if (ev.state === 'na') return 'N/A';
-  if (ev.state === 'unset') return 'Not set';
-  if (ev.state === 'done') return dayLbl(ev.completedAt);
-  if (ev.state === 'late') return dayLbl(ev.completedAt) + ' · late';
-  if (ev.state === 'breached') return dur(ev.overdueBy) + ' over';
-  return dayLbl(ev.due);
-}
-const colFlag = c => (c.tasks || []).some(m => !done(m) && m.flagged);
-const chip = (st, map) => `<span class="chip chip-${map[st].chip}">${map[st].label}</span>`;
 
-const ui = { q:'', group:'health', view:'stages' };
-try { const v = localStorage.getItem('ld-view'); if (v === 'stages' || v === 'milestones') ui.view = v; const g = localStorage.getItem('ld-group'); if (g) ui.group = g; } catch(e){}
-const savePref = () => { try { localStorage.setItem('ld-view', ui.view); localStorage.setItem('ld-group', ui.group); } catch(e){} };
+/* ==========================================================================
+   View model: every row (shipment or pre-shipment deal) becomes four stages
+   of steps with one status each:
+   done · late (done after breach) · progress · soon (due within 2 days) ·
+   overdue · waiting (blocker / someone else) · todo · unset (trigger not set)
+   ========================================================================== */
+const STAGES = ['Prospect','Pre-Booking','Booking','Post Booking'];
+const SEG_W = [16, 23, 23, 38];
+const DONE_ST = st => st === 'done' || st === 'late';
+const teamOf = role => /Sales/.test(role || '') ? 'Sales' : /Pricing|Commercial/.test(role || '') ? 'Commercial' : /Finance/.test(role || '') ? 'Finance' : (role === 'Customer' || /external/.test(role || '')) ? 'Customer' : 'Operations';
+const PRE_SHORT = { 'Log enquiry and qualify the lead':'Customer contacted', 'Run customer finance review':'Finance review', 'Request rates from pricing':'RFQ', 'Issue quote to customer':'Quote issued', 'Receive quote acceptance and hand over to Ops':'Quote accepted' };
+const pad2 = n => String(n).padStart(2, '0');
+function stamp(d){ d = OP.fmt.toDate(d); if (!d || isNaN(d)) return '—'; const t = d.getHours() || d.getMinutes() ? `, ${pad2(d.getHours())}:${pad2(d.getMinutes())}` : ''; return d.toLocaleDateString('en-GB', { day:'numeric', month:'short' }) + t; }
+const uname = id => (OP.user(id) || {}).name || '—';
+const modeWord = s => /Ocean/.test(s.mode) ? 'ocean' : /Air/.test(s.mode) ? 'air' : 'road';
 
-function rowsFor(q){
-  const order = { breached:0, atrisk:1, ontrack:2, complete:3 };
-  S().ensureAll && S().ensureAll();
-  return D.shipments.filter(s => (s.status === 'Active' || s.status === 'Pending') && s.milestones && (!q || s.id.toLowerCase().includes(q) || String(s.customer).toLowerCase().includes(q) || String(s.route).toLowerCase().includes(q)))
-    .map(s => ({ s, a:analyse(s) })).sort((x, y) => order[x.a.health] - order[y.a.health] || x.s.id.localeCompare(y.s.id));
-}
-
-function drawKpis(root){
-  const all = rowsFor('');
-  const n = h => all.filter(r => r.a.health === h).length;
-  const breached = n('breached'), risk = n('atrisk'), ok = n('ontrack') + n('complete');
-  const pct = v => all.length ? Math.round(v / all.length * 100) + '% of active' : '—';
-  root.querySelector('#ld-kpis').innerHTML = `
-    <div class="kpi tint"><div class="k-label">Active shipments</div><div class="k-value">${all.length}</div><div class="k-meta">${D.shipments.filter(s => s.status === 'Pending').length} pending · ${D.shipments.filter(s => s.status === 'Completed').length} completed · ${D.shipments.filter(s => s.status === 'Cancelled').length} cancelled</div><span class="k-ico">${OP.icon('ship', 18)}</span></div>
-    <div class="kpi"><div class="k-label">On track</div><div class="k-value green">${ok}</div><div class="k-meta">${pct(ok)}</div><span class="k-ico">${OP.icon('check', 18)}</span></div>
-    <div class="kpi"><div class="k-label">At risk</div><div class="k-value gold">${risk}</div><div class="k-meta">Flagged or due within 2 days</div><span class="k-ico ld-ico-gold">${OP.icon('clock', 18)}</span></div>
-    <div class="kpi"><div class="k-label">Breached</div><div class="k-value red">${breached}</div><div class="k-meta">An open task is past its SLA</div><span class="k-ico ld-ico-red">${OP.icon('alert', 18)}</span></div>`;
-}
-
-function table(rows){
-  const cols = ui.view === 'stages' ? rows[0].a.stages : rows[0].a.indCols;
-  const keyHead = c => `<th class="key">${c.ind && c.ind.no ? `<small>${c.ind.no}</small>` : c.ind ? '<small>&nbsp;</small>' : ''}${esc(c.label)}</th>`;
-  return `<div class="ld-tbl-wrap"><table class="ld-matrix ${ui.view === 'milestones' ? 'wide' : ''}">
-    <thead><tr><th>Shipment</th><th>Product</th><th>Owner</th>${cols.map(keyHead).join('')}<th>Indicators</th><th>Health</th></tr></thead>
-    <tbody>${rows.map(({ s, a }) => { const lead = OP.user(s.ownerId), p = S().productOf(s); const cs = ui.view === 'stages' ? a.stages : a.indCols;
-      return `<tr class="ld-row" data-ref="${s.id}" tabindex="0" aria-label="Open ${esc(s.id)} milestones">
-        <td><div class="ld-ref">${esc(s.id)}</div><div class="ld-cust">${esc(s.customer)}</div><div class="ld-route">${esc(s.route)}</div></td>
-        <td><div class="ld-tier1">${esc(p.tier1)}</div><div class="ld-tier2">${esc(p.tier2)}</div></td>
-        <td>${lead ? `<span class="who">${OP.avatar(lead)}<span class="nm">${esc(lead.name)}</span></span>` : '<span class="muted">Unassigned</span>'}</td>
-        ${cs.map((c, i) => `<td class="${i === 0 ? 'ld-first' : ''}" title="${esc(c.label)}: ${STATE[c.ev.state].label}${c.ev.reason ? ' — ' + esc(c.ev.reason) : ''}"><div class="ld-ms ${c.ev.state}">${glyph(c.ev.state, colFlag(c))}<span class="lbl">${cellLabel(c.ev)}</span></div></td>`).join('')}
-        <td class="ld-tasks" title="${a.done} of ${a.total} indicators complete">${a.done} / ${a.total}<div class="ld-bar"><i style="width:${a.total ? a.done / a.total * 100 : 0}%"></i></div></td>
-        <td>${chip(a.health, HEALTH)}</td></tr>`; }).join('')}</tbody></table></div>`;
-}
-function drawMatrix(root){
-  const q = ui.q.trim().toLowerCase();
-  const rows = rowsFor(q);
-  const box = root.querySelector('#ld-pipeline');
-  if (!rows.length){ box.innerHTML = `<div class="empty"><div class="e-ico">${OP.icon('search', 22)}</div><h3>No active shipments match “${esc(ui.q)}”</h3><p>Try a shipment number, customer or route.</p></div>`; return; }
-  let groups;
-  if (ui.group === 'none') groups = [{ title:'All active shipments', rows }];
-  else {
-    const keyOf = ui.group === 'health' ? r => HEALTH[r.a.health].label : ui.group === 'product' ? r => S().productOf(r.s).tier1 : r => (OP.user(r.s.ownerId) || { name:'Unassigned' }).name;
-    const order = ui.group === 'health' ? ['Breached','At risk','On track','Complete'] : null;
-    const map = new Map(); rows.forEach(r => { const k = keyOf(r); if (!map.has(k)) map.set(k, []); map.get(k).push(r); });
-    groups = [...map.entries()].sort((a, b) => order ? order.indexOf(a[0]) - order.indexOf(b[0]) : a[0].localeCompare(b[0])).map(([title, rs]) => ({ title, rows:rs }));
+function evStatus(ev, flagged){
+  switch (ev.state){
+    case 'done': return 'done'; case 'late': return 'late'; case 'breached': return 'overdue';
+    case 'atrisk': return flagged || /Blocker|No response/.test(ev.reason || '') ? 'waiting' : 'soon';
+    case 'ontrack': return 'progress'; case 'unset': return 'unset'; case 'na': return 'na';
+    default: return 'todo';
   }
-  box.innerHTML = groups.map(g => `<section class="ld-group"><div class="ld-group-head"><h3>${esc(g.title)}</h3><span>${g.rows.length} shipment${g.rows.length === 1 ? '' : 's'}</span></div>${table(g.rows)}</section>`).join('');
+}
+function finish(r){
+  const steps = r.stages.flatMap((st, si) => st.steps.map(x => Object.assign(x, { si })));
+  const cur = steps.find(x => !DONE_ST(x.status) && x.status !== 'unset' && x.status !== 'na');
+  if (cur){ cur.current = true; if (cur.status === 'todo') cur.status = 'progress'; }
+  r.curStage = cur ? cur.si : (r.lost ? 0 : 4);
+  r.curStep = cur ? cur.short || cur.name : 'Complete';
+  r.stages.forEach((st, si) => { st.state = r.lost ? 'lost' : si < r.curStage ? 'done' : si === r.curStage ? 'progress' : 'todo'; st.done = st.steps.filter(x => DONE_ST(x.status)).length; st.total = st.steps.filter(x => x.status !== 'unset').length; });
+  const live = r.lost || r.complete ? [] : steps;
+  r.dot = live.some(x => x.status === 'overdue') ? 'red' : live.some(x => x.status === 'waiting') ? 'gold' : null;
+  r.doneCount = steps.filter(x => DONE_ST(x.status)).length; r.total = steps.filter(x => x.status !== 'unset').length;
+  r.health = r.lost ? 'lost' : r.complete || !cur ? 'complete' : r.dot === 'red' ? 'delayed' : r.dot === 'gold' ? 'waiting' : 'ontrack';
+  return r;
 }
 
-function legend(){
-  const items = [['done','Hit SLA'],['late','Done after breach'],['breached','Breached'],['atrisk','At risk'],['ontrack','In progress'],['upcoming','Not started'],['na','Not applicable'],['unset','Trigger not set']];
-  return `<div class="ld-legend">${items.map(([k, l]) => `<span class="ld-leg">${glyph(k)}${l}</span>`).join('')}<span class="ld-leg"><span class="ld-glyph ld-g-ontrack"><span class="ld-flagmark">${G.flag}</span></span>Blocker flagged</span></div>`;
+function shipmentModel(s){
+  S().ensure && S().ensure(s);
+  const a = analyse(s), deal = s.dealId && OP.deal(s.dealId), q = s.quoteId && OP.quote(s.quoteId), rfqId = q && q.rfqId;
+  const ops = OP.user(s.ownerId);
+  const taskStep = m => {
+    const short = PRE_SHORT[m.name] || m.name, isSales = /Sales/.test(m.responsibility);
+    const owner = isSales && deal ? uname(deal.ownerId) : /Pricing/.test(m.responsibility) && q ? uname(q.preparedById) : ((S().resolveOwners(s, m.responsibility)[0] || {}).name || '—');
+    const st = done(m) ? (m.completedSlaHealth === 'Breached' ? 'late' : 'done') : m.dueDate && m.dueDate.getTime() < nowMs() ? 'overdue' : m.flagged ? 'waiting' : 'todo';
+    const href = short === 'RFQ' && rfqId ? OP.link('rfq', rfqId) : short === 'Quote issued' && q ? OP.link('quotes', q.id) : short === 'Customer contacted' && deal ? OP.link('crm', 'deal', deal.id) : null;
+    return { name: short, full: m.name, team: teamOf(m.responsibility), owner, status: st, at: done(m) ? m.completedAt : null, due: m.dueDate, href, flag: m.flagged && !done(m) ? lastFlag(m) : null, tasks: [] };
+  };
+  const indStep = i => {
+    const t0 = i.tasks[0], flagged = i.tasks.some(m => !done(m) && m.flagged);
+    const owner = i.ind.trigger.kind === 'system' ? (i.ind.id === 'survey' ? 'Customer' : ops ? ops.name : '—') : ((t0 && (S().resolveOwners(s, t0.responsibility)[0] || {}).name) || (ops ? ops.name : '—'));
+    const team = i.ind.id === 'survey' ? 'Commercial' : ['cost','invoice','paid'].includes(i.ind.id) ? 'Finance' : t0 ? teamOf(t0.responsibility) : 'Operations';
+    const f = flagged ? lastFlag(i.tasks.find(m => !done(m) && m.flagged)) : null;
+    return { name: i.label, team, owner, status: evStatus(i.ev, flagged), ev: i.ev, at: i.ev.completedAt, due: i.ev.due, reason: i.ev.reason, note: i.ev.note, unsetNote: i.ind.trigger.note,
+      href: i.ind.id === 'job-opened' ? OP.link('shipments', s.id) : i.ind.id === 'booking' ? OP.link('shipments', s.id, 'progress') : ['cost','paid'].includes(i.ind.id) ? OP.link('shipments', s.id, 'propay') : null,
+      flag: f, tasks: i.ind.trigger.kind === 'system' ? [] : i.tasks, survey: i.ind.id === 'survey' && i.ev.sentAt && i.ev.state !== 'done' };
+  };
+  const stages = a.stages.map((c, si) => ({ label: STAGES[si], steps: si < 2 ? c.tasks.map(taskStep) : c.indicators.filter(i => i.ev.state !== 'na').map(indStep),
+    href: si === 0 ? (deal ? OP.link('crm', 'deal', deal.id) : null) : si === 1 ? (q ? OP.link('quotes', q.id) : null) : OP.link('shipments', s.id, 'progress') }));
+  return finish({ kind:'shipment', key:'s:' + s.id, id:s.id, ref:s, customer:s.customer, route:`${s.route} (${modeWord(s)})`, value:s.sell, currency:s.currency || 'USD',
+    owner: deal ? uname(deal.ownerId) : (ops ? ops.name : '—'), ownerLabel: deal ? 'Deal owner' : 'Ops owner', ownerId: deal ? deal.ownerId : s.ownerId, created: deal ? deal.created : s.created,
+    lost: s.status === 'Cancelled', lostLabel:'Cancelled', complete: s.status === 'Completed', stages, status: s.status });
 }
+
+const DEAL_ORDER = { prospect:0, contacted:1, qualified:2, quote:3, closed:4 };
+function dealModel(d){
+  const lvl = DEAL_ORDER[d.stage] || 0, won = d.outcome === 'won';
+  const rfq = (d.rfqIds || []).map(OP.rfq).filter(Boolean).slice(-1)[0];
+  const qs = (d.quoteIds || []).map(OP.quote).filter(Boolean), q = qs.slice(-1)[0];
+  const age = (nowMs() - OP.fmt.toDate(d.created).getTime()) / DAY;
+  const owner = uname(d.ownerId), pricer = rfq ? uname(rfq.pricingOwnerId) : '—';
+  const st = (cond, extra) => Object.assign({ status: cond ? 'done' : 'todo' }, extra);
+  const P = [
+    st(true, { name:'Deal created', team:'Sales', owner, at:d.created, href:OP.link('crm','deal',d.id) }),
+    st(lvl >= 1, { name:'Customer contacted', team:'Sales', owner, target:2 }),
+    st(lvl >= 2, { name:'Qualified', team:'Sales', owner, target:5, waiting: d.readyForQualified ? 'Waiting on Finance review' : null }),
+    st(!!rfq, { name:'RFQ', team:'Sales', owner, at: rfq && rfq.created, href: rfq ? OP.link('rfq', rfq.id) : null, target:7 }),
+  ];
+  const B = [
+    st(!!q || (rfq && rfq.status === 'Quoted'), { name:'Rate request', team:'Commercial', owner:pricer, target:9, overdueFlag: rfq && rfq.status === 'Expired' }),
+    st(q && ['Sent','Accepted'].includes(q.status), { name:'Quote issued', team:'Sales', owner, at: q && ['Sent','Accepted'].includes(q.status) ? q.issued : null, href: q ? OP.link('quotes', q.id) : null, target:11 }),
+    st(q && (!q.belowMargin || q.status === 'Accepted'), { name:'Margin gate', team:'Commercial', owner: q ? uname(q.preparedById) : '—', target:12, waiting: q && q.belowMargin && q.status !== 'Accepted' ? 'Waiting on margin approval' : null }),
+    st(won || (q && q.status === 'Accepted'), { name:'Quote accepted', team:'Sales', owner, at: won ? d.closedAt : q && q.acceptedAt, target:14, waiting: q && q.status === 'Sent' ? 'Waiting on the customer' : null }),
+  ];
+  const later = stage => INDICATORS.filter(i => i.stage === stage).map(i => ({ name:i.label, team: ['cost','invoice','paid'].includes(i.id) ? 'Finance' : i.id === 'survey' ? 'Commercial' : 'Operations', owner:'—', status:'todo' }));
+  const stages = [{ label:STAGES[0], steps:P, href:OP.link('crm','deal',d.id) }, { label:STAGES[1], steps:B, href: q ? OP.link('quotes', q.id) : rfq ? OP.link('rfq', rfq.id) : null },
+    { label:STAGES[2], steps:later('Booking') }, { label:STAGES[3], steps:later('Post-Booking') }];
+  // the current open step is overdue past its target age, or waiting on someone
+  const lost = d.outcome === 'lost';
+  const open = [...P, ...B].find(x => x.status !== 'done');
+  if (open && !lost){ if (open.waiting) open.status = 'waiting'; else if (open.overdueFlag || age > open.target){ open.status = 'overdue'; open.overBy = (age - open.target) * DAY; } }
+  return finish({ kind:'deal', key:'d:' + d.id, id:d.id, ref:d, customer:d.name, route: d.route || (rfq ? `${(rfq.origin || '').split(/[,(]/)[0].trim()} → ${(rfq.destination || '').split(/[,(]/)[0].trim()}` : d.product), value:d.amount, currency:d.currency || 'USD',
+    owner, ownerLabel:'Deal owner', ownerId:d.ownerId, created:d.created, lost, lostLabel: d.lostReason ? 'Lost · ' + d.lostReason : 'Lost', complete:false, stages, status: lost ? 'Lost' : d.stage });
+}
+
+function allRows(){
+  S().ensureAll && S().ensureAll();
+  const ships = D.shipments.map(shipmentModel);
+  const shipDeals = new Set(D.shipments.map(s => s.dealId).filter(Boolean));
+  const deals = (D.deals || []).filter(d => !shipDeals.has(d.id) && !(d.shipmentIds || []).length).map(dealModel);
+  return [...ships, ...deals].sort((a, b) => String(b.created).localeCompare(String(a.created)) || b.id.localeCompare(a.id));
+}
+
+/* ---------------- list ---------------- */
+const ui = { q:'', show:'open', group:'none' };
+try { const g = localStorage.getItem('ld-group2'); if (g) ui.group = g; const s = localStorage.getItem('ld-show'); if (s) ui.show = s; } catch(e){}
+const savePref = () => { try { localStorage.setItem('ld-group2', ui.group); localStorage.setItem('ld-show', ui.show); } catch(e){} };
+const SHOW = [['open','In flight'],['all','All rows'],['delayed','Delayed or overdue'],['waiting','Waiting on someone'],['complete','Completed'],['lost','Lost or cancelled']];
+function filtered(rows){
+  const q = ui.q.trim().toLowerCase();
+  return rows.filter(r => {
+    if (ui.show === 'open' && (r.lost || r.health === 'complete')) return false;
+    if (['delayed','waiting','complete','lost'].includes(ui.show) && r.health !== ui.show) return false;
+    return !q || [r.id, r.customer, r.route, r.owner].some(v => String(v || '').toLowerCase().includes(q));
+  });
+}
+function drawKpis(root, rows){
+  const live = rows.filter(r => !r.lost && r.health !== 'complete');
+  const ships = live.filter(r => r.kind === 'shipment').length, deals = live.length - ships;
+  const n = h => live.filter(r => r.health === h).length;
+  root.querySelector('#ld-kpis').innerHTML = `
+    <div class="kpi tint"><div class="k-label">In flight</div><div class="k-value">${live.length}</div><div class="k-meta">${ships} shipments · ${deals} deals</div></div>
+    <div class="kpi"><div class="k-label">On track</div><div class="k-value green">${n('ontrack')}</div><div class="k-meta">${live.length ? Math.round(n('ontrack') / live.length * 100) : 0}% of in flight</div></div>
+    <div class="kpi"><div class="k-label"><span class="ld-dot gold"></span>Waiting on someone</div><div class="k-value gold">${n('waiting')}</div><div class="k-meta">Blocker, approval or customer</div></div>
+    <div class="kpi"><div class="k-label"><span class="ld-dot red"></span>Delayed or overdue</div><div class="k-value red">${n('delayed')}</div><div class="k-meta">A step is past its target</div></div>`;
+}
+function track(r){
+  if (r.lost) return `<div class="ld-track lost">${SEG_W.map((w, i) => `<span class="ld-seg" style="flex:${w}">${i === 0 ? `<span class="ld-lostchip">${OP.icon('x', 12, 2.6)}${esc(r.kind === 'deal' ? 'Lost' : r.lostLabel)}</span>` : ''}</span>`).join('')}</div>`;
+  return `<div class="ld-track">${r.stages.map((st, i) => `<span class="ld-seg ${st.state}" style="flex:${SEG_W[i]}">${st.state === 'progress' ? `<span class="ld-stepchip" title="${esc(r.curStep)}">${esc(r.curStep)}</span>` : ''}</span>`).join('')}</div>`;
+}
+function rowHtml(r){
+  return `<div class="ld-row" data-key="${esc(r.key)}" tabindex="0" role="button" aria-label="Open ${esc(r.id)}">
+    <div class="ld-who"><div class="ld-id">${esc(r.id)}${r.dot ? `<span class="ld-dot ${r.dot}" title="${r.dot === 'red' ? 'Delayed or overdue' : 'Waiting on someone'}"></span>` : ''}</div><div class="ld-cust">${esc(r.customer)}</div></div>
+    ${track(r)}</div>`;
+}
+function drawList(root){
+  const rows = allRows();
+  drawKpis(root, rows);
+  const list = filtered(rows);
+  const box = root.querySelector('#ld-list');
+  if (!list.length){ box.innerHTML = `<div class="empty"><div class="e-ico">${OP.icon('search', 22)}</div><h3>Nothing matches${ui.q ? ` “${esc(ui.q)}”` : ''}</h3><p>Try another search or show all rows.</p></div>`; return; }
+  let groups = [{ title:null, rows:list }];
+  if (ui.group !== 'none'){
+    const key = ui.group === 'stage' ? r => r.lost ? 'Lost or cancelled' : r.curStage > 3 ? 'Complete' : STAGES[r.curStage] : ui.group === 'type' ? r => r.kind === 'deal' ? 'Deals (pre-shipment)' : 'Shipments' : r => r.owner;
+    const order = ui.group === 'stage' ? [...STAGES, 'Complete', 'Lost or cancelled'] : null;
+    const m = new Map(); list.forEach(r => { const k = key(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+    groups = [...m.entries()].sort((a, b) => order ? order.indexOf(a[0]) - order.indexOf(b[0]) : a[0].localeCompare(b[0])).map(([title, rows]) => ({ title, rows }));
+  }
+  box.innerHTML = `<div class="ld-scroll"><div class="ld-grid">
+    <div class="ld-headrow"><div class="ld-h0">Shipment</div><div class="ld-hstages">${STAGES.map((s, i) => `<span style="flex:${SEG_W[i]}">${s}</span>`).join('')}</div></div>
+    ${groups.map(g => `${g.title ? `<div class="ld-ghead">${esc(g.title)} <span>${g.rows.length}</span></div>` : ''}${g.rows.map(rowHtml).join('')}`).join('')}
+  </div></div>`;
+}
+const legend = () => `<div class="ld-legend">
+  <span><i class="ld-sw done"></i>Completed</span><span><i class="ld-sw progress"></i>In progress</span><span><i class="ld-sw todo"></i>Not started</span><span><i class="ld-sw lost"></i>Lost</span>
+  <span><span class="ld-dot red"></span>Delayed or overdue</span><span><span class="ld-dot gold"></span>Waiting on someone</span></div>`;
 
 /* ---------------- drawer ---------------- */
-function openDrawer(id, root){
-  const s = OP.ship.ensure(OP.shipment(id)); if (!s) return;
-  const dr = OP.drawer({ eyebrow:'', title:'', width:600, body:'<div class="ld-dbody"></div>', foot:`<div class="ld-dfoot"><span class="small muted ld-updated"></span><a class="btn btn-dark btn-sm" href="${OP.link('shipments', s.id, 'progress')}">Open Progress tab${OP.icon('arrowRight', 15)}</a></div>`,
+const CHIP = {
+  done:['Done','ld-c-done'], late:['Done late','ld-c-late'], progress:['On time','ld-c-ontime'], soon:['Due soon','ld-c-soon'], overdue:['Overdue','ld-c-over'],
+  waiting:['Waiting','ld-c-wait'], todo:['Not started','ld-c-todo'], unset:['Not set','ld-c-todo'],
+};
+function stepTime(x){
+  if (DONE_ST(x.status)) return x.at ? stamp(x.at) : '—';
+  if (x.current || x.status === 'overdue' || x.status === 'soon' || x.status === 'waiting') return x.due ? 'Due ' + stamp(x.due) : '—';
+  return '—';
+}
+function stepSub(x){
+  if (x.status === 'late') return 'after breach';
+  if (x.status === 'overdue'){ const over = x.overBy || (x.due ? nowMs() - x.due.getTime() : 0); return over > 0 ? dur(over) + ' over' : ''; }
+  if ((x.status === 'progress' || x.status === 'soon') && x.due){ const left = x.due.getTime() - nowMs(); return left > 0 ? 'due in ' + dur(left) : ''; }
+  if (x.status === 'waiting') return x.waiting || (x.flag ? 'blocker flagged' : x.reason ? 'reminder sent' : '');
+  if (x.status === 'unset') return 'trigger not set';
+  return '';
+}
+function stepRow(r, x){
+  const [lbl, cls] = CHIP[x.status] || CHIP.todo;
+  const circle = DONE_ST(x.status) ? `<span class="ld-circ done ${x.status === 'late' ? 'late' : ''}">${OP.icon('check', 13, 3)}</span>` : `<span class="ld-circ ${x.status}"></span>`;
+  const sub = stepSub(x);
+  const s = r.kind === 'shipment' ? r.ref : null;
+  const tasks = x.tasks && x.tasks.length ? `<details class="ld-tasks"><summary>${x.tasks.filter(done).length}/${x.tasks.length} team tasks</summary>${x.tasks.map(m => {
+    const dn = done(m), over = !dn && m.dueDate && m.dueDate.getTime() < nowMs(), o = S().resolveOwners(s, m.responsibility)[0];
+    return `<div class="ld-task"><span class="ld-tick ${dn ? 'on' : ''}">${dn ? OP.icon('check', 10, 3) : ''}</span><div><div class="ld-tn">${esc(m.name)}</div><div class="ld-tm">${o ? esc(o.name) + ' · ' : ''}${esc(m.responsibility)}</div></div><div class="ld-td ${over ? 'bad' : ''}">${dn ? (m.completedAt ? stamp(m.completedAt) : 'Done') : over ? dur(nowMs() - m.dueDate) + ' over' : m.dueDate ? 'Due ' + stamp(m.dueDate) : '—'}</div></div>`; }).join('')}</details>` : '';
+  return `<div class="ld-step ${x.current ? 'current' : ''} ${x.status === 'unset' || (x.status === 'todo' && !x.current) ? 'dim' : ''}">
+    ${circle}
+    <div class="ld-sname"><div class="ld-sn">${x.href ? `<a href="${x.href}">${esc(x.name)} ${OP.icon('chevRight', 13, 2.4)}</a>` : `<span title="${esc(x.full || x.name)}">${esc(x.name)}</span>`}</div>
+      <span class="ld-team">${esc(x.team)}</span>
+      ${x.flag ? `<div class="ld-flagnote">${OP.icon('flag', 11)} ${esc(x.flag.note)} <span class="muted">— ${esc(x.flag.by)}</span></div>` : ''}
+      ${x.status === 'unset' && x.unsetNote ? `<div class="xs muted">${esc(x.unsetNote)}</div>` : ''}
+      ${x.survey ? `<button class="link xs" data-survey="1">Record customer survey response (demo)</button>` : ''}
+      ${tasks}</div>
+    <div class="ld-sowner">${esc(x.owner || '—')}</div>
+    <div class="ld-stime">${stepTime(x)}</div>
+    <div class="ld-schip"><span class="ld-chip ${cls}">${lbl}</span>${sub ? `<div class="xs muted">${esc(sub)}</div>` : ''}</div>
+  </div>`;
+}
+function openDrawer(key, root){
+  let r = allRows().find(x => x.key === key); if (!r) return;
+  const dr = OP.drawer({ title:'', width:600, body:'<div class="ld-dbody"></div>', foot:'<div class="ld-dfoot small muted">Times in Lagos time (WAT). Targets per step are examples.</div>',
     onOpen(w){ w.querySelector('.op-drawer').classList.add('ld-drawer'); } });
   const draw = () => {
-    const a = analyse(s), p = S().productOf(s), w = dr.root;
-    w.querySelector('.op-drawer-head > div').innerHTML = `<div class="eyebrow">${esc(p.tier1)} · ${esc(p.tier2)}</div><h3>${esc(s.id)} · ${esc(s.customer)}</h3>
-      <div class="ld-facts"><div><div class="k">Route</div><div class="v">${esc(s.route)}</div></div><div><div class="k">Primary owner</div><div class="v">${esc((OP.user(s.ownerId) || {}).name || '—')}</div></div>
-      <div><div class="k">Health</div><div class="v">${chip(a.health, HEALTH)}</div></div><div><div class="k">ETD</div><div class="v">${OP.fmt.date(s.etd)}</div></div></div>`;
-    const taskRow = m => {
-      const dn = done(m), over = !dn && m.dueDate && m.dueDate.getTime() < nowMs(), owner = S().resolveOwners(s, m.responsibility)[0], f = lastFlag(m);
-      const right = dn ? `<div class="td ${m.completedSlaHealth === 'Breached' ? 'bad' : 'ok'}">${m.completedSlaHealth === 'Breached' ? 'After breach' : 'Done'}<br><span>${m.completedAt ? dayLbl(m.completedAt) : ''}</span></div>`
-        : `<div class="td ${over ? 'bad' : ''}">${over ? dur(nowMs() - m.dueDate) + ' over' : 'Due'}<br><span>${when(m.dueDate)}</span></div>`;
-      return `<div class="ld-task"><span class="tick ${dn ? 'on' : ''}">${dn ? G.check : ''}</span>
-        <div><div class="tn">${esc(m.name)}</div><div class="tm">${owner ? esc(owner.name) + ' · ' : ''}${esc(m.responsibility)}</div>
-        ${!dn && m.flagged && f ? `<div class="tf">${OP.icon('flag', 11)} ${esc(f.note)} <span class="muted">— ${esc(f.by)}, ${S().fmtDT(new Date(f.at))}</span></div>` : ''}</div>${right}</div>`;
-    };
-    const whenLine = e => (e.state === 'done' || e.state === 'late') ? `Completed ${S().fmtDT(e.completedAt)}` : e.due ? `Due ${when(e.due)}` : '';
-    const indRow = c => { const e = c.ev, st = e.state, ind = c.ind;
-      const sub = e.note ? esc(e.note) : st === 'unset' ? `Trigger not set · ${esc(ind.trigger.note || 'to be defined')}` : st === 'na' ? `Not part of ${esc(p.tier2)}` : whenLine(e);
-      return `<div class="ld-ind ${st}"><div class="ld-ind-top">${glyph(st, colFlag(c))}
-        <div class="ld-ind-name"><b>${ind.no ? `<span class="ld-ind-no">${ind.no}</span>` : ''}${esc(ind.label)}</b><span>${sub}</span></div>${chip(st, STATE)}</div>
-        ${e.reason ? `<div class="ld-ind-body"><div class="ld-reason ${st === 'breached' ? 'bad' : 'warn'}">${esc(e.reason)}</div></div>` : ''}
-        ${ind.id === 'survey' && e.sentAt && st !== 'done' ? `<div class="ld-ind-body"><button class="btn btn-outline btn-xs" data-survey="1">Demo: record customer survey response</button></div>` : ''}
-        ${c.tasks.length && ind.trigger.kind !== 'system' ? `<details class="ld-team"><summary><span>Team tasks</span><span class="muted">${c.tasks.filter(done).length}/${c.tasks.length} done</span></summary>${c.tasks.map(taskRow).join('')}</details>` : ''}
-      </div>`; };
-    const stageBlock = c => { const e = c.ev, st = e.state;
-      const sub = c.indicators ? `${e.doneCount} of ${e.total} indicators complete${whenLine(e) ? ' · ' + whenLine(e) : ''}` : whenLine(e);
-      return `<div class="ld-stage"><div class="ld-spine">${glyph(st, colFlag(c))}<span class="line"></span></div><div class="ld-sbody">
-        <div class="ld-stop"><h4>${esc(c.label)}</h4>${chip(st, STATE)}</div><div class="ld-ssub">${sub}</div>
-        ${c.indicators ? `<div class="ld-ind-list">${c.indicators.filter(i => i.ev.state !== 'na').map(indRow).join('')}</div>`
-          : `<details class="ld-team"><summary><span>Tasks in this stage</span><span class="muted">${e.doneCount}/${e.total} done</span></summary>${c.tasks.map(taskRow).join('')}</details>`}
-      </div></div>`; };
-    w.querySelector('.ld-dbody').innerHTML = a.stages.map(stageBlock).join('');
-    w.querySelector('.ld-updated').textContent = `${a.done} of ${a.total} indicators complete`;
+    r = allRows().find(x => x.key === key) || r;
+    const w = dr.root, cur = r.stages[Math.min(r.curStage, 3)];
+    w.querySelector('.op-drawer-head > div').innerHTML = `<h3 class="ld-dtitle">${esc(r.id)}</h3><div class="ld-dsub">${esc(r.customer)}</div>`;
+    const curLabel = r.lost ? r.lostLabel : r.curStage > 3 ? 'Complete' : `${cur.label} · ${r.curStep}`;
+    w.querySelector('.ld-dbody').innerHTML = `
+      <div class="ld-facts">
+        <div><div class="k">Route</div><div class="v">${esc(r.route || '—')}</div></div>
+        <div><div class="k">${r.kind === 'deal' ? 'Deal value' : 'Sell value'}</div><div class="v gold strong">${r.value ? OP.fmt.money(r.value, r.currency) : '—'}</div></div>
+        <div><div class="k">${esc(r.ownerLabel)}</div><div class="v">${esc(r.owner)}</div></div>
+        <div><div class="k">Created</div><div class="v">${stamp(r.created)}</div></div>
+      </div>
+      <div class="ld-pills"><span class="ld-pill ${r.lost ? 'lost' : 'dark'}">${esc(curLabel)}</span><span class="ld-pill soft">${r.doneCount} of ${r.total} done</span>
+        ${r.kind === 'shipment' ? `<a class="ld-pill link-pill" href="${OP.link('shipments', r.id, 'progress')}">Open shipment ${OP.icon('arrowRight', 13)}</a>` : `<a class="ld-pill link-pill" href="${OP.link('crm', 'deal', r.id)}">Open deal ${OP.icon('arrowRight', 13)}</a>`}</div>
+      <div class="ld-dlegend"><span><i class="ld-circ done sm"></i>Completed</span><span><i class="ld-circ progress sm"></i>In progress</span><span><i class="ld-circ overdue sm"></i>Overdue</span><span><i class="ld-circ waiting sm"></i>Waiting on someone</span><span><i class="ld-circ todo sm"></i>Not started</span></div>
+      ${r.stages.map(st => `<section class="ld-stage">
+        <div class="ld-stagehead">${st.href ? `<a class="ld-stagelink" href="${st.href}">${esc(st.label)} ${OP.icon('chevRight', 15, 2.4)}</a>` : `<span class="ld-stagelink">${esc(st.label)}</span>`}
+          <span class="ld-pbar"><i style="width:${st.total ? st.done / st.total * 100 : 0}%"></i></span><span class="small ink2 nowrap">${st.done} of ${st.total}</span></div>
+        ${st.steps.map(x => stepRow(r, x)).join('')}</section>`).join('')}`;
   };
   draw();
   dr.root.querySelector('.op-drawer-body').addEventListener('click', e => {
-    if (e.target.closest('[data-survey]')){ s.surveyResponse = { at:S().now() }; OP.emit('data', { type:'shipment', id:s.id }); draw(); drawKpis(root); drawMatrix(root); OP.toast('Survey response recorded'); }
+    if (e.target.closest('[data-survey]') && r.kind === 'shipment'){ r.ref.surveyResponse = { at:S().now() }; OP.emit('data', { type:'shipment', id:r.id }); draw(); drawList(root); OP.toast('Survey response recorded'); }
   });
-  ui.drawer = { draw, close:dr.close };
 }
 
 let timer = null;
@@ -8857,29 +9002,28 @@ OP.register('leadership', {
     if (!OP.can('leadership.view')){ root.innerHTML = `<div class="empty"><div class="e-ico">${OP.icon('lock', 24)}</div><h3>No access to Leadership View</h3><p>Your role can't view leadership dashboards. Switch to a Leadership or Super Admin user to see it.</p></div>`; return; }
     if (!OP.ship){ root.innerHTML = `<div class="empty"><div class="e-ico">${OP.icon('brain', 24)}</div><h3>Milestone data isn't loaded</h3><p>The Shipments module provides the task data this view reads.</p></div>`; return; }
     root.innerHTML = `
-      <div class="ld-intro"><div><h2 class="ld-title">Key SLA Milestones</h2><p class="small muted">Leadership progress indicators for every active shipment, updated live from the Ops team's work in each shipment's Progress tab.</p></div></div>
-      <div class="kpis k4" id="ld-kpis"></div>
-      <div class="toolbar">
-        <label class="search">${OP.icon('search', 18)}<input class="input" id="ld-q" placeholder="Search shipment, customer or route…" value="${esc(ui.q)}"></label>
-        <select class="select" id="ld-group" aria-label="Group by">${OP.options([{value:'health',label:'Group by health'},{value:'product',label:'Group by product'},{value:'owner',label:'Group by owner'},{value:'none',label:'No grouping'}], ui.group)}</select>
-        <div class="seg" role="tablist" aria-label="Columns"><button class="${ui.view === 'stages' ? 'on' : ''}" data-view="stages">Stages</button><button class="${ui.view === 'milestones' ? 'on' : ''}" data-view="milestones">Milestones</button></div>
-      </div>
-      ${legend()}
-      <div class="card ld-card" id="ld-pipeline"></div>`;
-    drawKpis(root); drawMatrix(root);
-    root.querySelector('#ld-q').oninput = e => { ui.q = e.target.value; drawMatrix(root); };
-    root.querySelector('#ld-group').onchange = e => { ui.group = e.target.value; savePref(); drawMatrix(root); };
-    root.addEventListener('click', e => {
-      const v = e.target.closest('[data-view]');
-      if (v){ ui.view = v.dataset.view; savePref(); root.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b === v)); drawMatrix(root); return; }
-      const r = e.target.closest('tr[data-ref]'); if (r) openDrawer(r.dataset.ref, root);
-    });
-    root.addEventListener('keydown', e => { const r = e.target.closest && e.target.closest('tr[data-ref]'); if (r && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); openDrawer(r.dataset.ref, root); } });
+      <div class="kpis k4 ld-kpis" id="ld-kpis"></div>
+      <div class="card ld-card">
+        <div class="ld-cardhead"><h2>Shipments</h2>
+          <div class="ld-tools">
+            <label class="search">${OP.icon('search', 17)}<input class="input" id="ld-q" placeholder="Search job, deal, customer…" value="${esc(ui.q)}"></label>
+            <select class="select" id="ld-show" aria-label="Show">${OP.options(SHOW.map(([value, label]) => ({ value, label })), ui.show)}</select>
+            <select class="select" id="ld-group" aria-label="Group by">${OP.options([{value:'none',label:'No grouping'},{value:'stage',label:'Group by stage'},{value:'type',label:'Deals vs shipments'},{value:'owner',label:'Group by owner'}], ui.group)}</select>
+          </div></div>
+        ${legend()}
+        <div id="ld-list"></div>
+      </div>`;
+    drawList(root);
+    root.querySelector('#ld-q').oninput = e => { ui.q = e.target.value; drawList(root); };
+    root.querySelector('#ld-show').onchange = e => { ui.show = e.target.value; savePref(); drawList(root); };
+    root.querySelector('#ld-group').onchange = e => { ui.group = e.target.value; savePref(); drawList(root); };
+    root.addEventListener('click', e => { const r = e.target.closest('.ld-row[data-key]'); if (r) openDrawer(r.dataset.key, root); });
+    root.addEventListener('keydown', e => { const r = e.target.closest && e.target.closest('.ld-row[data-key]'); if (r && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); openDrawer(r.dataset.key, root); } });
     clearInterval(timer);
-    timer = setInterval(() => { if (!document.body.contains(root)){ clearInterval(timer); return; } drawKpis(root); drawMatrix(root); }, 60000);
+    timer = setInterval(() => { if (!document.body.contains(root)){ clearInterval(timer); return; } if (!document.querySelector('.op-drawer-wrap,.op-overlay')) drawList(root); }, 60000);
   },
 });
-OP.on('data', p => { if (p && p.type === 'shipment' && OP.current && OP.current.mod === 'leadership' && !document.querySelector('.op-drawer-wrap,.op-overlay')) OP.refresh(); });
+OP.on('data', p => { if (p && OP.current && OP.current.mod === 'leadership' && !document.querySelector('.op-drawer-wrap,.op-overlay')) OP.refresh(); });
 })();
 
 </script>
