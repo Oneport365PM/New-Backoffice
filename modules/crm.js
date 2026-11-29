@@ -98,7 +98,7 @@ D.financeReviews = D.financeReviews || {
   'OP-2026-019': { status: 'returned', sentBy: 'u-se', sentAt: '2026-11-07T09:30', from: 'Contacted', terms: 'adv', docs: FT_DOCS, mailedTo: FINANCE_MAIL,
     openedBy: 'u-fa', openedAt: '2026-11-07T13:00', reviewedBy: 'u-fa', reviewedAt: '2026-11-07T15:20', comment: 'The tax clearance certificate is from 2025. Upload the 2026 TCC and send again.' },
 };
-const REV = D.financeReviews;
+let REV = D.financeReviews;
 
 D.dealHistory = D.dealHistory || {
   'OP-2026-011': [
@@ -130,7 +130,9 @@ D.dealHistory = D.dealHistory || {
     { t: 'Customer profile emailed to Finance for review', by: 'u-se', at: '2026-11-07T09:30', tag: 'Finance review' },
   ],
 };
-const HIST = D.dealHistory;
+let HIST = D.dealHistory;
+/* Core may restore OP.data from a snapshot; re-point at the live objects (no other derived caches are kept). */
+OP.on('data', e => { if (e && e.type === 'restore') { REV = D.financeReviews = D.financeReviews || {}; HIST = D.dealHistory = D.dealHistory || {}; D.activities = D.activities || []; } });
 D.deals.filter(x => x.stage === 'closed' && !HIST[x.id]).forEach(x => {
   HIST[x.id] = [{ t: `Deal marked ${x.outcome === 'won' ? 'Won' : 'Lost'}`, by: x.ownerId, at: (x.closedAt || x.created) + 'T10:00', tag: x.outcome === 'won' ? 'Won' : 'Lost', tagCls: x.outcome === 'won' ? 'won' : 'bad',
     comment: x.outcome === 'lost' ? [x.lostReason, x.lostNote].filter(Boolean).join(' · ') : undefined }];
@@ -623,7 +625,8 @@ function dealPage(root, x) {
   const open = isOpen(x);
   const rfqOk = OP.can('rfq.create');
   const canRfq = open && ['qualified', 'quote'].includes(x.stage);
-  const rfqBtn = !open ? '' : `<button class="btn btn-primary" data-act="createRfq" data-id="${x.id}"${gate(canRfq && rfqOk, !rfqOk ? "Your role can't create RFQs" : 'Move the deal to Qualified to raise an RFQ')}>${OP.icon('rfq', 18)} Create RFQ</button>`;
+  /* Create RFQ only from Qualified onward (hidden in Prospect/Contacted), still gated by rfq.create */
+  const rfqBtn = !canRfq ? '' : `<button class="btn btn-primary" data-act="createRfq" data-id="${x.id}"${gate(rfqOk, "Your role can't create RFQs")}>${OP.icon('rfq', 18)} Create RFQ</button>`;
   root.innerHTML = `
     <a class="back" href="#crm">${OP.icon('arrowLeft', 16)} Back to pipeline</a>
     <div class="card card-pad crm-deal-head">
@@ -776,7 +779,7 @@ function checklistSummary(a, withCls) {
 }
 
 /* deal actions */
-ACT.createRfq = d => OP.go('rfq', 'new', d.id);
+ACT.createRfq = d => { const x = OP.deal(d.id); if (!x || !isOpen(x) || !['qualified', 'quote'].includes(x.stage)) return OP.toast('Move the deal to Qualified to raise an RFQ', 'error'); OP.go('rfq', 'new', d.id); };
 ACT.closeDeal = d => closeDealModal(d.id);
 ACT.editDeal = d => editDealModal(d.id);
 ACT.addActivity = d => activityModal({ dealId: d.id });

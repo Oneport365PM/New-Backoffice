@@ -143,7 +143,7 @@ function renderList(el){
   $('#rq-q').addEventListener('input', OP.debounce(e => { ui.q = e.target.value; ui.page = 1; paint(el); }, 120));
   $('#rq-source').onchange = e => { ui.source = e.target.value; ui.page = 1; paint(el); };
   $('#rq-status').onchange = e => { ui.status = e.target.value; ui.page = 1; paint(el); };
-  $('#rq-new').onclick = () => newRfqModal();
+  $('#rq-new').onclick = e => newRfqModal(e.currentTarget);
   $('#rq-export').onclick = () => exportCsv(filtered());
   paint(el);
 }
@@ -190,307 +190,247 @@ function exportCsv(list){
   OP.toast(`Exported ${list.length} RFQ${list.length===1?'':'s'} to CSV`);
 }
 
-function newRfqModal(){
+/* New RFQ: the chevron opens the service list, like the live screen (/rfq/new?service=…) */
+const SVC_LABEL = { 'Ocean Freight FCL':'Ocean Freight (FCL)', 'Ocean Freight LCL':'Ocean Freight (LCL)', 'Air Freight':'Air Freight', 'Haulage':'Haulage', 'Customs Clearance':'Customs Brokerage', 'Ocean Freight Ro-Ro':'Ocean Freight (Ro-Ro)' };
+function newRfqModal(anchor){
   if (!canEdit()) return OP.toast(no('create RFQs'), 'error');
-  const ds = openDeals().sort((a,b) => (a.stage==='qualified'?0:1) - (b.stage==='qualified'?0:1) || b.created.localeCompare(a.created));
-  const qual = ds.filter(d => d.stage === 'qualified'), rest = ds.filter(d => d.stage !== 'qualified');
-  const og = (label, list) => list.length ? `<optgroup label="${label}">${list.map(d => `<option value="${d.id}">${esc(dealLabel(d))}</option>`).join('')}</optgroup>` : '';
-  OP.modal({ title:'Create new RFQ', sub:'Choose the service and the deal this RFQ is for.',
-    body:`<div class="stack rq-modal">
-      <div class="field"><label for="nr-svc">Service type <span class="req">*</span></label><select class="select" id="nr-svc">${OP.options(SERVICES, 'Ocean Freight FCL')}</select></div>
-      <div class="field"><label for="nr-deal">Deal <span class="req">*</span></label><select class="select" id="nr-deal"><option value="">Select a deal</option>${og('Qualified deals', qual)}${og('Other open deals', rest)}</select>
-        <span class="hint">RFQs normally follow a deal moved to Qualified in the CRM. Check the ID, customer and amount before you proceed.</span></div>
-      <div id="nr-sum"></div></div>`,
-    actions:[{label:'Cancel'},{label:'Proceed', kind:'dark', id:'nr-go', onClick:(close, root) => {
-      const id = root.querySelector('#nr-deal').value; if (!id) return false;
-      ui.entry = { dealId:id, service: root.querySelector('#nr-svc').value }; close(); OP.go('rfq','new',id);
-    }}],
-    onOpen(root){
-      const go = root.querySelector('#nr-go'); go.disabled = true;
-      root.querySelector('#nr-deal').onchange = e => {
-        const d = OP.deal(e.target.value); go.disabled = !d;
-        root.querySelector('#nr-sum').innerHTML = d ? `<div class="rq-sum">
-          <div><span>Deal ID</span><b>${d.id}</b></div><div><span>Customer</span><b>${esc(d.name)}</b></div>
-          <div><span>Amount</span><b class="gold tnum">${OP.fmt.money(d.amount)}</b></div><div><span>Stage</span><b>${stageLabel(d.stage)}</b></div>
-          <div><span>Contact</span><b>${esc(OP.contact(d.contactId)?.name||'—')}</b></div><div><span>Owner</span><b>${esc(userName(d.ownerId))}</b></div></div>` : '';
-      };
-    }});
+  OP.menu(anchor || OP.qs('#rq-new'), SERVICES.map(s => ({ label: SVC_LABEL[s] || s, onClick: () => { ui.entry = { service:s }; OP.go('rfq','new'); } })));
 }
 
 function denied(el, what='RFQs'){
-  el.innerHTML = `<div class="card"><div class="empty"><div class="e-ico">${I('lock',24)}</div><h3>You don't have access to ${what}</h3><p>Your role (${esc(OP.me()?.role||'')}) can't view this module. Ask a Super Admin to update your role in <a class="link" href="${OP.link('users','roles')}">User Management</a>.</p></div></div>`;
+  el.innerHTML = `<div class="card"><div class="empty"><div class="e-ico">${I('lock',24)}</div><h3>You don't have access to ${what}</h3><p>Your role (${esc(OP.me()?.role||'')}) can't view this module.</p></div></div>`;
 }
 
 /* ======================================================================
-   FORM (new + edit)
+   FORM — "Create new RFQ" / "Edit RFQ" (live field set, outlined fields)
    ====================================================================== */
 function renderForm(el, dealId, editRfq){
   if (!OP.can('rfq.view')) return denied(el);
   const editing = !!editRfq;
   if (!canEdit()) {
-    el.innerHTML = `<div class="card"><div class="empty"><div class="e-ico">${I('lock',24)}</div><h3>${no(editing?'edit RFQs':'create RFQs')}</h3><p>Ask a sales owner or a Sales Manager to ${editing?'update':'log'} this request.</p><a class="btn btn-outline" href="${editing?OP.link('rfq',editRfq.id):OP.link('rfq')}">${I('arrowLeft',16)}Back</a></div></div>`;
+    el.innerHTML = `<div class="card"><div class="empty"><div class="e-ico">${I('lock',24)}</div><h3>${no(editing?'edit RFQs':'create RFQs')}</h3><p>Ask a sales owner to ${editing?'update':'log'} this request.</p><a class="btn btn-outline" href="${editing?OP.link('rfq',editRfq.id):OP.link('rfq')}">${I('arrowLeft',16)}Back</a></div></div>`;
     return;
   }
-  if (editing && editRfq.status === 'Cancelled') { OP.toast('Cancelled RFQs cannot be edited. Reopen it first.', 'error'); return OP.go('rfq', editRfq.id); }
-  let deal = editing ? OP.deal(editRfq.dealId) : dealId ? OP.deal(dealId) : null;
-  if (dealId && !deal && !editing) {
-    el.innerHTML = `<div class="card"><div class="empty"><div class="e-ico">${I('alert',24)}</div><h3>Deal ${esc(dealId)} not found</h3><p>It may have been removed. Pick the deal again.</p><a class="btn btn-dark" href="${OP.link('rfq','new')}">Create RFQ</a></div></div>`; return;
-  }
-  const entry = !editing && ui.entry && deal && ui.entry.dealId === deal.id ? ui.entry : null;
   const src = editRfq || {};
-  // working state for the service-specific parts
+  const dealArg = dealId ? OP.deal(dealId) : null;
+  if (dealId && !dealArg && !editing) {
+    el.innerHTML = `<div class="card"><div class="empty"><div class="e-ico">${I('alert',24)}</div><h3>Deal ${esc(dealId)} not found</h3><p>It may have been removed.</p><a class="btn btn-dark" href="${OP.link('rfq','new')}">Create RFQ</a></div></div>`; return;
+  }
+  const prefDeal = editing ? OP.deal(src.dealId) : dealArg;
+  const goodsParts = String(src.goodsValue||'').split(' ');
+  const svc0 = src.service || ui.entry?.service || (prefDeal && /Air/i.test(prefDeal.product) ? 'Air Freight' : prefDeal && /Haulage/i.test(prefDeal.product) ? 'Haulage' : prefDeal && /Customs/i.test(prefDeal.product) ? 'Customs Clearance' : 'Ocean Freight FCL');
+  ui.entry = null;
+  const hsrc = src.haulage && svcKind(src.service||'') !== 'haul' ? src.haulage : null;
   const st = {
-    service: src.service || entry?.service || (deal && /Air/i.test(deal.product) ? 'Air Freight' : deal && /Haulage/i.test(deal.product) ? 'Haulage' : deal && /Customs/i.test(deal.product) ? 'Customs Clearance' : 'Ocean Freight FCL'),
-    containers: (src.containers && src.containers.length ? src.containers : [{}]).map(c => ({...c})),
-    lcl: {...(src.lcl||{})}, air: {...(src.air||{})}, haulage: {...(src.haulage||{})},
-    origin: src.origin || '', destination: src.destination || '',
-    services: [...(src.services||[])], docs: [...(src.documents||[])],
+    service: svc0, shipmentType: src.shipmentType || '', companyId: src.companyId || prefDeal?.companyId || '', contactId: src.contactId || prefDeal?.contactId || '',
+    origin: src.origin || '', destination: src.destination || '', ownerId: src.ownerId || prefDeal?.ownerId || '', currency: src.currency || (goodsParts.length > 1 ? goodsParts[0] : 'USD'),
+    value: src.goodsValue ? goodsParts.slice(1).join('').replace(/,/g,'') : '', bl: src.bl || '', incoterm: src.incoterm || '', branch: src.branch || '', notes: src.notes || '',
+    sameSize: src.sameSize !== false, weightUnit: src.weightUnit || 'KG',
+    containers: (src.containers && src.containers.length ? src.containers : [{}]).map(c => ({ ...c, weight: c.weight != null && c.weight !== '' ? (src.weightUnit === 'TON' ? +c.weight : Math.round(+c.weight*1000)) : '' })),
+    cls: src.containers?.[0]?.cls || src.lcl?.cls || src.air?.cls || src.haulage?.cls || '', commodity: src.containers?.[0]?.commodity || src.lcl?.commodity || src.air?.commodity || (src.commodity && !/General cargo \(FAK\)/.test(src.commodity) ? src.commodity : ''),
+    hs: src.hsCode || src.containers?.[0]?.hs || src.lcl?.hs || '',
+    lcl: { ...(src.lcl||{}) }, air: { ...(src.air||{}) }, haul: svcKind(src.service||'') === 'haul' ? { ...(src.haulage||{}) } : {},
+    docs: [...(src.documents||[])],
+    addHaulage: !!hsrc || (src.services||[]).some(s => /haulage/i.test(s)), addCustoms: (src.services||[]).some(s => /customs/i.test(s)),
+    where: hsrc?.where || 'both', originPickup: hsrc?.originPickup || '', destinationAddress: hsrc?.destinationAddress || '',
   };
-  const back = editing ? OP.link('rfq', src.id) : entry ? OP.link('rfq') : deal ? OP.link('crm','deal',deal.id) : OP.link('rfq');
   if (editing) OP.setCrumbs([{label:'RFQ', href:OP.link('rfq')}, {label:src.id, href:OP.link('rfq',src.id)}, {label:'Edit'}]);
   else OP.setCrumbs([{label:'RFQ', href:OP.link('rfq')}, {label:'New RFQ'}]);
+  const back = editing ? OP.link('rfq', src.id) : prefDeal && dealId ? OP.link('crm','deal',prefDeal.id) : OP.link('rfq');
 
-  const ds = openDeals();
-  const f = (name, label, inner, o={}) => `<div class="field ${o.full?'full':''}" data-f="${name}"><label for="rq-${name}">${label}${o.req?' <span class="req">*</span>':''}</label>${inner}${o.hint?`<span class="hint">${o.hint}</span>`:''}<span class="err-msg" hidden></span></div>`;
-  const contactsOf = cid => D.contacts.filter(k => k.companyId === cid);
+  /* outlined field with the label on the border */
+  const F = (key, label, inner, o={}) => `<div class="rq-of-w ${o.full?'rq-full':''}" data-f="${key}"><div class="rq-of ${o.ro?'ro':''} ${o.dis?'dis':''} ${o.area?'area':''}"><label for="${o.for||'rq-'+key}">${label}${o.req?'<span class="req">*</span>':''}</label>${inner}</div><span class="rq-err" hidden></span></div>`;
+  const sel = (id, list, v, ph='Select', extra='') => `<select id="${id}" ${extra}>${OP.options(list, v, ph)}</select><span class="rq-chev">${I('chevDown',16)}</span>`;
+  const txt = (id, v, ph, type='text', extra='') => `<input id="${id}" type="${type}" placeholder="${esc(ph)}" value="${esc(v??'')}" ${extra}>`;
+  const ro = (v) => `<span class="rq-ro">${esc(v || 'Set by the lane above')}</span>`;
+  const up = (id, label) => { const d = st.docs.find(x => x.category === label); return `<label class="rq-up" for="${id}"><span id="${id}-n">${esc(d ? d.name : 'Upload ' + label)}</span>${I('upload',15)}</label><input type="file" id="${id}" hidden accept=".pdf,.jpg,.jpeg,.png,.xls,.xlsx,.csv,.doc,.docx">`; };
+  const companies = D.companies.slice().sort((a,b) => a.name.localeCompare(b.name));
 
   el.innerHTML = `<div class="rq rq-formpage">
-    <a class="back" href="${back}">${I('arrowLeft',16)} ${editing ? 'Back to RFQ' : entry ? 'Back to RFQs' : deal ? 'Back to deal' : 'Back to RFQs'}</a>
-    <form class="card rq-form" id="rq-form" novalidate>
-      <div class="rq-fh"><h2>${editing ? `Edit ${src.id}` : 'Create new RFQ'}</h2><p>${editing ? 'Update the request details. The pricing team sees the change straight away.' : 'Log a new request for quote'}</p></div>
-      <div id="rq-strip"></div>
-      <div class="form-grid">
-        ${!editing && !dealId ? f('deal','Deal',`<select class="select" id="rq-deal" required><option value="">Select a deal</option>${ds.map(d=>`<option value="${d.id}" ${deal&&deal.id===d.id?'selected':''}>${esc(dealLabel(d))} · ${stageLabel(d.stage)}</option>`).join('')}</select>`,{req:1,full:1,hint:'The RFQ is linked to this deal when you submit it.'}) : ''}
-        ${f('service','Service type',`<select class="select" id="rq-service" required>${OP.options(SERVICES, st.service)}</select>`,{req:1})}
-        ${f('ship','Shipment type',`<select class="select" id="rq-ship" required>${OP.options(SHIP_TYPES, src.shipmentType||'', 'Select')}</select>`,{req:1})}
-        ${f('co','Company name',`<input class="input" id="rq-co" value="${esc(deal?deal.name:'')}" readonly placeholder="Filled in from the deal">`,{req:1, hint: deal ? 'Filled in from the deal.' : ''})}
-        ${f('ct','Contact',`<select class="select" id="rq-ct" required></select>`,{req:1})}
-        ${f('em','Email',`<input class="input" id="rq-em" type="email" required placeholder="Enter email" value="${esc(src.email||'')}">`,{req:1})}
-        ${f('own','Sales owner',`<select class="select" id="rq-own" required>${OP.options(salesUsers().map(u=>({value:u.id,label:u.name})), src.ownerId || deal?.ownerId || '', 'Select')}</select>`,{req:1})}
-        ${f('inc','Incoterms',`<select class="select" id="rq-inc" required>${OP.options(INCOTERMS, src.incoterm||'', 'Select')}</select>`,{req:1})}
-        ${f('br','Branch',`<select class="select" id="rq-br" required>${OP.options(D.branches, src.branch||'', 'Select')}</select>`,{req:1})}
-        ${f('val','Total value of goods',`<div class="rq-unit"><select class="select" id="rq-cur" aria-label="Currency">${OP.options(CUR, (String(src.goodsValue||'').split(' ')[0])||'USD')}</select><input class="input" id="rq-val" type="number" min="0" step="any" required placeholder="Enter value of goods" value="${esc(String(src.goodsValue||'').split(' ').slice(1).join('').replace(/,/g,''))}"></div>`,{req:1})}
-        ${f('ready','Cargo ready date',`<input class="input" id="rq-ready" type="date" min="${OP.fmt.iso(OP.TODAY)}" value="${esc(src.cargoReady||'')}">`,{hint:'Optional. Cannot be in the past.'})}
-        ${f('bl','B/L number',`<input class="input" id="rq-bl" placeholder="Enter B/L number" value="${esc(src.bl||'')}">`,{hint:'Optional'})}
-      </div>
-      <h3 class="rq-sh" id="rq-route-h"></h3>
-      <div class="form-grid" id="rq-route"></div>
-      <h3 class="rq-sh" id="rq-cargo-h"></h3>
-      <div id="rq-cargo"></div>
-      <h3 class="rq-sh">Documents</h3>
-      <p class="rq-sub">Packing list, proforma or commercial invoice. PDF, JPG, PNG, Word or Excel.</p>
-      <div class="rq-docs">
-        <label class="rq-drop" for="rq-file">${I('upload',18)}<span><b>Upload a document</b><span class="muted small">Click to choose a file</span></span></label>
-        <input type="file" id="rq-file" multiple hidden>
-        <div id="rq-doclist" class="rq-doclist"></div>
-      </div>
-      <div class="field" data-f="file"><span class="err-msg" hidden></span></div>
-      <h3 class="rq-sh">Additional services</h3>
-      <p class="rq-sub">Select any additional services the customer needs</p>
-      <div class="rq-extras">${EXTRAS.map(([s,ic]) => `<button type="button" class="rq-extra ${st.services.includes(s)?'on':''}" aria-pressed="${st.services.includes(s)}" data-s="${esc(s)}">${I(ic,16)}${esc(s)}${st.services.includes(s)?I('check',14,2.4):''}</button>`).join('')}</div>
-      <div class="form-grid" style="margin-top:18px">${f('notes','Notes',`<textarea class="textarea" id="rq-notes" placeholder="Handling instructions, permits, special requirements…">${esc(src.notes||'')}</textarea>`,{full:1})}</div>
-      <div id="rq-err"></div>
-      <div class="rq-ff"><a class="btn btn-outline" href="${back}">Cancel</a><button type="submit" class="btn btn-dark">${editing ? 'Save changes' : 'Create RFQ'}</button></div>
+    <form class="card rq-form2" id="rq-form" novalidate>
+      <h2 class="rq-ftitle">${editing ? 'Edit RFQ' : 'Create new RFQ'}</h2>
+      <p class="rq-fsub">${editing ? `Update ${src.id}` : 'Log a new request for quote'}</p>
+      <div class="rq-g2" id="rq-main"></div>
+      <h3 class="rq-sh2" id="rq-cargo-h">Container Details</h3>
+      <div class="rq-g2" id="rq-cargo"></div>
+      <div id="rq-extras"></div>
+      <div class="rq-foot2"><a class="btn btn-outline btn-sm" href="${back}">Cancel</a><button type="submit" class="btn btn-primary btn-sm" id="rq-save">Save</button></div>
     </form></div>`;
   const $ = s => el.querySelector(s);
 
-  function paintDeal(){
-    $('#rq-strip').innerHTML = deal ? `<div class="rq-strip">${I('check',16,2.2)}<span>${entry ? 'Linked to deal' : editing ? 'Linked to deal' : 'Generated from deal'} <a class="link" href="${OP.link('crm','deal',deal.id)}">${deal.id}</a> · ${esc(deal.name)} · <b class="tnum">${OP.fmt.money(deal.amount)}</b>.${editing?'':' Company, contact, email and owner are filled in from the deal; complete the rest.'}</span></div>
-      ${deal.stage !== 'qualified' && !editing ? `<div class="rq-strip warn">${I('info',16)}<span>This deal is in <b>${stageLabel(deal.stage)}</b>. RFQs normally follow a deal moved to Qualified; you can still raise it.</span></div>` : ''}` : '';
-    $('#rq-co').value = deal ? deal.name : '';
-    const cs = deal ? contactsOf(deal.companyId) : [];
-    const ct = $('#rq-ct'); const sel = src.contactId || deal?.contactId || '';
-    ct.innerHTML = OP.options(cs.map(c=>({value:c.id,label:`${c.name} · ${c.title}`})), sel, cs.length ? 'Select' : 'Select a deal first'); ct.disabled = !cs.length;
-    if (!editing) { $('#rq-em').value = OP.contact(sel)?.email || ''; if (deal) $('#rq-own').value = salesUsers().some(u=>u.id===deal.ownerId) ? deal.ownerId : ''; }
+  function paintMain(){
+    const k = svcKind(st.service), cs = D.contacts.filter(c => c.companyId === st.companyId), pl = k === 'air' ? AIRPORTS : PORTS;
+    const keep = v => v && !pl.includes(v) ? [v, ...pl] : pl;
+    const coName = OP.company(st.companyId)?.name || '';
+    $('#rq-main').innerHTML =
+      F('service','Service Type', sel('rq-service', SERVICES.map(s => ({value:s, label:SVC_LABEL[s]||s})), st.service, null), {full:1})
+      + F('ship','Shipment Type', sel('rq-ship', SHIP_TYPES, st.shipmentType), {req:1})
+      + F('co','Company Name', `<input id="rq-co" list="rq-co-list" placeholder="Search Companies" value="${esc(coName)}" autocomplete="off"><span class="rq-chev">${I('chevDown',16)}</span><datalist id="rq-co-list">${companies.map(c => `<option value="${esc(c.name)}">`).join('')}</datalist>`, {req:1})
+      + F('ct','Contact', sel('rq-ct', cs.map(c => ({value:c.id, label:c.name})), st.contactId, st.companyId ? 'Select' : 'Select a company first', st.companyId ? '' : 'disabled'), {req:1, dis:!st.companyId})
+      + (k === 'haul'
+        ? F('pol','Pickup Address', txt('rq-pol', st.haul.pickup || '', 'Enter Pickup Address'), {req:1}) + F('pod','Delivery Address', txt('rq-pod', st.haul.delivery || '', 'Enter Delivery Address'), {req:1})
+        : F('pol', k === 'air' ? 'Airport of Departure' : 'Port of Loading', sel('rq-pol', keep(st.origin), st.origin), {req:1}) + F('pod', k === 'air' ? 'Airport of Destination' : 'Port of Destination', sel('rq-pod', keep(st.destination), st.destination), {req:1}))
+      + F('own','Owner', sel('rq-own', salesUsers().map(u => ({value:u.id, label:u.name})), st.ownerId), {req:1})
+      + F('val','Total Value of Goods', `<span class="rq-pre"><select id="rq-cur" aria-label="Currency">${OP.options(CUR, st.currency)}</select></span><input id="rq-val" type="number" min="0" step="any" placeholder="Enter Value of Goods" value="${esc(st.value)}">`, {req:1})
+      + F('bl','B/L Number', txt('rq-bl', st.bl, 'Enter B/L Number'))
+      + F('inc','Incoterms', sel('rq-inc', INCOTERMS, st.incoterm), {req:1})
+      + F('br','Branch', sel('rq-br', D.branches, st.branch), {req:1});
+    $('#rq-service').onchange = e => { readAll(); st.service = e.target.value; if (svcKind(st.service) === 'haul') st.addHaulage = false; paintAll(); };
+    $('#rq-co').addEventListener('change', e => { const c = D.companies.find(x => x.name.toLowerCase() === e.target.value.trim().toLowerCase()); readAll(); st.companyId = c ? c.id : ''; st.contactId = ''; paintMain(); validateLive(); });
   }
-  paintDeal();
-  if ($('#rq-deal')) $('#rq-deal').onchange = e => { deal = OP.deal(e.target.value); paintDeal(); };
-  $('#rq-ct').onchange = e => { const c = OP.contact(e.target.value); if (c?.email) $('#rq-em').value = c.email; };
-
-  /* --- service-specific parts --- */
-  function readParts(){
-    const v = id => $('#'+id)?.value?.trim() ?? '';
+  function paintCargo(){
     const k = svcKind(st.service);
-    if ($('#rq-pol')) { st.origin = v('rq-pol'); st.destination = v('rq-pod'); }
-    if (k === 'haul' && $('#rq-pick')) st.haulage = { pickup:v('rq-pick'), delivery:v('rq-drop'), truck:v('rq-truck'), size:v('rq-hsize'), count:v('rq-hcount'), commodity:v('rq-hcom'), weight:v('rq-hwt'), cls:v('rq-hcls') };
-    if (k === 'lcl' && $('#rq-lwt')) st.lcl = { cls:v('rq-lcls'), commodity:v('rq-lcom'), packages:v('rq-lpk'), weight:v('rq-lwt'), cbm:v('rq-lcbm'), hs:v('rq-lhs') };
-    if (k === 'air' && $('#rq-awt')) st.air = { cls:v('rq-acls'), commodity:v('rq-acom'), pieces:v('rq-apcs'), weight:v('rq-awt'), l:v('rq-al'), w:v('rq-aw'), h:v('rq-ah') };
-    if ((k === 'fcl' || k === 'customs' || k === 'roro') && el.querySelector('.rq-ctr')) {
-      st.containers = OP.qsa('.rq-ctr', el).map(row => { const g = n => row.querySelector(`[data-c="${n}"]`).value.trim(); return { cls:g('cls'), commodity:g('commodity'), size:g('size'), type:g('type'), count:g('count'), weight:g('weight'), unit:g('unit'), hs:g('hs') }; });
-    }
-  }
-  function paintParts(){
-    const k = svcKind(st.service);
-    const list = k === 'air' ? AIRPORTS : PORTS;
-    const keep = (v) => v && !list.includes(v) ? [v, ...list] : list;
-    $('#rq-route-h').textContent = k === 'haul' ? 'Pickup & delivery' : k === 'air' ? 'Airports' : k === 'customs' ? 'Port of clearance' : 'Ports';
-    $('#rq-route').innerHTML = k === 'haul'
-      ? f('pick','Pickup address',`<input class="input" id="rq-pick" required placeholder="E.g. Apapa Port, Lagos" value="${esc(st.haulage.pickup||'')}">`,{req:1})
-        + f('drop','Delivery address',`<input class="input" id="rq-drop" required placeholder="E.g. Plot 4, Agbara Industrial Estate, Ogun" value="${esc(st.haulage.delivery||'')}">`,{req:1})
-      : f('pol', k==='air'?'Airport of departure':'Port of loading', `<select class="select" id="rq-pol" required>${OP.options(keep(st.origin), st.origin, 'Select')}</select>`,{req:1})
-        + f('pod', k==='air'?'Airport of destination':'Port of destination', `<select class="select" id="rq-pod" required>${OP.options(keep(st.destination), st.destination, 'Select')}</select>`,{req:1});
-    $('#rq-cargo-h').textContent = k === 'fcl' || k === 'customs' ? 'Container details' : k === 'roro' ? 'Cargo & units' : k === 'lcl' ? 'Cargo details (LCL)' : k === 'air' ? 'Cargo details (air)' : 'Truck & cargo';
-    const cls = (id, v) => `<select class="select" id="${id}" required>${OP.options(CLASSES, v||'', 'Select')}</select>`;
-    if (k === 'fcl' || k === 'customs' || k === 'roro') {
-      $('#rq-cargo').innerHTML = `<div class="rq-ctrs">${st.containers.map((c,i) => `<div class="rq-ctr" data-i="${i}">
-          <div class="rq-ctr-h"><b>Container line ${i+1}</b>${st.containers.length>1?`<button type="button" class="btn btn-ghost btn-xs rq-rm" data-i="${i}" aria-label="Remove container line ${i+1}">${I('trash',14)}Remove</button>`:''}</div>
-          <div class="form-grid rq-g3">
-            ${cf(i,'cls','Class',`<select class="select" data-c="cls" required>${OP.options(CLASSES, c.cls||'', 'Select')}</select>`,1)}
-            ${cf(i,'commodity','Commodity description',`<input class="input" data-c="commodity" required placeholder="E.g. Rice" value="${esc(c.commodity||'')}">`,1)}
-            ${cf(i,'size',k==='roro'?'Unit size':'Container size',`<select class="select" data-c="size" required>${OP.options(k==='roro'?['Car','SUV','Truck','Heavy plant',...SIZES]:SIZES, c.size||'', 'Select')}</select>`,1)}
-            ${cf(i,'type','Container type',`<select class="select" data-c="type" required>${OP.options(k==='roro'?['Self-propelled','Non-runner',...CTYPES]:CTYPES, c.type||'', 'Select')}</select>`,1)}
-            ${cf(i,'count',k==='roro'?'Unit count':'Container count',`<input class="input" data-c="count" type="number" min="1" step="1" required placeholder="E.g. 2" value="${esc(c.count??'')}">`,1)}
-            ${cf(i,'weight','Weight per line',`<div class="rq-unit"><select class="select" data-c="unit" aria-label="Weight unit">${OP.options(['TON','KG'], c.unit||'TON')}</select><input class="input" data-c="weight" type="number" min="0" step="any" required placeholder="Enter weight" value="${esc(c.weight??'')}"></div>`,1)}
-            ${cf(i,'hs','HS code',`<input class="input" data-c="hs" placeholder="E.g. 1006.30" value="${esc(c.hs||'')}">`,0,'Optional')}
-          </div></div>`).join('')}</div>
-        <button type="button" class="btn btn-outline btn-sm" id="rq-addc">${I('plus',15)}Add another container line</button>
-        <p class="rq-sub" style="margin-top:8px">Use one line per container size and type.</p>`;
-      OP.qsa('.rq-rm', el).forEach(b => b.onclick = () => { readParts(); st.containers.splice(+b.dataset.i,1); paintParts(); });
-      $('#rq-addc').onclick = () => { readParts(); const last = st.containers[st.containers.length-1]||{}; st.containers.push({cls:last.cls, commodity:last.commodity, unit:last.unit}); paintParts(); };
-    } else if (k === 'lcl') {
-      const l = st.lcl;
-      $('#rq-cargo').innerHTML = `<div class="form-grid">
-        ${f('lcls','Class',cls('rq-lcls',l.cls),{req:1})}
-        ${f('lcom','Commodity description',`<input class="input" id="rq-lcom" required placeholder="E.g. Auto spare parts" value="${esc(l.commodity||'')}">`,{req:1})}
-        ${f('lpk','Number of packages',`<input class="input" id="rq-lpk" type="number" min="1" step="1" required placeholder="E.g. 12" value="${esc(l.packages??'')}">`,{req:1})}
-        ${f('lwt','Gross weight (kg)',`<input class="input" id="rq-lwt" type="number" min="0" step="any" required placeholder="E.g. 2400" value="${esc(l.weight??'')}">`,{req:1})}
-        ${f('lcbm','Volume (CBM)',`<input class="input" id="rq-lcbm" type="number" min="0" step="any" required placeholder="E.g. 6.5" value="${esc(l.cbm??'')}">`,{req:1})}
-        ${f('lhs','HS code',`<input class="input" id="rq-lhs" placeholder="E.g. 8708.99" value="${esc(l.hs||'')}">`,{hint:'Optional'})}
-      </div>`;
+    const wpre = (id, v) => `<span class="rq-pre"><select id="${id}-u" aria-label="Weight unit">${OP.options(['KG','TON'], st.weightUnit)}</select></span><input id="${id}" type="number" min="0" step="any" placeholder="Enter Container Weight" value="${esc(v??'')}">`;
+    const docs = F('pl','Packing List', up('rq-pl','Packing List')) + F('pi','Proforma Invoice', up('rq-pi','Proforma Invoice'));
+    const notes = F('notes','Notes', `<textarea id="rq-notes" placeholder="Add a Comment or Update">${esc(st.notes)}</textarea>`, {full:1, area:1});
+    const hs = F('hs','HS Code (Optional)', txt('rq-hs', st.hs, 'E.g. 1006.30'));
+    const head = F('cls','Class', sel('rq-cls', CLASSES, st.cls), {req:1}) + F('com','Commodity Description', txt('rq-com', st.commodity, 'E.g. Rice'), {req:1});
+    let html;
+    if (k === 'lcl') {
+      const l = st.lcl; $('#rq-cargo-h').textContent = 'Container Details';
+      const vw = +l.length && +l.width && +l.height ? (l.length*l.width*l.height/6000).toFixed(2) : '';
+      html = head + F('ltype','Container Type', sel('rq-ltype', CTYPES, l.type), {req:1}) + F('lcnt','Container Count', txt('rq-lcnt', l.count ?? l.packages ?? '', 'Enter Container Count', 'number', 'min="1" step="1"'), {req:1})
+        + F('lwt','Container Weight', wpre('rq-lwt', l.weight), {req:1}) + F('lw','Width (cm)', txt('rq-lw', l.width, 'Enter Width', 'number', 'min="0" step="any"'), {req:1})
+        + F('ll','Length (cm)', txt('rq-ll', l.length, 'Enter Length', 'number', 'min="0" step="any"'), {req:1}) + F('lh','Height (cm)', txt('rq-lh', l.height, 'Enter Height', 'number', 'min="0" step="any"'), {req:1})
+        + F('lvw','Volumetric Weight', `<span class="rq-ro" id="rq-lvw">${vw || 'Calculated from the dimensions'}</span>`, {ro:1}) + hs + docs + notes;
     } else if (k === 'air') {
-      const a = st.air;
-      $('#rq-cargo').innerHTML = `<div class="form-grid">
-        ${f('acls','Class',cls('rq-acls',a.cls),{req:1})}
-        ${f('acom','Commodity description',`<input class="input" id="rq-acom" required placeholder="E.g. Valve assemblies" value="${esc(a.commodity||'')}">`,{req:1})}
-        ${f('apcs','Number of pieces',`<input class="input" id="rq-apcs" type="number" min="1" step="1" required placeholder="E.g. 14" value="${esc(a.pieces??'')}">`,{req:1})}
-        ${f('awt','Gross weight (kg)',`<input class="input" id="rq-awt" type="number" min="0" step="any" required placeholder="E.g. 410" value="${esc(a.weight??'')}">`,{req:1})}
-        ${f('adim','Dimensions per piece (cm)',`<div class="rq-dims"><input class="input" id="rq-al" type="number" min="0" step="any" placeholder="L" aria-label="Length (cm)" value="${esc(a.l||'')}"><span>×</span><input class="input" id="rq-aw" type="number" min="0" step="any" placeholder="W" aria-label="Width (cm)" value="${esc(a.w||'')}"><span>×</span><input class="input" id="rq-ah" type="number" min="0" step="any" placeholder="H" aria-label="Height (cm)" value="${esc(a.h||'')}"></div>`,{hint:'Optional. Used to work out volumetric weight (L×W×H ÷ 6000).'})}
-        <div class="field"><label>Chargeable weight</label><div class="rq-calc" id="rq-chg">—</div></div>
-      </div>`;
-      const calc = () => { readParts(); const c = chargeable(st.air); $('#rq-chg').innerHTML = c ? `<b class="tnum">${OP.fmt.num(c.chargeable,1)} kg</b><span class="muted small"> · gross ${OP.fmt.num(c.gross,1)} kg, volumetric ${OP.fmt.num(c.vol,1)} kg</span>` : '<span class="muted">Enter pieces and weight</span>'; };
-      ['rq-apcs','rq-awt','rq-al','rq-aw','rq-ah'].forEach(id => $('#'+id).addEventListener('input', calc)); calc();
+      const a = st.air; $('#rq-cargo-h').textContent = 'Cargo Details';
+      html = head + F('apcs','Number of Pieces', txt('rq-apcs', a.pieces, 'Enter Number of Pieces', 'number', 'min="1" step="1"'), {req:1}) + F('awt','Gross Weight', wpre('rq-awt', a.weight), {req:1})
+        + F('aw','Width (cm)', txt('rq-aw', a.w || '', 'Enter Width', 'number', 'min="0" step="any"')) + F('al','Length (cm)', txt('rq-al', a.l || '', 'Enter Length', 'number', 'min="0" step="any"'))
+        + F('ah','Height (cm)', txt('rq-ah', a.h || '', 'Enter Height', 'number', 'min="0" step="any"')) + F('achg','Chargeable Weight', `<span class="rq-ro" id="rq-achg">Calculated from weight and dimensions</span>`, {ro:1}) + hs + docs + notes;
+    } else if (k === 'haul') {
+      const h = st.haul; $('#rq-cargo-h').textContent = 'Truck Details';
+      html = head + F('htruck','Truck Type', sel('rq-htruck', TRUCKS, h.truck), {req:1}) + F('hsize','Container Size', sel('rq-hsize', [...SIZES,'Loose cargo'], h.size), {req:1})
+        + F('hcnt','Truck Count', txt('rq-hcnt', h.count, 'Enter Truck Count', 'number', 'min="1" step="1"'), {req:1}) + F('hwt','Weight per Truck', wpre('rq-hwt', h.weight != null && h.weight !== '' ? (st.weightUnit === 'TON' ? h.weight : h.weight*1000) : ''), {req:1}) + hs + docs + notes;
     } else {
-      const h = st.haulage;
-      $('#rq-cargo').innerHTML = `<div class="form-grid">
-        ${f('htruck','Truck type',`<select class="select" id="rq-truck" required>${OP.options(TRUCKS, h.truck||'', 'Select')}</select>`,{req:1})}
-        ${f('hsize','Container size',`<select class="select" id="rq-hsize" required>${OP.options([...SIZES,'Loose cargo'], h.size||'', 'Select')}</select>`,{req:1})}
-        ${f('hcount','Number of trucks / containers',`<input class="input" id="rq-hcount" type="number" min="1" step="1" required placeholder="E.g. 3" value="${esc(h.count??'')}">`,{req:1})}
-        ${f('hwt','Weight per truck (t)',`<input class="input" id="rq-hwt" type="number" min="0" step="any" required placeholder="E.g. 24" value="${esc(h.weight??'')}">`,{req:1})}
-        ${f('hcls','Class',cls('rq-hcls',h.cls),{req:1})}
-        ${f('hcom','Commodity description',`<input class="input" id="rq-hcom" required placeholder="E.g. Cement" value="${esc(h.commodity||'')}">`,{req:1})}
-      </div>`;
+      $('#rq-cargo-h').textContent = 'Container Details';
+      const c0 = st.containers[0] || {};
+      const ctrSize = k === 'roro' ? ['Car','SUV','Truck','Heavy plant',...SIZES] : SIZES, ctrType = k === 'roro' ? ['Self-propelled','Non-runner',...CTYPES] : CTYPES;
+      html = head + F('cnt','Container Count', txt('rq-cnt', c0.count, 'Enter Container Count', 'number', 'min="1" step="1"'), {req:1}) + F('wt','Container Weight', wpre('rq-wt', c0.weight), {req:1})
+        + F('size','Container Size', sel('rq-size', ctrSize, c0.size), {req:1}) + F('type','Container Type', sel('rq-type', ctrType, c0.type), {req:1})
+        + hs + docs
+        + `<div class="rq-same"><span>Is each container of the same size and type?</span><label><input type="checkbox" name="rq-same" value="yes" ${st.sameSize?'checked':''}> Yes</label><label><input type="checkbox" name="rq-same" value="no" ${st.sameSize?'':'checked'}> No</label></div>`
+        + (st.sameSize ? '' : `<div class="rq-full rq-more">${st.containers.slice(1).map((c,i) => `<div class="rq-ctr2" data-i="${i+1}"><div class="rq-ctr2-h"><b>Container ${i+2}</b><button type="button" class="btn btn-ghost btn-xs" data-rm="${i+1}">${I('trash',13)}Remove</button></div><div class="rq-g2">
+            ${F(`c${i+1}-cnt`,'Container Count', txt(`rq-c${i+1}-cnt`, c.count, 'Enter Container Count', 'number', 'min="1" step="1"'), {req:1})}${F(`c${i+1}-wt`,'Container Weight', `<span class="rq-pre rq-unit-ro">${esc(st.weightUnit)}</span><input id="rq-c${i+1}-wt" type="number" min="0" step="any" placeholder="Enter Container Weight" value="${esc(c.weight??'')}">`, {req:1})}
+            ${F(`c${i+1}-size`,'Container Size', sel(`rq-c${i+1}-size`, ctrSize, c.size), {req:1})}${F(`c${i+1}-type`,'Container Type', sel(`rq-c${i+1}-type`, ctrType, c.type), {req:1})}</div></div>`).join('')}
+            <button type="button" class="btn btn-outline btn-sm" id="rq-addc">${I('plus',15)}Add another container</button></div>`)
+        + notes;
+    }
+    $('#rq-cargo').innerHTML = html;
+    OP.qsa('input[name=rq-same]', el).forEach(c => c.onchange = () => { readAll(); st.sameSize = c.value === 'yes' ? true : false; if (!st.sameSize && st.containers.length < 2) st.containers.push({}); paintCargo(); validateLive(); });
+    OP.qsa('[data-rm]', el).forEach(b => b.onclick = () => { readAll(); st.containers.splice(+b.dataset.rm, 1); if (st.containers.length < 2) st.sameSize = true; paintCargo(); validateLive(); });
+    const addc = $('#rq-addc'); if (addc) addc.onclick = () => { readAll(); st.containers.push({}); paintCargo(); validateLive(); };
+    [['rq-pl','Packing List'],['rq-pi','Proforma Invoice']].forEach(([id, cat]) => { const inp = $('#'+id); if (!inp) return; inp.onchange = () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      if (!DOC_OK.test(f.name)) { setErr(id === 'rq-pl' ? 'pl' : 'pi', `${f.name} is not allowed. Upload PDF, JPG, PNG, Word or Excel.`); inp.value = ''; return; }
+      setErr(id === 'rq-pl' ? 'pl' : 'pi', '');
+      st.docs = st.docs.filter(d => d.category !== cat); st.docs.push({ name:f.name, size:f.size, category:cat, at:nowIso(), by:meId() });
+      $('#'+id+'-n').textContent = f.name;
+    }; });
+    const calc = () => {
+      readAll();
+      if (k === 'lcl') { const l = st.lcl; $('#rq-lvw').textContent = +l.length && +l.width && +l.height ? (l.length*l.width*l.height/6000).toFixed(2) : 'Calculated from the dimensions'; }
+      if (k === 'air') { const a = st.air, g = +a.weight * (st.weightUnit === 'TON' ? 1000 : 1), v = +a.pieces && +a.l && +a.w && +a.h ? a.pieces*a.l*a.w*a.h/6000 : 0; $('#rq-achg').textContent = g ? `${OP.fmt.num(Math.max(g, v), 1)} kg` : 'Calculated from weight and dimensions'; }
+    };
+    OP.qsa('#rq-cargo input', el).forEach(i => i.addEventListener('input', calc)); if (k === 'lcl' || k === 'air') calc();
+  }
+  function paintExtras(){
+    const k = svcKind(st.service);
+    const tile = (key, label, icon, on) => `<button type="button" class="rq-tile ${on?'on':''}" data-x="${key}" aria-pressed="${on}">${I(icon,16)}${label}</button>`;
+    const box = (lbl, v) => `<label class="rq-chk"><input type="checkbox" name="rq-where" value="${v}" ${st.where===v?'checked':''}> ${lbl}</label>`;
+    const portO = st.origin ? String(st.origin).replace(/\),\s*/, ') ') : '', portD = st.destination ? String(st.destination).replace(/\),\s*/, ') ') : '';
+    $('#rq-extras').innerHTML = `<h3 class="rq-sh2" style="margin-bottom:2px">Additional Services</h3><p class="rq-fsub" style="margin-bottom:12px">Select any additional services you require</p>
+      <div class="rq-g2">${k === 'haul' ? '' : tile('haul','Add Haulage','truck',st.addHaulage)}${k === 'customs' ? '' : tile('cust','Add Customs Brokerage','doc',st.addCustoms)}</div>
+      ${st.addHaulage && k !== 'haul' ? `<div class="rq-where"><span>Where is haulage required?</span><div class="row-tight">${box('Origin only','origin')}${box('Destination only','destination')}${box('Both','both')}</div></div>
+        ${st.where !== 'destination' ? `<h4 class="rq-h4b">Haulage at Origin</h4><div class="rq-g2">${F('opick','Pickup Address', txt('rq-opick', st.originPickup, 'Enter Pickup Address'), {req:1})}${F('oport','Destination Port', ro(portO), {ro:1})}</div>` : ''}
+        ${st.where !== 'origin' ? `<h4 class="rq-h4b">Haulage at Destination</h4><div class="rq-g2">${F('dpick','Pickup Address', ro(portD), {ro:1})}${F('dadd','Destination Address', txt('rq-dadd', st.destinationAddress, 'Enter Destination Address'), {req:1})}</div>` : ''}` : ''}`;
+    OP.qsa('[data-x]', el).forEach(b => b.onclick = () => { readAll(); if (b.dataset.x === 'haul') st.addHaulage = !st.addHaulage; else st.addCustoms = !st.addCustoms; paintExtras(); validateLive(); });
+    OP.qsa('input[name=rq-where]', el).forEach(c => c.onchange = () => { readAll(); st.where = c.value; paintExtras(); validateLive(); });
+  }
+  function paintAll(){ paintMain(); paintCargo(); paintExtras(); validateLive(); }
+
+  function readAll(){
+    const v = id => { const n = el.querySelector('#'+id); return n ? String(n.value).trim() : undefined; };
+    const set = (obj, key, id) => { const x = v(id); if (x !== undefined) obj[key] = x; };
+    const k = svcKind(st.service);
+    set(st,'shipmentType','rq-ship'); set(st,'contactId','rq-ct'); set(st,'ownerId','rq-own'); set(st,'currency','rq-cur'); set(st,'value','rq-val'); set(st,'bl','rq-bl'); set(st,'incoterm','rq-inc'); set(st,'branch','rq-br');
+    set(st,'notes','rq-notes'); set(st,'cls','rq-cls'); set(st,'commodity','rq-com'); set(st,'hs','rq-hs'); set(st,'originPickup','rq-opick'); set(st,'destinationAddress','rq-dadd');
+    ['rq-wt-u','rq-lwt-u','rq-awt-u','rq-hwt-u'].forEach(id => set(st,'weightUnit',id));
+    if (k === 'haul') { set(st.haul,'pickup','rq-pol'); set(st.haul,'delivery','rq-pod'); set(st.haul,'truck','rq-htruck'); set(st.haul,'size','rq-hsize'); set(st.haul,'count','rq-hcnt'); set(st.haul,'weightIn','rq-hwt'); }
+    else { set(st,'origin','rq-pol'); set(st,'destination','rq-pod'); }
+    if (k === 'lcl') { set(st.lcl,'type','rq-ltype'); set(st.lcl,'count','rq-lcnt'); set(st.lcl,'weight','rq-lwt'); set(st.lcl,'width','rq-lw'); set(st.lcl,'length','rq-ll'); set(st.lcl,'height','rq-lh'); }
+    if (k === 'air') { set(st.air,'pieces','rq-apcs'); set(st.air,'weight','rq-awt'); set(st.air,'w','rq-aw'); set(st.air,'l','rq-al'); set(st.air,'h','rq-ah'); }
+    if (k === 'fcl' || k === 'customs' || k === 'roro') {
+      const c0 = st.containers[0] = st.containers[0] || {};
+      set(c0,'count','rq-cnt'); set(c0,'weight','rq-wt'); set(c0,'size','rq-size'); set(c0,'type','rq-type');
+      st.containers.slice(1).forEach((c,i) => { set(c,'count',`rq-c${i+1}-cnt`); set(c,'weight',`rq-c${i+1}-wt`); set(c,'size',`rq-c${i+1}-size`); set(c,'type',`rq-c${i+1}-type`); });
     }
   }
-  const cf = (i, n, label, inner, req, hint) => `<div class="field" data-f="c${i}-${n}"><label>${label}${req?' <span class="req">*</span>':''}</label>${inner}${hint?`<span class="hint">${hint}</span>`:''}<span class="err-msg" hidden></span></div>`;
-  paintParts();
-  $('#rq-service').onchange = e => { readParts(); st.service = e.target.value; paintParts(); };
-
-  /* --- documents --- */
-  function paintDocs(){
-    $('#rq-doclist').innerHTML = st.docs.map((d,i) => `<div class="rq-doc">${I('paperclip',15)}<span class="rq-doc-n">${esc(d.name)}</span><span class="muted small">${d.size?Math.max(1,Math.round(d.size/1024))+' KB':''}</span><button type="button" class="btn btn-ghost btn-xs" data-i="${i}" aria-label="Remove ${esc(d.name)}">${I('x',14)}</button></div>`).join('');
-    OP.qsa('[data-i]', $('#rq-doclist')).forEach(b => b.onclick = () => { st.docs.splice(+b.dataset.i,1); paintDocs(); });
+  function problems(){
+    readAll();
+    const k = svcKind(st.service), P = [];
+    const need = (key, label, ok, msg) => { if (!ok) P.push([key, label, msg || `Enter the ${label.toLowerCase()}.`]); };
+    const int1 = x => +x >= 1 && Number.isInteger(+x), pos = x => +x > 0;
+    need('ship','Shipment Type', st.shipmentType, 'Select the shipment type.');
+    need('co','Company Name', st.companyId, 'Search and pick a company from the list.');
+    need('ct','Contact', st.contactId, 'Select the contact.');
+    if (k === 'haul') { need('pol','Pickup Address', st.haul.pickup); need('pod','Delivery Address', st.haul.delivery); if (st.haul.pickup && st.haul.pickup.toLowerCase() === String(st.haul.delivery||'').toLowerCase()) P.push(['pod','Delivery Address','Must differ from the pickup address.']); }
+    else { need('pol', k==='air'?'Airport of Departure':'Port of Loading', st.origin, 'Select a port.'); need('pod', k==='air'?'Airport of Destination':'Port of Destination', st.destination, 'Select a port.'); if (k !== 'customs' && st.origin && st.origin === st.destination) P.push(['pod','Port of Destination','Must differ from the port of loading.']); }
+    need('own','Owner', st.ownerId, 'Select the owner.');
+    need('val','Total Value of Goods', pos(st.value), st.value === '' ? 'Enter the value of goods.' : 'Value must be more than 0.');
+    need('inc','Incoterms', st.incoterm, 'Select the incoterm.'); need('br','Branch', st.branch, 'Select the branch.');
+    need('cls','Class', st.cls, 'Select the class.'); need('com','Commodity Description', st.commodity);
+    if (k === 'lcl') { const l = st.lcl; need('ltype','Container Type', l.type, 'Select the container type.'); need('lcnt','Container Count', int1(l.count), 'Enter a whole number of 1 or more.'); need('lwt','Container Weight', pos(l.weight), 'Weight must be more than 0.'); ['lw','ll','lh'].forEach((x,i) => need(x, ['Width','Length','Height'][i], pos(l[['width','length','height'][i]]), 'Must be more than 0.')); }
+    else if (k === 'air') { const a = st.air; need('apcs','Number of Pieces', int1(a.pieces), 'Enter a whole number of 1 or more.'); need('awt','Gross Weight', pos(a.weight), 'Weight must be more than 0.'); }
+    else if (k === 'haul') { const h = st.haul; need('htruck','Truck Type', h.truck, 'Select the truck type.'); need('hsize','Container Size', h.size, 'Select the size.'); need('hcnt','Truck Count', int1(h.count), 'Enter a whole number of 1 or more.'); need('hwt','Weight per Truck', pos(h.weightIn), 'Weight must be more than 0.'); }
+    else st.containers.forEach((c,i) => { const p = i ? `c${i}-` : ''; need(p+'cnt','Container Count', int1(c.count), 'Enter a whole number of 1 or more.'); need(p+'wt','Container Weight', pos(c.weight), 'Weight must be more than 0.'); need(p+'size','Container Size', c.size, 'Select the size.'); need(p+'type','Container Type', c.type, 'Select the type.'); });
+    if (st.addHaulage && k !== 'haul') { if (st.where !== 'destination') need('opick','Pickup Address', st.originPickup); if (st.where !== 'origin') need('dadd','Destination Address', st.destinationAddress); }
+    return P;
   }
-  paintDocs();
-  $('#rq-file').onchange = e => {
-    const files = Array.from(e.target.files||[]); const bad = files.filter(x => !DOC_OK.test(x.name));
-    files.filter(x => DOC_OK.test(x.name)).forEach(x => st.docs.push({ name:x.name, size:x.size, at:nowIso(), by:meId() }));
-    setErr('file', bad.length ? `${bad.map(b=>b.name).join(', ')} ${bad.length===1?'is':'are'} not allowed. Upload PDF, JPG, PNG, Word or Excel files.` : '');
-    e.target.value = ''; paintDocs();
-  };
-  OP.qsa('.rq-extra', el).forEach(b => b.onclick = () => {
-    const s = b.dataset.s, on = !st.services.includes(s);
-    st.services = on ? [...st.services, s] : st.services.filter(x => x !== s);
-    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
-    b.innerHTML = I(EXTRAS.find(x=>x[0]===s)[1],16) + esc(s) + (on ? I('check',14,2.4) : '');
-  });
-
-  function setErr(name, msg){
-    const fe = el.querySelector(`[data-f="${name}"]`); if (!fe) return;
-    fe.classList.toggle('err', !!msg); const m = fe.querySelector('.err-msg'); m.hidden = !msg; m.textContent = msg || '';
-  }
+  function setErr(key, msg){ const w = el.querySelector(`[data-f="${key}"]`); if (!w) return; w.querySelector('.rq-of')?.classList.toggle('bad', !!msg); const m = w.querySelector('.rq-err'); if (m) { m.hidden = !msg; m.textContent = msg || ''; } }
+  function validateLive(){ const ok = !problems().length; const b = $('#rq-save'); b.classList.toggle('rq-off', !ok); b.setAttribute('aria-disabled', String(!ok)); b.title = ok ? '' : 'Fill in the required fields'; OP.qsa('.rq-of.bad', el).forEach(x => { const key = x.parentElement.dataset.f; if (!problems().some(p => p[0] === key)) setErr(key, ''); }); }
+  const formEl = $('#rq-form'); formEl.addEventListener('input', OP.debounce(() => { if (formEl.isConnected) validateLive(); }, 120)); formEl.addEventListener('change', () => setTimeout(() => { if (formEl.isConnected) validateLive(); }, 0));
+  paintAll();
 
   $('#rq-form').addEventListener('submit', e => {
-    e.preventDefault(); readParts();
-    OP.qsa('.field.err', el).forEach(x => { x.classList.remove('err'); const m = x.querySelector('.err-msg'); if (m) m.hidden = true; });
-    const v = id => ($('#'+id)?.value || '').trim();
-    const miss = []; const bad = (name, label, msg) => { miss.push([name, label]); setErr(name, msg); };
-    const reqd = [['deal','Deal','rq-deal'],['ship','Shipment type','rq-ship'],['ct','Contact','rq-ct'],['em','Email','rq-em'],['own','Sales owner','rq-own'],['inc','Incoterms','rq-inc'],['br','Branch','rq-br'],['val','Total value of goods','rq-val']];
-    reqd.forEach(([n,l,id]) => { if ($('#'+id) && !v(id)) bad(n, l, `Enter the ${l.toLowerCase()}.`); });
-    if (!deal) { if (!miss.some(m=>m[0]==='deal')) bad('deal','Deal','Select the deal this RFQ is for.'); }
-    if (v('rq-em') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('rq-em'))) bad('em','Email','Enter a valid email address, e.g. name@company.com.');
-    if (v('rq-val') && !(+v('rq-val') > 0)) bad('val','Total value of goods','Value of goods must be more than 0.');
-    if (v('rq-ready') && v('rq-ready') < OP.fmt.iso(OP.TODAY)) bad('ready','Cargo ready date','Cargo ready date cannot be in the past.');
-    const k = svcKind(st.service);
-    if (k === 'haul') {
-      if (!st.haulage.pickup) bad('pick','Pickup address','Enter the pickup address.');
-      if (!st.haulage.delivery) bad('drop','Delivery address','Enter the delivery address.');
-      if (st.haulage.pickup && st.haulage.pickup.toLowerCase() === (st.haulage.delivery||'').toLowerCase()) bad('drop','Delivery address','Delivery address must differ from the pickup address.');
-      [['htruck','Truck type','truck'],['hsize','Container size','size'],['hcls','Class','cls'],['hcom','Commodity description','commodity']].forEach(([n,l,key]) => { if (!st.haulage[key]) bad(n,l,`Enter the ${l.toLowerCase()}.`); });
-      if (!(+st.haulage.count >= 1) || !Number.isInteger(+st.haulage.count)) bad('hcount','Number of trucks','Enter a whole number of 1 or more.');
-      if (!(+st.haulage.weight > 0)) bad('hwt','Weight per truck','Weight must be more than 0.');
-    } else {
-      const lp = k === 'air' ? 'airport of departure' : 'port of loading';
-      if (!st.origin) bad('pol', k==='air'?'Airport of departure':'Port of loading', `Select the ${lp}.`);
-      if (!st.destination) bad('pod', k==='air'?'Airport of destination':'Port of destination', `Select the ${k==='air'?'airport of destination':'port of destination'}.`);
-      if (k !== 'customs' && st.origin && st.origin === st.destination) bad('pod','Port of destination','Must differ from the ' + lp + '.');
-    }
-    if (k === 'fcl' || k === 'customs' || k === 'roro') {
-      st.containers.forEach((c,i) => {
-        [['cls','Class'],['commodity','Commodity'],['size','Size'],['type','Type']].forEach(([n,l]) => { if (!c[n]) bad(`c${i}-${n}`, `${l} (line ${i+1})`, `Enter the ${l.toLowerCase()}.`); });
-        if (!(+c.count >= 1) || !Number.isInteger(+c.count)) bad(`c${i}-count`, `Count (line ${i+1})`, c.count === '' ? 'Enter the count.' : 'Count must be a whole number of 1 or more.');
-        if (!(+c.weight > 0)) bad(`c${i}-weight`, `Weight (line ${i+1})`, c.weight === '' ? 'Enter the weight.' : 'Weight must be more than 0.');
-      });
-    } else if (k === 'lcl') {
-      const l = st.lcl;
-      if (!l.cls) bad('lcls','Class','Select the class.'); if (!l.commodity) bad('lcom','Commodity description','Enter the commodity.');
-      if (!(+l.packages >= 1) || !Number.isInteger(+l.packages)) bad('lpk','Number of packages','Enter a whole number of 1 or more.');
-      if (!(+l.weight > 0)) bad('lwt','Gross weight','Weight must be more than 0.');
-      if (!(+l.cbm > 0)) bad('lcbm','Volume (CBM)','Volume must be more than 0.');
-    } else if (k === 'air') {
-      const a = st.air;
-      if (!a.cls) bad('acls','Class','Select the class.'); if (!a.commodity) bad('acom','Commodity description','Enter the commodity.');
-      if (!(+a.pieces >= 1) || !Number.isInteger(+a.pieces)) bad('apcs','Number of pieces','Enter a whole number of 1 or more.');
-      if (!(+a.weight > 0)) bad('awt','Gross weight','Weight must be more than 0.');
-      if ([a.l,a.w,a.h].some(x => x !== '' && x != null && !(+x > 0))) bad('adim','Dimensions','Dimensions must be more than 0.');
-    }
-    if (miss.length) {
-      $('#rq-err').innerHTML = `<div class="rq-errbox" role="alert">${I('alert',16)}<span>Fill in ${miss.length===1?'this field':`these ${miss.length} fields`} to ${editing?'save':'create'} the RFQ: ${miss.map(m=>esc(m[1])).join(', ')}.</span></div>`;
-      const first = el.querySelector('.field.err'); first?.scrollIntoView({block:'center'}); first?.querySelector('input,select,textarea')?.focus({preventScroll:true});
-      return;
-    }
-    $('#rq-err').innerHTML = '';
-    // build record
-    const toT = c => Math.round((+c.weight) * (c.unit === 'KG' ? .001 : 1) * 100) / 100;
-    let containers = [], commodity = 'General cargo (FAK)';
-    if (k === 'fcl' || k === 'customs' || k === 'roro') { containers = st.containers.map(c => ({ cls:c.cls, commodity:c.commodity, size:c.size, type:c.type, count:+c.count, weight:toT(c), hs:c.hs||'' })); commodity = [...new Set(containers.map(c=>c.commodity))].join(', '); }
-    if (k === 'lcl') commodity = st.lcl.commodity; if (k === 'air') commodity = st.air.commodity; if (k === 'haul') commodity = st.haulage.commodity;
+    e.preventDefault();
+    const P = problems();
+    OP.qsa('.rq-of.bad', el).forEach(x => setErr(x.parentElement.dataset.f, ''));
+    if (P.length) { P.forEach(([key,,msg]) => setErr(key, msg)); const first = el.querySelector('.rq-of.bad'); first?.scrollIntoView({block:'center'}); first?.querySelector('input,select,textarea')?.focus({preventScroll:true}); OP.toast(`Fill in ${P.length === 1 ? 'the highlighted field' : `the ${P.length} highlighted fields`} to save`, 'error'); return; }
+    const k = svcKind(st.service), toT = w => Math.round((+w) * (st.weightUnit === 'TON' ? 1 : .001) * 1000) / 1000, toKg = w => +w * (st.weightUnit === 'TON' ? 1000 : 1);
+    const deal = prefDeal && prefDeal.companyId === st.companyId ? prefDeal
+      : D.deals.filter(d => d.companyId === st.companyId && d.stage !== 'closed').sort((a,b) => (a.stage==='qualified'?0:1)-(b.stage==='qualified'?0:1) || String(b.created).localeCompare(String(a.created)))[0] || null;
+    const contact = OP.contact(st.contactId);
+    const additionalServices = [...(st.addHaulage && k !== 'haul' ? ['Haulage'] : []), ...(st.addCustoms && k !== 'customs' ? ['Customs Brokerage'] : [])];
     const rec = {
-      dealId: deal.id, companyId: deal.companyId, contactId: v('rq-ct'), email: v('rq-em'), ownerId: v('rq-own'),
-      service: st.service, shipmentType: v('rq-ship'), incoterm: v('rq-inc'), branch: v('rq-br'), goodsValue: `${v('rq-cur')} ${(+v('rq-val')).toLocaleString('en-US')}`,
-      cargoReady: v('rq-ready') || null, bl: v('rq-bl'), commodity, containers,
-      origin: k === 'haul' ? st.haulage.pickup : st.origin, destination: k === 'haul' ? st.haulage.delivery : st.destination,
-      lcl: k === 'lcl' ? { cls:st.lcl.cls, commodity:st.lcl.commodity, packages:+st.lcl.packages, weight:+st.lcl.weight, cbm:+st.lcl.cbm, hs:st.lcl.hs } : null,
-      air: k === 'air' ? { cls:st.air.cls, commodity:st.air.commodity, pieces:+st.air.pieces, weight:+st.air.weight, l:+st.air.l||0, w:+st.air.w||0, h:+st.air.h||0 } : null,
-      haulage: k === 'haul' ? { pickup:st.haulage.pickup, delivery:st.haulage.delivery, truck:st.haulage.truck, size:st.haulage.size, count:+st.haulage.count, weight:+st.haulage.weight, cls:st.haulage.cls } : null,
-      services: st.services, notes: v('rq-notes'), documents: st.docs,
+      dealId: deal ? deal.id : null, companyId: st.companyId, contactId: st.contactId, email: contact?.email || '', ownerId: st.ownerId,
+      service: st.service, shipmentType: st.shipmentType, incoterm: st.incoterm, branch: st.branch, currency: st.currency, goodsValue: `${st.currency} ${+st.value}`,
+      bl: st.bl, notes: st.notes, hsCode: st.hs, weightUnit: st.weightUnit, sameSize: st.sameSize, additionalServices, services: additionalServices,
+      commodity: st.commodity, documents: st.docs,
+      packingList: st.docs.find(d => d.category === 'Packing List')?.name || null, proformaInvoice: st.docs.find(d => d.category === 'Proforma Invoice')?.name || null,
+      containers: (k === 'fcl' || k === 'customs' || k === 'roro') ? (st.sameSize ? st.containers.slice(0,1) : st.containers).map((c,i) => ({ cls:st.cls, commodity:st.commodity, size:c.size, type:c.type, count:+c.count, weight:toT(c.weight), hs: i === 0 ? st.hs : '' })) : [],
+      origin: k === 'haul' ? st.haul.pickup : st.origin, destination: k === 'haul' ? st.haul.delivery : st.destination,
+      lcl: k === 'lcl' ? { cls:st.cls, commodity:st.commodity, type:st.lcl.type, count:+st.lcl.count, packages:+st.lcl.count, weight:toKg(st.lcl.weight), width:+st.lcl.width, length:+st.lcl.length, height:+st.lcl.height, cbm: Math.round(st.lcl.width*st.lcl.length*st.lcl.height/1e6*100)/100, hs:st.hs } : null,
+      air: k === 'air' ? { cls:st.cls, commodity:st.commodity, pieces:+st.air.pieces, weight:toKg(st.air.weight), l:+st.air.l||0, w:+st.air.w||0, h:+st.air.h||0 } : null,
+      haulage: k === 'haul' ? { pickup:st.haul.pickup, delivery:st.haul.delivery, truck:st.haul.truck, size:st.haul.size, count:+st.haul.count, weight:toT(st.haul.weightIn), cls:st.cls }
+        : st.addHaulage ? { where:st.where, originPickup: st.where !== 'destination' ? st.originPickup : '', destinationAddress: st.where !== 'origin' ? st.destinationAddress : '' } : null,
+      source: 'Backoffice',
     };
     if (editing) {
       Object.assign(src, rec);
-      src.history.push({ at: nowIso(), by: meId(), text: 'RFQ details updated' });
+      (src.history = src.history || []).push({ at: nowIso(), by: meId(), text: 'RFQ details updated' });
       OP.emit('data', { type:'rfq', id:src.id });
       OP.toast(`${src.id} updated`);
       return OP.go('rfq', src.id);
     }
     const id = nextId();
-    const r = Object.assign({ id, status:'New', created: nowIso(), pricingOwnerId:null, source:'Backoffice', quoteIds:[],
-      history:[{ at: nowIso(), by: meId(), text: entry || !dealId ? `${id} created in the RFQ module and linked to deal ${deal.id}` : `${id} generated from deal ${deal.id}` }] }, rec);
+    const r = Object.assign({ id, status:'New', created: nowIso(), pricingOwnerId:null, cargoReady:null, quoteIds:[],
+      history:[{ at: nowIso(), by: meId(), text: deal ? `${id} created and linked to deal ${deal.id}` : `${id} created` }] }, rec);
     D.rfqs.unshift(r);
-    deal.rfqIds = deal.rfqIds || []; if (!deal.rfqIds.includes(id)) deal.rfqIds.push(id);
-    ui.entry = null;
-    OP.emit('data', { type:'rfq', id }); OP.emit('data', { type:'deal', id: deal.id });
-    OP.notify({ text: `New RFQ ${id} from ${deal.name} needs a pricing owner.`, href: OP.link('rfq', id), module:'rfq' });
-    OP._renderRail?.();
-    OP.toast(`${id} created and linked to ${deal.id}`);
+    if (deal) { deal.rfqIds = deal.rfqIds || []; if (!deal.rfqIds.includes(id)) deal.rfqIds.push(id); OP.emit('data', { type:'deal', id: deal.id }); }
+    OP.emit('data', { type:'rfq', id });
+    OP.notify({ text: `New RFQ ${id} from ${companyName(st.companyId)} is waiting for pricing.`, href: OP.link('rfq', id), module:'rfq' });
+    OP.toast(deal ? `${id} created and linked to ${deal.id}` : `${id} created`);
     OP.go('rfq', id);
   });
 }

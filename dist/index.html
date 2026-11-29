@@ -1966,7 +1966,7 @@ OP.icons = P;
 /* ---------- pub/sub ---------- */
 const subs = {};
 OP.on = (evt, fn) => { (subs[evt] ||= []).push(fn); return () => subs[evt] = subs[evt].filter(f => f !== fn); };
-OP.emit = (evt, payload) => (subs[evt]||[]).slice().forEach(fn => { try { fn(payload); } catch(e){ console.error(e); } });
+OP.emit = (evt, payload) => { (subs[evt]||[]).slice().forEach(fn => { try { fn(payload); } catch(e){ console.error(e); } }); if (evt !== 'route' && !(payload && payload.type === 'restore')) OP.queueSave?.(); };
 
 /* ---------- module registry + router ----------
    Hash format (letters/digits/hyphens only, so links survive sharing):
@@ -2025,7 +2025,7 @@ OP.modal = (o) => {
   const ov = OP.h(`<div class="op-overlay" role="dialog" aria-modal="true"><div class="op-modal ${o.size||''}">
     <div class="op-modal-head"><div><h3>${OP.esc(o.title||'')}</h3>${o.sub?`<p>${OP.esc(o.sub)}</p>`:''}</div><button class="op-x" aria-label="Close">${OP.icon('x',20)}</button></div>
     <div class="op-modal-body"></div>${o.actions?.length?'<div class="op-modal-foot"></div>':''}</div></div>`);
-  const close = () => { ov.remove(); const i = stack.indexOf(ov); if (i>-1) stack.splice(i,1); o.onClose?.(); };
+  const close = () => { ov.remove(); const i = stack.indexOf(ov); if (i>-1) stack.splice(i,1); o.onClose?.(); OP.queueSave?.(); if (OP._pendingRefresh && !stack.length) { OP._pendingRefresh = false; setTimeout(OP.refresh, 0); } };
   ov._close = close;
   ov.querySelector('.op-modal-body').append(toNode(o.body||''));
   ov.querySelector('.op-x').onclick = close;
@@ -2046,7 +2046,7 @@ OP.drawer = (o) => {
   const w = OP.h(`<div class="op-drawer-wrap"><div class="op-scrim"></div><aside class="op-drawer" style="${o.width?`width:min(${o.width}px,100vw)`:''}">
     <div class="op-drawer-head"><div style="min-width:0;flex:1">${o.eyebrow?`<div class="eyebrow">${OP.esc(o.eyebrow)}</div>`:''}<h3>${OP.esc(o.title||'')}</h3>${o.head||''}</div><button class="op-x" aria-label="Close">${OP.icon('x',20)}</button></div>
     <div class="op-drawer-body"></div>${o.foot?'<div class="op-drawer-foot"></div>':''}</aside></div>`);
-  const close = () => { w.remove(); const i = stack.indexOf(w); if (i>-1) stack.splice(i,1); o.onClose?.(); };
+  const close = () => { w.remove(); const i = stack.indexOf(w); if (i>-1) stack.splice(i,1); o.onClose?.(); OP.queueSave?.(); if (OP._pendingRefresh && !stack.length) { OP._pendingRefresh = false; setTimeout(OP.refresh, 0); } };
   w._close = close;
   w.querySelector('.op-drawer-body').append(toNode(o.body||''));
   if (o.foot) w.querySelector('.op-drawer-foot').append(toNode(o.foot));
@@ -2130,16 +2130,76 @@ OP.nextShipmentId = ({ mode='', branch='Lagos', date=OP.TODAY } = {}) => {
   const used = (OP.data.shipments||[]).map(s => s.id).filter(id => id.startsWith(prefix)).map(id => +id.slice(prefix.length));
   return prefix + String((used.length ? Math.max(...used) : 0) + 1).padStart(4,'0');
 };
+
+/* ---------- persistence + cross-tab sync ----------
+   No backend: the demo's working data (OP.data) is saved in this browser
+   (localStorage) after every change and restored on load, so a reload or a
+   republish keeps your work. Other open tabs of the prototype pick changes up
+   live via the 'storage' event. The persona is per tab (sessionStorage), so one
+   tab can be Sales while another is Finance. "Reset demo data" clears it.
+   Bump STATE_VERSION when the data shape changes incompatibly. */
+OP.STATE_VERSION = 1;
+OP.STATE_KEY = 'op-backoffice-state';
+OP.TAB_ID = Math.random().toString(36).slice(2);
+const ISO_RE = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
+const reviveDates = (k, v) => (typeof v === 'string' && ISO_RE.test(v)) ? new Date(v) : v;
+const serializeData = () => JSON.stringify(OP.data, (k, v) => typeof v === 'function' ? undefined : (v instanceof Set ? [...v] : v));
+let lastSaved = null, saveTimer = null, applying = false;
+OP.saveState = () => {
+  if (applying || !OP._booted || OP._resetting) return;
+  let json; try { json = serializeData(); } catch (e) { console.warn('save failed', e); return; }
+  if (json === lastSaved) return;
+  lastSaved = json;
+  try { localStorage.setItem(OP.STATE_KEY, JSON.stringify({ v: OP.STATE_VERSION, tab: OP.TAB_ID, at: Date.now(), data: json })); } catch (e) { /* storage full / blocked: keep working in memory */ }
+};
+OP.queueSave = () => { clearTimeout(saveTimer); saveTimer = setTimeout(OP.saveState, 250); };
+/** copy saved values into OP.data in place, so modules holding references to collections keep working */
+const applyInPlace = (target, src) => {
+  Object.keys(src).forEach(k => {
+    const sv = src[k], tv = target[k];
+    if (typeof tv === 'function') return;
+    if (Array.isArray(tv) && Array.isArray(sv)) tv.splice(0, tv.length, ...sv);
+    else if (tv && sv && typeof tv === 'object' && typeof sv === 'object' && !Array.isArray(tv) && !(tv instanceof Date)) { Object.keys(tv).forEach(x => { if (!(x in sv) && typeof tv[x] !== 'function') delete tv[x]; }); Object.assign(tv, sv); }
+    else target[k] = sv;
+  });
+};
+OP.loadState = () => {
+  let raw; try { raw = localStorage.getItem(OP.STATE_KEY); } catch (e) { return false; }
+  if (!raw) return false;
+  try {
+    const snap = JSON.parse(raw); if (snap.v !== OP.STATE_VERSION) return false;
+    const data = JSON.parse(snap.data, reviveDates);
+    delete data.personaId; // persona is per tab
+    applying = true; applyInPlace(OP.data, data); applying = false;
+    lastSaved = snap.data;
+    OP.emit('data', { type: 'restore' });
+    return true;
+  } catch (e) { applying = false; console.warn('restore failed', e); return false; }
+};
+OP.resetDemo = () => { OP._resetting = true; clearTimeout(saveTimer); try { localStorage.removeItem(OP.STATE_KEY); localStorage.setItem(OP.STATE_KEY + '-reset', String(Date.now())); } catch (e) {} lastSaved = null; location.reload(); };
+window.addEventListener('storage', (e) => {
+  if (e.key === OP.STATE_KEY + '-reset') { OP._resetting = true; location.reload(); return; }
+  if (e.key !== OP.STATE_KEY || !e.newValue) return;
+  if (!OP.loadState()) return;
+  OP._renderBell(); OP._renderRail(); OP._renderPersona?.();
+  // don't yank a form or drawer away from someone mid-edit: refresh once it closes
+  if (OP.qs('.op-overlay, .op-drawer-wrap')) { OP._pendingRefresh = true; OP._syncNote?.(); } else OP.refresh();
+});
+// save after anything that can change data: explicit events, and any user action (debounced)
+['click','change','submit','drop','keydown','input'].forEach(t => document.addEventListener(t, () => OP.queueSave(), true));
+window.addEventListener('pagehide', () => OP.saveState());
+
 OP.boot = () => {
   OP._booted = true;
   // persona users start with the persona's grants; User Management › Module Permissions can change them live
   (OP.data.personas||[]).forEach(p => { const u = p.userId && OP.user(p.userId); if (u) u.permissions = p.permissions.slice(); });
-  try { const saved = localStorage.getItem('op-persona'); if (saved && OP.data.personas?.some(p => p.id === saved)) OP.data.personaId = saved; } catch(e){}
+  OP.loadState();   // restores saved demo data (incl. any Module Permissions edits)
+  try { const saved = sessionStorage.getItem('op-persona') || localStorage.getItem('op-persona'); if (saved && OP.data.personas?.some(p => p.id === saved)) OP.data.personaId = saved; } catch(e){}
   OP._renderPersona();
   OP.qs('#rail-me').onclick = (e) => { const me = OP.me(); OP.menu(e.currentTarget, [
     { label: me ? `${me.name} · ${OP.persona()?.label || me.role}` : 'Profile', icon:'user', onClick: () => { if (OP.user(me.id) && OP.canOpen('users')) OP.go('users','user',me.id); } },
     { label: 'Switch persona', icon:'refresh', onClick: () => OP._openPersonaMenu(OP.qs('#tb-persona')) },
-    '-', { label:'Reset demo data', icon:'refresh', onClick: () => location.reload() },
+    '-', { label:'Reset demo data', icon:'refresh', danger:true, onClick: () => OP.confirm({ title:'Reset demo data?', message:'This clears every change made in this browser (deals, quotes, shipments, payables, users) and reloads the original sample data in all open tabs.', confirmLabel:'Reset demo data', danger:true, onConfirm: OP.resetDemo }) },
   ]); };
   OP.qs('#tb-toggle').onclick = () => { OP.qs('.app').classList.toggle('rail-open'); try{ localStorage.setItem('op-rail', OP.qs('.app').classList.contains('rail-open')?'1':'0'); }catch(e){} };
   try { if (localStorage.getItem('op-rail') === '1') OP.qs('.app').classList.add('rail-open'); } catch(e){}
@@ -2176,7 +2236,7 @@ OP.setPersona = (id) => {
   const p = (OP.data.personas||[]).find(x => x.id === id); if (!p) return;
   OP.data.personaId = id;
   if (p.userId) OP.data.currentUserId = p.userId;
-  try { localStorage.setItem('op-persona', id); } catch(e){}
+  try { sessionStorage.setItem('op-persona', id); localStorage.setItem('op-persona', id); } catch(e){}
   OP._renderPersona(); OP._renderRail();
   OP.emit('user', OP.me()); OP.emit('persona', p);
   OP.toast(`You're now ${p.label}${OP.me()?.name ? ' · ' + OP.me().name : ''}`);
@@ -2573,7 +2633,7 @@ D.financeReviews = D.financeReviews || {
   'OP-2026-019': { status: 'returned', sentBy: 'u-se', sentAt: '2026-11-07T09:30', from: 'Contacted', terms: 'adv', docs: FT_DOCS, mailedTo: FINANCE_MAIL,
     openedBy: 'u-fa', openedAt: '2026-11-07T13:00', reviewedBy: 'u-fa', reviewedAt: '2026-11-07T15:20', comment: 'The tax clearance certificate is from 2025. Upload the 2026 TCC and send again.' },
 };
-const REV = D.financeReviews;
+let REV = D.financeReviews;
 
 D.dealHistory = D.dealHistory || {
   'OP-2026-011': [
@@ -2605,7 +2665,9 @@ D.dealHistory = D.dealHistory || {
     { t: 'Customer profile emailed to Finance for review', by: 'u-se', at: '2026-11-07T09:30', tag: 'Finance review' },
   ],
 };
-const HIST = D.dealHistory;
+let HIST = D.dealHistory;
+/* Core may restore OP.data from a snapshot; re-point at the live objects (no other derived caches are kept). */
+OP.on('data', e => { if (e && e.type === 'restore') { REV = D.financeReviews = D.financeReviews || {}; HIST = D.dealHistory = D.dealHistory || {}; D.activities = D.activities || []; } });
 D.deals.filter(x => x.stage === 'closed' && !HIST[x.id]).forEach(x => {
   HIST[x.id] = [{ t: `Deal marked ${x.outcome === 'won' ? 'Won' : 'Lost'}`, by: x.ownerId, at: (x.closedAt || x.created) + 'T10:00', tag: x.outcome === 'won' ? 'Won' : 'Lost', tagCls: x.outcome === 'won' ? 'won' : 'bad',
     comment: x.outcome === 'lost' ? [x.lostReason, x.lostNote].filter(Boolean).join(' · ') : undefined }];
@@ -3098,7 +3160,8 @@ function dealPage(root, x) {
   const open = isOpen(x);
   const rfqOk = OP.can('rfq.create');
   const canRfq = open && ['qualified', 'quote'].includes(x.stage);
-  const rfqBtn = !open ? '' : `<button class="btn btn-primary" data-act="createRfq" data-id="${x.id}"${gate(canRfq && rfqOk, !rfqOk ? "Your role can't create RFQs" : 'Move the deal to Qualified to raise an RFQ')}>${OP.icon('rfq', 18)} Create RFQ</button>`;
+  /* Create RFQ only from Qualified onward (hidden in Prospect/Contacted), still gated by rfq.create */
+  const rfqBtn = !canRfq ? '' : `<button class="btn btn-primary" data-act="createRfq" data-id="${x.id}"${gate(rfqOk, "Your role can't create RFQs")}>${OP.icon('rfq', 18)} Create RFQ</button>`;
   root.innerHTML = `
     <a class="back" href="#crm">${OP.icon('arrowLeft', 16)} Back to pipeline</a>
     <div class="card card-pad crm-deal-head">
@@ -3251,7 +3314,7 @@ function checklistSummary(a, withCls) {
 }
 
 /* deal actions */
-ACT.createRfq = d => OP.go('rfq', 'new', d.id);
+ACT.createRfq = d => { const x = OP.deal(d.id); if (!x || !isOpen(x) || !['qualified', 'quote'].includes(x.stage)) return OP.toast('Move the deal to Qualified to raise an RFQ', 'error'); OP.go('rfq', 'new', d.id); };
 ACT.closeDeal = d => closeDealModal(d.id);
 ACT.editDeal = d => editDealModal(d.id);
 ACT.addActivity = d => activityModal({ dealId: d.id });
