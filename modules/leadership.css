@@ -1,11 +1,5 @@
 /* Leadership View — every selector scoped with ld- */
 .ld-root{min-width:0}
-.ld-kpis{gap:16px;margin-bottom:16px}
-.ld-kpis .kpi{padding:14px 16px}
-.ld-kpis .k-label{font-size:12.5px;display:flex;align-items:center;gap:6px}
-.ld-kpis .k-value{font-size:22px;margin-top:6px}
-.ld-kpis .k-value.green{color:var(--ok)}
-.ld-kpis .k-meta{font-size:12px;margin-top:2px}
 
 .ld-card{padding:24px 24px 12px;border-radius:16px}
 .ld-cardhead{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
@@ -123,9 +117,6 @@
 }
 .ld-dfoot{width:100%}
 @media (max-width:560px){
-  .ld-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
-  .ld-kpis .kpi{padding:12px}
-  .ld-kpis .k-meta{display:none}
   .ld-cardhead h2{flex:1 0 100%}
   .ld-tools{justify-content:stretch}
   .ld-tools .search,.ld-tools .select{flex:1 1 100%;max-width:none;width:100%}

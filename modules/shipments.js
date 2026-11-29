@@ -434,6 +434,11 @@ function buildDetail(s, cfg, seed){
     }
     return fromWorkbook(t, { status: isDone ? 'Completed' : 'Not Started', dueDate, completedBy, completedAt, completedSlaHealth, comment, flagged, flagHistory, comments });
   });
+  // completion times follow task order (a late task can't finish after the next one)
+  { let prev = Math.max(0, ...pre.map(m => m.completedAt.getTime()));
+    prog.forEach(m => { if (!m.completedAt) return; let t = Math.max(m.completedAt.getTime(), prev + (20 + (m.no % 4) * 10) * 60000);
+      if (t > nowMs() - 30 * 60000) t = Math.max(prev + 60000, nowMs() - 30 * 60000); m.completedAt = new Date(t); prev = t;
+      (m.flagHistory || []).concat(m.comments || []).forEach(e => { if (e.at > m.completedAt) e.at = new Date(m.completedAt.getTime() - HOUR); }); }); }
   if (cfg.openFlag && prog[completedCount]){
     const m = prog[completedCount];
     const flagger = resolveOwners(s, m.responsibility)[0] || OP.user(s.ownerId);
@@ -441,6 +446,9 @@ function buildDetail(s, cfg, seed){
   }
   s.milestones = [...pre, ...prog];
   s.activatedAt = cfg.activatedAt !== undefined ? cfg.activatedAt : new Date(plan.due[0].getTime() - 0.25 * DAY);
+  if (s.activatedAt && prog[0] && prog[0].completedAt && s.activatedAt > prog[0].completedAt){
+    const lastPre = Math.max(0, ...pre.map(m => m.completedAt.getTime()));
+    s.activatedAt = new Date(Math.max(lastPre + HOUR, prog[0].completedAt.getTime() - 45 * 60000)); }
   if (!s.etd) s.etd = OP.fmt.iso(plan.due[plan.startIdx]);
   if (!s.eta) s.eta = OP.fmt.iso(plan.due[plan.stopIdx]);
   s.surveyResponse = null;

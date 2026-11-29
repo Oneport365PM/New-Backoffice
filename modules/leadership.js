@@ -186,7 +186,7 @@ function shipmentModel(s){
   const stages = a.stages.map((c, si) => ({ label: STAGES[si], steps: si < 2 ? c.tasks.map(taskStep) : c.indicators.filter(i => i.ev.state !== 'na').map(indStep),
     href: si === 0 ? (deal ? OP.link('crm', 'deal', deal.id) : null) : si === 1 ? (q ? OP.link('quotes', q.id) : null) : OP.link('shipments', s.id, 'progress') }));
   return finish({ kind:'shipment', key:'s:' + s.id, id:s.id, ref:s, customer:s.customer, route:`${s.route} (${modeWord(s)})`, value:s.sell, currency:s.currency || 'USD',
-    owner: deal ? uname(deal.ownerId) : (ops ? ops.name : '—'), ownerLabel: deal ? 'Deal owner' : 'Ops owner', ownerId: deal ? deal.ownerId : s.ownerId, created: deal ? deal.created : s.created,
+    owner: deal ? uname(deal.ownerId) : (ops ? ops.name : '—'), ownerLabel: deal ? 'Deal owner' : 'Ops owner', ownerId: deal ? deal.ownerId : s.ownerId, created: deal ? deal.created : s.created, createdAt: deal ? S().dealTimeline(deal, null, null).created : null,
     lost: s.status === 'Cancelled', lostLabel:'Cancelled', complete: s.status === 'Completed', stages, status: s.status });
 }
 
@@ -195,30 +195,36 @@ function dealModel(d){
   const lvl = DEAL_ORDER[d.stage] || 0, won = d.outcome === 'won';
   const rfq = (d.rfqIds || []).map(OP.rfq).filter(Boolean).slice(-1)[0];
   const qs = (d.quoteIds || []).map(OP.quote).filter(Boolean), q = qs.slice(-1)[0];
-  const age = (nowMs() - OP.fmt.toDate(d.created).getTime()) / DAY;
+  const tl = S().dealTimeline(d, q, rfq);
   const owner = uname(d.ownerId), pricer = rfq ? uname(rfq.pricingOwnerId) : '—';
-  const st = (cond, extra) => Object.assign({ status: cond ? 'done' : 'todo' }, extra);
+  const H = 36e5;
+  const st = (key, extra) => Object.assign({ status: tl[key] ? 'done' : 'todo', at: tl[key] }, extra);
   const P = [
-    st(true, { name:'Deal created', team:'Sales', owner, at:d.created, href:OP.link('crm','deal',d.id) }),
-    st(lvl >= 1, { name:'Customer contacted', team:'Sales', owner, target:2 }),
-    st(lvl >= 2, { name:'Qualified', team:'Sales', owner, target:5, waiting: d.readyForQualified ? 'Waiting on Finance review' : null }),
-    st(!!rfq, { name:'RFQ', team:'Sales', owner, at: rfq && rfq.created, href: rfq ? OP.link('rfq', rfq.id) : null, target:7 }),
+    st('created', { name:'Deal created', team:'Sales', owner, href:OP.link('crm','deal',d.id) }),
+    st('contacted', { name:'Customer contacted', team:'Sales', owner, target:24 * H }),
+    st('qualified', { name:'Qualified', team:'Sales', owner, target:72 * H, waiting: d.readyForQualified && !tl.qualified ? 'Waiting on Finance review' : null }),
+    st('rfq', { name:'RFQ', team:'Sales', owner, href: rfq ? OP.link('rfq', rfq.id) : null, target:72 * H }),
   ];
   const B = [
-    st(!!q || (rfq && rfq.status === 'Quoted'), { name:'Rate request', team:'Commercial', owner:pricer, target:9, overdueFlag: rfq && rfq.status === 'Expired' }),
-    st(q && ['Sent','Accepted'].includes(q.status), { name:'Quote issued', team:'Sales', owner, at: q && ['Sent','Accepted'].includes(q.status) ? q.issued : null, href: q ? OP.link('quotes', q.id) : null, target:11 }),
-    st(q && (!q.belowMargin || q.status === 'Accepted'), { name:'Margin gate', team:'Commercial', owner: q ? uname(q.preparedById) : '—', target:12, waiting: q && q.belowMargin && q.status !== 'Accepted' ? 'Waiting on margin approval' : null }),
-    st(won || (q && q.status === 'Accepted'), { name:'Quote accepted', team:'Sales', owner, at: won ? d.closedAt : q && q.acceptedAt, target:14, waiting: q && q.status === 'Sent' ? 'Waiting on the customer' : null }),
+    st('rate', { name:'Rate request', team:'Commercial', owner:pricer, target:48 * H, overdueFlag: rfq && rfq.status === 'Expired' }),
+    st('margin', { name:'Margin gate', team:'Commercial', owner: q ? uname(q.preparedById) : '—', target:24 * H, waiting: q && q.belowMargin && !tl.margin ? 'Waiting on margin approval' : null }),
+    st('quote', { name:'Quote issued', team:'Sales', owner, href: q ? OP.link('quotes', q.id) : null, target:24 * H }),
+    st('accepted', { name:'Quote accepted', team:'Sales', owner, target:7 * 24 * H, waiting: q && q.status === 'Sent' ? 'Waiting on the customer' : null }),
   ];
   const later = stage => INDICATORS.filter(i => i.stage === stage).map(i => ({ name:i.label, team: ['cost','invoice','paid'].includes(i.id) ? 'Finance' : i.id === 'survey' ? 'Commercial' : 'Operations', owner:'—', status:'todo' }));
   const stages = [{ label:STAGES[0], steps:P, href:OP.link('crm','deal',d.id) }, { label:STAGES[1], steps:B, href: q ? OP.link('quotes', q.id) : rfq ? OP.link('rfq', rfq.id) : null },
     { label:STAGES[2], steps:later('Booking') }, { label:STAGES[3], steps:later('Post-Booking') }];
-  // the current open step is overdue past its target age, or waiting on someone
+  // the current open step is due a target time after the previous completed step
   const lost = d.outcome === 'lost';
-  const open = [...P, ...B].find(x => x.status !== 'done');
-  if (open && !lost){ if (open.waiting) open.status = 'waiting'; else if (open.overdueFlag || age > open.target){ open.status = 'overdue'; open.overBy = (age - open.target) * DAY; } }
+  const seq = [...P, ...B], oi = seq.findIndex(x => x.status !== 'done'), open = seq[oi];
+  if (open && !lost){
+    const prevAt = seq.slice(0, oi).reverse().find(x => x.at);
+    if (prevAt) open.due = new Date(prevAt.at.getTime() + open.target);
+    if (open.waiting) open.status = 'waiting';
+    else if (open.overdueFlag || (open.due && open.due.getTime() < nowMs())) open.status = 'overdue';
+  }
   return finish({ kind:'deal', key:'d:' + d.id, id:d.id, ref:d, customer:d.name, route: d.route || (rfq ? `${(rfq.origin || '').split(/[,(]/)[0].trim()} → ${(rfq.destination || '').split(/[,(]/)[0].trim()}` : d.product), value:d.amount, currency:d.currency || 'USD',
-    owner, ownerLabel:'Deal owner', ownerId:d.ownerId, created:d.created, lost, lostLabel: d.lostReason ? 'Lost · ' + d.lostReason : 'Lost', complete:false, stages, status: lost ? 'Lost' : d.stage });
+    owner, ownerLabel:'Deal owner', ownerId:d.ownerId, created:d.created, createdAt:tl.created, lost, lostLabel: d.lostReason ? 'Lost · ' + d.lostReason : 'Lost', complete:false, stages, status: lost ? 'Lost' : d.stage });
 }
 
 function allRows(){
@@ -242,16 +248,6 @@ function filtered(rows){
     return !q || [r.id, r.customer, r.route, r.owner].some(v => String(v || '').toLowerCase().includes(q));
   });
 }
-function drawKpis(root, rows){
-  const live = rows.filter(r => !r.lost && r.health !== 'complete');
-  const ships = live.filter(r => r.kind === 'shipment').length, deals = live.length - ships;
-  const n = h => live.filter(r => r.health === h).length;
-  root.querySelector('#ld-kpis').innerHTML = `
-    <div class="kpi tint"><div class="k-label">In flight</div><div class="k-value">${live.length}</div><div class="k-meta">${ships} shipments · ${deals} deals</div></div>
-    <div class="kpi"><div class="k-label">On track</div><div class="k-value green">${n('ontrack')}</div><div class="k-meta">${live.length ? Math.round(n('ontrack') / live.length * 100) : 0}% of in flight</div></div>
-    <div class="kpi"><div class="k-label"><span class="ld-dot gold"></span>Waiting on someone</div><div class="k-value gold">${n('waiting')}</div><div class="k-meta">Blocker, approval or customer</div></div>
-    <div class="kpi"><div class="k-label"><span class="ld-dot red"></span>Delayed or overdue</div><div class="k-value red">${n('delayed')}</div><div class="k-meta">A step is past its target</div></div>`;
-}
 function track(r){
   if (r.lost) return `<div class="ld-track lost">${SEG_W.map((w, i) => `<span class="ld-seg" style="flex:${w}">${i === 0 ? `<span class="ld-lostchip">${OP.icon('x', 12, 2.6)}${esc(r.kind === 'deal' ? 'Lost' : r.lostLabel)}</span>` : ''}</span>`).join('')}</div>`;
   return `<div class="ld-track">${r.stages.map((st, i) => `<span class="ld-seg ${st.state}" style="flex:${SEG_W[i]}">${st.state === 'progress' ? `<span class="ld-stepchip" title="${esc(r.curStep)}">${esc(r.curStep)}</span>` : ''}</span>`).join('')}</div>`;
@@ -263,7 +259,6 @@ function rowHtml(r){
 }
 function drawList(root){
   const rows = allRows();
-  drawKpis(root, rows);
   const list = filtered(rows);
   const box = root.querySelector('#ld-list');
   if (!list.length){ box.innerHTML = `<div class="empty"><div class="e-ico">${OP.icon('search', 22)}</div><h3>Nothing matches${ui.q ? ` “${esc(ui.q)}”` : ''}</h3><p>Try another search or show all rows.</p></div>`; return; }
@@ -336,7 +331,7 @@ function openDrawer(key, root){
         <div><div class="k">Route</div><div class="v">${esc(r.route || '—')}</div></div>
         <div><div class="k">${r.kind === 'deal' ? 'Deal value' : 'Sell value'}</div><div class="v gold strong">${r.value ? OP.fmt.money(r.value, r.currency) : '—'}</div></div>
         <div><div class="k">${esc(r.ownerLabel)}</div><div class="v">${esc(r.owner)}</div></div>
-        <div><div class="k">Created</div><div class="v">${stamp(r.created)}</div></div>
+        <div><div class="k">Created</div><div class="v">${stamp(r.createdAt || r.created)}</div></div>
       </div>
       <div class="ld-pills"><span class="ld-pill ${r.lost ? 'lost' : 'dark'}">${esc(curLabel)}</span><span class="ld-pill soft">${r.doneCount} of ${r.total} done</span>
         ${r.kind === 'shipment' ? `<a class="ld-pill link-pill" href="${OP.link('shipments', r.id, 'progress')}">Open shipment ${OP.icon('arrowRight', 13)}</a>` : `<a class="ld-pill link-pill" href="${OP.link('crm', 'deal', r.id)}">Open deal ${OP.icon('arrowRight', 13)}</a>`}</div>
@@ -361,7 +356,6 @@ OP.register('leadership', {
     if (!OP.can('leadership.view')){ root.innerHTML = `<div class="empty"><div class="e-ico">${OP.icon('lock', 24)}</div><h3>No access to Leadership View</h3><p>Your role can't view leadership dashboards. Switch to a Leadership or Super Admin user to see it.</p></div>`; return; }
     if (!OP.ship){ root.innerHTML = `<div class="empty"><div class="e-ico">${OP.icon('brain', 24)}</div><h3>Milestone data isn't loaded</h3><p>The Shipments module provides the task data this view reads.</p></div>`; return; }
     root.innerHTML = `
-      <div class="kpis k4 ld-kpis" id="ld-kpis"></div>
       <div class="card ld-card">
         <div class="ld-cardhead"><h2>Shipments</h2>
           <div class="ld-tools">
