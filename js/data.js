@@ -237,3 +237,39 @@ D.notifications = [
   { id:'n4', text:'ZILOS26090001 vessel arrived at Lagos — discharge milestone due.', href:'#shipments--ZILOS26090001', at:'2026-11-27T06:40', unread:false },
 ];
 })();
+
+/* ---------- demo personas (Backoffice 2.0 live demo, 30 Nov — "Who" column) ----------
+   The topbar persona switcher swaps the signed-in person and their permissions
+   without leaving the prototype. Each persona maps to a demo user. */
+(function(){
+const D = window.OP.data;
+const VIEW_ALL = ['crm.view','rates.view','users.view','rfq.view','quotes.view','shipments.view','expenses.view','leadership.view'];
+D.personas = [
+  { id:'sales', label:'Sales', userId:'u-nm', home:'crm',
+    desc:'Opens jobs in CRM, sends customers to Finance, raises RFQs, sends approved quotes and records the customer’s decision.',
+    permissions:['crm.view','crm.edit','rates.view','rfq.view','rfq.create','quotes.view','quotes.send','quotes.respond','shipments.view'] },
+  { id:'finance', label:'Finance', userId:'u-fa', home:'finance',
+    desc:'Qualifies customers, confirms credit and payment terms, approves and pays shipment payables.',
+    permissions:['crm.view','crm.finance','finance.credit','quotes.view','shipments.view','expenses.view','expenses.approve','expenses.pay'] },
+  { id:'pricing', label:'Pricing', userId:'u-ea', home:'rfq',
+    desc:'Searches the rate book, builds quotes with cost lines and re-prices quotes that fail the margin check.',
+    permissions:['rates.view','rates.upload','rates.export','rfq.view','quotes.view','quotes.create','shipments.view'] },
+  { id:'hoc', label:'Head of Commercial', userId:'u-ka', home:'quotes',
+    desc:'Approves quotes before they go to the customer. Oversees the sales pipeline.',
+    permissions:['crm.view','crm.edit','rates.view','rates.export','rfq.view','rfq.create','quotes.view','quotes.create','quotes.approve','quotes.send','quotes.respond','shipments.view','leadership.view'] },
+  { id:'ops', label:'Ops', userId:'u-sa', home:'shipments',
+    desc:'Takes over the job once credit is OK: tasks, SLAs, documents, carrier booking and payment requests.',
+    permissions:['crm.view','rfq.view','quotes.view','shipments.view','shipments.edit','expenses.view','expenses.request'] },
+  { id:'ceo', label:'CEO', userId:'u-hs', home:'leadership',
+    desc:'Full access. Approves quotes below the margin floor and receives escalations.',
+    permissions:['*'] },
+  { id:'coo', label:'COO', userId:'u-ob', home:'leadership',
+    desc:'Leadership tracker across every job, with read access to all modules.',
+    permissions:VIEW_ALL.concat(['rates.export']) },
+  { id:'customer', label:'Customer', home:'quotes', customer:true,
+    user:{ id:'cust-ekene', name:'Ekene Abiaziem', initials:'EA', role:'Customer', color:'#22579a', companyId:'c-manuchar', contactId:'k-ekene', email:'ekene.abiaziem@manuchar.example' },
+    desc:'Opens the quote link, then accepts the quote or declines it with a reason.',
+    permissions:['quotes.view','quotes.customer'] },
+];
+D.personaId = 'sales';
+})();

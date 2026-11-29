@@ -301,6 +301,24 @@ table.tbl{width:100%;border-collapse:collapse}
 .notif-item.unread{background:#fbfdf5}
 .notif-item .n-time{font-size:11.5px;color:var(--muted);margin-top:2px}
 
+/* persona switcher (topbar, right) */
+.ps-btn{display:flex;align-items:center;gap:10px;height:42px;padding:0 12px 0 6px;border:1px solid var(--line-2);border-radius:999px;background:var(--surface);color:var(--ink);max-width:260px}
+.ps-btn:hover{border-color:var(--rail)}
+.ps-btn .av{width:30px;height:30px}
+.ps-txt{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;min-width:0}
+.ps-txt b{font-size:13px;font-weight:600;white-space:nowrap}
+.ps-txt span{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.ps-menu{width:min(380px,calc(100vw - 16px));max-height:min(78vh,640px);overflow:auto;padding:8px}
+.ps-menu .ps-head{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:6px 10px 8px}
+.ps-menu button{align-items:flex-start;padding:10px;gap:12px}
+.ps-menu button.on{background:var(--lime-soft)}
+.ps-menu button>svg{margin-left:auto;margin-top:6px;color:var(--rail);flex:none}
+.ps-opt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.ps-opt b{font-size:13.5px;font-weight:600}
+.ps-opt span{font-size:12px;color:var(--ink-2)}
+.ps-opt em{font-style:normal;font-size:11.5px;color:var(--muted);line-height:1.4;margin-top:2px}
+@media (max-width:760px){.ps-txt{display:none}.ps-btn{padding:0 8px 0 6px}}
+
 /* ===== module: crm ===== */
 /* CRM module — every selector scoped with crm- */
 .crm-root{min-width:0}
@@ -1787,6 +1805,7 @@ button.qt-ver:hover{border-color:var(--rail)}
       <button class="tb-toggle" id="tb-toggle" aria-label="Expand sidebar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg></button>
       <div class="tb-title" id="tb-title">CRM</div>
       <div class="tb-actions">
+        <button class="ps-btn" id="tb-persona" aria-haspopup="menu" aria-label="Switch persona"></button>
         <button class="bell" id="tb-bell" aria-label="Notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
         <a class="wordmark" href="#crm" aria-label="OnePort 365 home">
           <svg width="40" height="34" viewBox="0 0 40 34" aria-hidden="true"><path d="M2 14h10M0 18h12M4 22h8" stroke="#023819" stroke-width="2.2" stroke-linecap="round"/><path d="M24 2l12 7v14l-12 7-12-7V9z" fill="#023819"/><path d="M24 6.5l8.2 4.8v9.4L24 25.5l-8.2-4.8v-9.4z" fill="#BFFB4F"/><path d="M24 11l4.4 2.6v5L24 21.2l-4.4-2.6v-5z" fill="#023819"/></svg>
@@ -1855,7 +1874,13 @@ OP.deal = id => byId('deals', id);
 OP.rfq = id => byId('rfqs', id);
 OP.quote = id => byId('quotes', id);
 OP.shipment = id => byId('shipments', id);
-OP.me = () => OP.user(OP.data.currentUserId);
+/* ---------- personas (see data.js D.personas) ---------- */
+OP.persona = () => (OP.data.personas||[]).find(p => p.id === OP.data.personaId) || null;
+OP.me = () => { const p = OP.persona(); if (p) return p.user || OP.user(p.userId); return OP.user(OP.data.currentUserId); };
+OP.isCustomer = () => !!OP.persona()?.customer;
+/** module -> permission needed to see it in the rail / open it */
+OP.MODULE_VIEW = { crm:'crm.view', rates:'rates.view', users:'users.view', shipments:'shipments.view', rfq:'rfq.view', quotes:'quotes.view', finance:'expenses.view', expenses:'expenses.view', leadership:'leadership.view' };
+OP.canOpen = (mod) => { const perm = OP.MODULE_VIEW[mod]; return !perm || OP.can(perm); };
 OP.avatar = (userOrId, size='') => {
   const u = typeof userOrId === 'string' ? OP.user(userOrId) : userOrId;
   if (!u) return `<span class="av ${size}" style="background:#c3c8bf">?</span>`;
@@ -1967,6 +1992,10 @@ OP._route = () => {
   const { mod, parts } = OP.parse();
   const def = OP.modules[mod] || OP.modules.crm;
   if (!def) return;
+  if (!OP.canOpen(def.key)) {
+    const home = OP.persona()?.home || OP.RAIL.find(k => OP.canOpen(k));
+    if (home && home !== def.key) { location.replace(OP.link(home)); return; }
+  }
   OP.current = { mod: def.key, parts };
   OP.qsa('.rail .r-item').forEach(a => a.classList.toggle('on', a.dataset.mod === def.key));
   const content = OP.qs('#content');
@@ -2079,7 +2108,7 @@ OP._openNotifs = () => {
 /* ---------- shell ---------- */
 OP._renderRail = () => {
   const nav = OP.qs('#rail-items'); if (!nav) return;
-  nav.innerHTML = OP.RAIL.map(k => { const m = OP.modules[k]; if (!m) return ''; const badge = m.badge?.(); return `<a class="r-item" data-mod="${k}" href="${OP.link(k)}" aria-label="${OP.esc(m.title)}">${OP.icon(m.icon||'info',21,1.8)}<span class="r-label">${OP.esc(m.title)}</span></a>`; }).join('');
+  nav.innerHTML = OP.RAIL.map(k => { const m = OP.modules[k]; if (!m || !OP.canOpen(k)) return ''; const badge = m.badge?.(); return `<a class="r-item" data-mod="${k}" href="${OP.link(k)}" aria-label="${OP.esc(m.title)}">${OP.icon(m.icon||'info',21,1.8)}<span class="r-label">${OP.esc(m.title)}</span></a>`; }).join('');
   OP.qsa('.r-item', nav).forEach(a => {
     a.classList.toggle('on', OP.current?.mod === a.dataset.mod);
     a.addEventListener('mouseenter', () => { if (OP.qs('.app').classList.contains('rail-open')) return; const r = a.getBoundingClientRect(); const t = OP.h(`<div class="r-tip">${OP.esc(a.getAttribute('aria-label'))}</div>`); t.style.top = (r.top + r.height/2 - 14)+'px'; a.closest('.rail').append(t); a._tip = t; });
@@ -2100,13 +2129,15 @@ OP.nextShipmentId = ({ mode='', branch='Lagos', date=OP.TODAY } = {}) => {
 };
 OP.boot = () => {
   OP._booted = true;
-  const me = OP.me();
-  OP.qs('#rail-me').textContent = me ? me.initials : '?';
-  OP.qs('#rail-me').onclick = (e) => OP.menu(e.currentTarget, [
-    { label: me ? `${me.name} · ${me.role}` : 'Profile', icon:'user', onClick: () => OP.go('users','user',me.id) },
-    { label: 'Switch demo user', icon:'refresh', onClick: () => OP.switchUser() },
+  // persona users start with the persona's grants; User Management › Module Permissions can change them live
+  (OP.data.personas||[]).forEach(p => { const u = p.userId && OP.user(p.userId); if (u) u.permissions = p.permissions.slice(); });
+  try { const saved = localStorage.getItem('op-persona'); if (saved && OP.data.personas?.some(p => p.id === saved)) OP.data.personaId = saved; } catch(e){}
+  OP._renderPersona();
+  OP.qs('#rail-me').onclick = (e) => { const me = OP.me(); OP.menu(e.currentTarget, [
+    { label: me ? `${me.name} · ${OP.persona()?.label || me.role}` : 'Profile', icon:'user', onClick: () => { if (OP.user(me.id) && OP.canOpen('users')) OP.go('users','user',me.id); } },
+    { label: 'Switch persona', icon:'refresh', onClick: () => OP._openPersonaMenu(OP.qs('#tb-persona')) },
     '-', { label:'Reset demo data', icon:'refresh', onClick: () => location.reload() },
-  ]);
+  ]); };
   OP.qs('#tb-toggle').onclick = () => { OP.qs('.app').classList.toggle('rail-open'); try{ localStorage.setItem('op-rail', OP.qs('.app').classList.contains('rail-open')?'1':'0'); }catch(e){} };
   try { if (localStorage.getItem('op-rail') === '1') OP.qs('.app').classList.add('rail-open'); } catch(e){}
   OP.qs('#tb-bell').onclick = (e) => { e.stopPropagation(); OP._openNotifs(); };
@@ -2114,13 +2145,46 @@ OP.boot = () => {
   window.addEventListener('hashchange', OP._route);
   OP._route();
 };
-OP.switchUser = () => {
-  const users = (OP.data.users||[]).filter(u => u.status === 'Active');
-  OP.modal({ title:'Switch demo user', sub:'See the Backoffice as another team member. Permissions follow their role.', body:`<div class="field"><label for="sw-user">User</label><select class="select" id="sw-user">${OP.options(users.map(u=>({value:u.id,label:`${u.name} — ${u.access ? u.access + " · " + (u.dept||u.role) : u.role}`})), OP.data.currentUserId)}</select></div>`,
-    actions:[{label:'Cancel'},{label:'Switch', kind:'dark', onClick:(close, root)=>{ OP.data.currentUserId = root.querySelector('#sw-user').value; close(); OP.qs('#rail-me').textContent = OP.me().initials; OP.emit('user', OP.me()); OP.toast(`Now viewing as ${OP.me().name}`); OP.refresh(); }}]});
+OP._renderPersona = () => {
+  const me = OP.me(), p = OP.persona(), btn = OP.qs('#tb-persona');
+  OP.qs('#rail-me').textContent = me ? (me.initials || OP.fmt.initials(me.name)) : '?';
+  OP.qs('#rail-me').style.background = me?.color || '';
+  if (!btn) return;
+  btn.innerHTML = `${OP.avatar(me,'')}<span class="ps-txt"><b>${OP.esc(p ? p.label : 'Demo user')}</b><span>${OP.esc(me?.name || '')}</span></span>${OP.icon('chevDown',16)}`;
+  btn.onclick = (e) => { e.stopPropagation(); OP._openPersonaMenu(btn); };
 };
+OP._openPersonaMenu = (anchor) => {
+  const open = OP.qs('.ps-menu'); if (open) { open.remove(); return; }
+  const cur = OP.data.personaId;
+  const m = OP.h(`<div class="op-menu ps-menu" role="menu"><div class="ps-head">View the Backoffice as</div></div>`);
+  (OP.data.personas||[]).forEach(p => {
+    const u = p.user || OP.user(p.userId);
+    const b = OP.h(`<button role="menuitemradio" aria-checked="${p.id===cur}" class="${p.id===cur?'on':''}">${OP.avatar(u,'')}<span class="ps-opt"><b>${OP.esc(p.label)}</b><span>${OP.esc(u?.name||'')}${p.customer ? ' · ' + OP.esc(OP.company(u.companyId)?.name||'') : ''}</span><em>${OP.esc(p.desc)}</em></span>${p.id===cur?OP.icon('check',16,2.2):''}</button>`);
+    b.onclick = (e) => { e.stopPropagation(); m.remove(); OP.setPersona(p.id); };
+    m.append(b);
+  });
+  document.body.append(m);
+  const r = anchor.getBoundingClientRect();
+  const left = Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8));
+  Object.assign(m.style, { left: left+'px', top: (r.bottom + 6)+'px' });
+  setTimeout(() => document.addEventListener('click', function off(e){ if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', off); } }), 0);
+};
+OP.setPersona = (id) => {
+  const p = (OP.data.personas||[]).find(x => x.id === id); if (!p) return;
+  OP.data.personaId = id;
+  if (p.userId) OP.data.currentUserId = p.userId;
+  try { localStorage.setItem('op-persona', id); } catch(e){}
+  OP._renderPersona(); OP._renderRail();
+  OP.emit('user', OP.me()); OP.emit('persona', p);
+  OP.toast(`You're now ${p.label}${OP.me()?.name ? ' · ' + OP.me().name : ''}`);
+  if (OP.current && OP.canOpen(OP.current.mod)) OP.refresh(); else OP.go(p.home);
+};
+OP.switchUser = () => OP._openPersonaMenu(OP.qs('#tb-persona'));
 /** role-based permission check used by modules: OP.can('rates.upload') */
-OP.can = (perm) => { const me = OP.me(); if (!me) return false;
+OP.can = (perm) => { const persona = OP.persona();
+  // customer persona has no staff record: use the persona's own grants
+  if (persona && persona.user) { const p = persona.permissions; return p.includes('*') || p.includes(perm) || p.includes(perm.split('.')[0]+'.*'); }
+  const me = OP.me(); if (!me) return false;
   // per-user module permissions (set in User Management) win over role defaults
   if (Array.isArray(me.permissions)) { const p = me.permissions; return p.includes('*') || p.includes(perm) || p.includes(perm.split('.')[0]+'.*'); }
   const role = (OP.data.roles||[]).find(r => r.name === me.role); if (!role) return false; return role.permissions.includes('*') || role.permissions.includes(perm) || role.permissions.includes(perm.split('.')[0]+'.*'); };
@@ -2366,6 +2430,42 @@ D.notifications = [
   { id:'n3', text:'3 ocean rates expire within 7 days.', href:'#rates', at:'2026-11-27T08:00', unread:true },
   { id:'n4', text:'ZILOS26090001 vessel arrived at Lagos — discharge milestone due.', href:'#shipments--ZILOS26090001', at:'2026-11-27T06:40', unread:false },
 ];
+})();
+
+/* ---------- demo personas (Backoffice 2.0 live demo, 30 Nov — "Who" column) ----------
+   The topbar persona switcher swaps the signed-in person and their permissions
+   without leaving the prototype. Each persona maps to a demo user. */
+(function(){
+const D = window.OP.data;
+const VIEW_ALL = ['crm.view','rates.view','users.view','rfq.view','quotes.view','shipments.view','expenses.view','leadership.view'];
+D.personas = [
+  { id:'sales', label:'Sales', userId:'u-nm', home:'crm',
+    desc:'Opens jobs in CRM, sends customers to Finance, raises RFQs, sends approved quotes and records the customer’s decision.',
+    permissions:['crm.view','crm.edit','rates.view','rfq.view','rfq.create','quotes.view','quotes.send','quotes.respond','shipments.view'] },
+  { id:'finance', label:'Finance', userId:'u-fa', home:'finance',
+    desc:'Qualifies customers, confirms credit and payment terms, approves and pays shipment payables.',
+    permissions:['crm.view','crm.finance','finance.credit','quotes.view','shipments.view','expenses.view','expenses.approve','expenses.pay'] },
+  { id:'pricing', label:'Pricing', userId:'u-ea', home:'rfq',
+    desc:'Searches the rate book, builds quotes with cost lines and re-prices quotes that fail the margin check.',
+    permissions:['rates.view','rates.upload','rates.export','rfq.view','quotes.view','quotes.create','shipments.view'] },
+  { id:'hoc', label:'Head of Commercial', userId:'u-ka', home:'quotes',
+    desc:'Approves quotes before they go to the customer. Oversees the sales pipeline.',
+    permissions:['crm.view','crm.edit','rates.view','rates.export','rfq.view','rfq.create','quotes.view','quotes.create','quotes.approve','quotes.send','quotes.respond','shipments.view','leadership.view'] },
+  { id:'ops', label:'Ops', userId:'u-sa', home:'shipments',
+    desc:'Takes over the job once credit is OK: tasks, SLAs, documents, carrier booking and payment requests.',
+    permissions:['crm.view','rfq.view','quotes.view','shipments.view','shipments.edit','expenses.view','expenses.request'] },
+  { id:'ceo', label:'CEO', userId:'u-hs', home:'leadership',
+    desc:'Full access. Approves quotes below the margin floor and receives escalations.',
+    permissions:['*'] },
+  { id:'coo', label:'COO', userId:'u-ob', home:'leadership',
+    desc:'Leadership tracker across every job, with read access to all modules.',
+    permissions:VIEW_ALL.concat(['rates.export']) },
+  { id:'customer', label:'Customer', home:'quotes', customer:true,
+    user:{ id:'cust-ekene', name:'Ekene Abiaziem', initials:'EA', role:'Customer', color:'#22579a', companyId:'c-manuchar', contactId:'k-ekene', email:'ekene.abiaziem@manuchar.example' },
+    desc:'Opens the quote link, then accepts the quote or declines it with a reason.',
+    permissions:['quotes.view','quotes.customer'] },
+];
+D.personaId = 'sales';
 })();
 
 </script>

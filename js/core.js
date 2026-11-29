@@ -55,7 +55,13 @@ OP.deal = id => byId('deals', id);
 OP.rfq = id => byId('rfqs', id);
 OP.quote = id => byId('quotes', id);
 OP.shipment = id => byId('shipments', id);
-OP.me = () => OP.user(OP.data.currentUserId);
+/* ---------- personas (see data.js D.personas) ---------- */
+OP.persona = () => (OP.data.personas||[]).find(p => p.id === OP.data.personaId) || null;
+OP.me = () => { const p = OP.persona(); if (p) return p.user || OP.user(p.userId); return OP.user(OP.data.currentUserId); };
+OP.isCustomer = () => !!OP.persona()?.customer;
+/** module -> permission needed to see it in the rail / open it */
+OP.MODULE_VIEW = { crm:'crm.view', rates:'rates.view', users:'users.view', shipments:'shipments.view', rfq:'rfq.view', quotes:'quotes.view', finance:'expenses.view', expenses:'expenses.view', leadership:'leadership.view' };
+OP.canOpen = (mod) => { const perm = OP.MODULE_VIEW[mod]; return !perm || OP.can(perm); };
 OP.avatar = (userOrId, size='') => {
   const u = typeof userOrId === 'string' ? OP.user(userOrId) : userOrId;
   if (!u) return `<span class="av ${size}" style="background:#c3c8bf">?</span>`;
@@ -167,6 +173,10 @@ OP._route = () => {
   const { mod, parts } = OP.parse();
   const def = OP.modules[mod] || OP.modules.crm;
   if (!def) return;
+  if (!OP.canOpen(def.key)) {
+    const home = OP.persona()?.home || OP.RAIL.find(k => OP.canOpen(k));
+    if (home && home !== def.key) { location.replace(OP.link(home)); return; }
+  }
   OP.current = { mod: def.key, parts };
   OP.qsa('.rail .r-item').forEach(a => a.classList.toggle('on', a.dataset.mod === def.key));
   const content = OP.qs('#content');
@@ -279,7 +289,7 @@ OP._openNotifs = () => {
 /* ---------- shell ---------- */
 OP._renderRail = () => {
   const nav = OP.qs('#rail-items'); if (!nav) return;
-  nav.innerHTML = OP.RAIL.map(k => { const m = OP.modules[k]; if (!m) return ''; const badge = m.badge?.(); return `<a class="r-item" data-mod="${k}" href="${OP.link(k)}" aria-label="${OP.esc(m.title)}">${OP.icon(m.icon||'info',21,1.8)}<span class="r-label">${OP.esc(m.title)}</span></a>`; }).join('');
+  nav.innerHTML = OP.RAIL.map(k => { const m = OP.modules[k]; if (!m || !OP.canOpen(k)) return ''; const badge = m.badge?.(); return `<a class="r-item" data-mod="${k}" href="${OP.link(k)}" aria-label="${OP.esc(m.title)}">${OP.icon(m.icon||'info',21,1.8)}<span class="r-label">${OP.esc(m.title)}</span></a>`; }).join('');
   OP.qsa('.r-item', nav).forEach(a => {
     a.classList.toggle('on', OP.current?.mod === a.dataset.mod);
     a.addEventListener('mouseenter', () => { if (OP.qs('.app').classList.contains('rail-open')) return; const r = a.getBoundingClientRect(); const t = OP.h(`<div class="r-tip">${OP.esc(a.getAttribute('aria-label'))}</div>`); t.style.top = (r.top + r.height/2 - 14)+'px'; a.closest('.rail').append(t); a._tip = t; });
@@ -300,13 +310,15 @@ OP.nextShipmentId = ({ mode='', branch='Lagos', date=OP.TODAY } = {}) => {
 };
 OP.boot = () => {
   OP._booted = true;
-  const me = OP.me();
-  OP.qs('#rail-me').textContent = me ? me.initials : '?';
-  OP.qs('#rail-me').onclick = (e) => OP.menu(e.currentTarget, [
-    { label: me ? `${me.name} · ${me.role}` : 'Profile', icon:'user', onClick: () => OP.go('users','user',me.id) },
-    { label: 'Switch demo user', icon:'refresh', onClick: () => OP.switchUser() },
+  // persona users start with the persona's grants; User Management › Module Permissions can change them live
+  (OP.data.personas||[]).forEach(p => { const u = p.userId && OP.user(p.userId); if (u) u.permissions = p.permissions.slice(); });
+  try { const saved = localStorage.getItem('op-persona'); if (saved && OP.data.personas?.some(p => p.id === saved)) OP.data.personaId = saved; } catch(e){}
+  OP._renderPersona();
+  OP.qs('#rail-me').onclick = (e) => { const me = OP.me(); OP.menu(e.currentTarget, [
+    { label: me ? `${me.name} · ${OP.persona()?.label || me.role}` : 'Profile', icon:'user', onClick: () => { if (OP.user(me.id) && OP.canOpen('users')) OP.go('users','user',me.id); } },
+    { label: 'Switch persona', icon:'refresh', onClick: () => OP._openPersonaMenu(OP.qs('#tb-persona')) },
     '-', { label:'Reset demo data', icon:'refresh', onClick: () => location.reload() },
-  ]);
+  ]); };
   OP.qs('#tb-toggle').onclick = () => { OP.qs('.app').classList.toggle('rail-open'); try{ localStorage.setItem('op-rail', OP.qs('.app').classList.contains('rail-open')?'1':'0'); }catch(e){} };
   try { if (localStorage.getItem('op-rail') === '1') OP.qs('.app').classList.add('rail-open'); } catch(e){}
   OP.qs('#tb-bell').onclick = (e) => { e.stopPropagation(); OP._openNotifs(); };
@@ -314,13 +326,46 @@ OP.boot = () => {
   window.addEventListener('hashchange', OP._route);
   OP._route();
 };
-OP.switchUser = () => {
-  const users = (OP.data.users||[]).filter(u => u.status === 'Active');
-  OP.modal({ title:'Switch demo user', sub:'See the Backoffice as another team member. Permissions follow their role.', body:`<div class="field"><label for="sw-user">User</label><select class="select" id="sw-user">${OP.options(users.map(u=>({value:u.id,label:`${u.name} — ${u.access ? u.access + " · " + (u.dept||u.role) : u.role}`})), OP.data.currentUserId)}</select></div>`,
-    actions:[{label:'Cancel'},{label:'Switch', kind:'dark', onClick:(close, root)=>{ OP.data.currentUserId = root.querySelector('#sw-user').value; close(); OP.qs('#rail-me').textContent = OP.me().initials; OP.emit('user', OP.me()); OP.toast(`Now viewing as ${OP.me().name}`); OP.refresh(); }}]});
+OP._renderPersona = () => {
+  const me = OP.me(), p = OP.persona(), btn = OP.qs('#tb-persona');
+  OP.qs('#rail-me').textContent = me ? (me.initials || OP.fmt.initials(me.name)) : '?';
+  OP.qs('#rail-me').style.background = me?.color || '';
+  if (!btn) return;
+  btn.innerHTML = `${OP.avatar(me,'')}<span class="ps-txt"><b>${OP.esc(p ? p.label : 'Demo user')}</b><span>${OP.esc(me?.name || '')}</span></span>${OP.icon('chevDown',16)}`;
+  btn.onclick = (e) => { e.stopPropagation(); OP._openPersonaMenu(btn); };
 };
+OP._openPersonaMenu = (anchor) => {
+  const open = OP.qs('.ps-menu'); if (open) { open.remove(); return; }
+  const cur = OP.data.personaId;
+  const m = OP.h(`<div class="op-menu ps-menu" role="menu"><div class="ps-head">View the Backoffice as</div></div>`);
+  (OP.data.personas||[]).forEach(p => {
+    const u = p.user || OP.user(p.userId);
+    const b = OP.h(`<button role="menuitemradio" aria-checked="${p.id===cur}" class="${p.id===cur?'on':''}">${OP.avatar(u,'')}<span class="ps-opt"><b>${OP.esc(p.label)}</b><span>${OP.esc(u?.name||'')}${p.customer ? ' · ' + OP.esc(OP.company(u.companyId)?.name||'') : ''}</span><em>${OP.esc(p.desc)}</em></span>${p.id===cur?OP.icon('check',16,2.2):''}</button>`);
+    b.onclick = (e) => { e.stopPropagation(); m.remove(); OP.setPersona(p.id); };
+    m.append(b);
+  });
+  document.body.append(m);
+  const r = anchor.getBoundingClientRect();
+  const left = Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8));
+  Object.assign(m.style, { left: left+'px', top: (r.bottom + 6)+'px' });
+  setTimeout(() => document.addEventListener('click', function off(e){ if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', off); } }), 0);
+};
+OP.setPersona = (id) => {
+  const p = (OP.data.personas||[]).find(x => x.id === id); if (!p) return;
+  OP.data.personaId = id;
+  if (p.userId) OP.data.currentUserId = p.userId;
+  try { localStorage.setItem('op-persona', id); } catch(e){}
+  OP._renderPersona(); OP._renderRail();
+  OP.emit('user', OP.me()); OP.emit('persona', p);
+  OP.toast(`You're now ${p.label}${OP.me()?.name ? ' · ' + OP.me().name : ''}`);
+  if (OP.current && OP.canOpen(OP.current.mod)) OP.refresh(); else OP.go(p.home);
+};
+OP.switchUser = () => OP._openPersonaMenu(OP.qs('#tb-persona'));
 /** role-based permission check used by modules: OP.can('rates.upload') */
-OP.can = (perm) => { const me = OP.me(); if (!me) return false;
+OP.can = (perm) => { const persona = OP.persona();
+  // customer persona has no staff record: use the persona's own grants
+  if (persona && persona.user) { const p = persona.permissions; return p.includes('*') || p.includes(perm) || p.includes(perm.split('.')[0]+'.*'); }
+  const me = OP.me(); if (!me) return false;
   // per-user module permissions (set in User Management) win over role defaults
   if (Array.isArray(me.permissions)) { const p = me.permissions; return p.includes('*') || p.includes(perm) || p.includes(perm.split('.')[0]+'.*'); }
   const role = (OP.data.roles||[]).find(r => r.name === me.role); if (!role) return false; return role.permissions.includes('*') || role.permissions.includes(perm) || role.permissions.includes(perm.split('.')[0]+'.*'); };
