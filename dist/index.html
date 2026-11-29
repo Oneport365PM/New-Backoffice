@@ -1633,6 +1633,7 @@ button.qt-ver:hover{border-color:var(--rail)}
 .qt-sumtbl td{padding:7px 8px;border-bottom:1px solid var(--line)}
 .qt-sumtbl .num{text-align:right;font-variant-numeric:tabular-nums}
 .qt-in::placeholder{color:var(--muted)}
+.qt-t2.ro tbody td.qt-sellc{color:var(--gold-ink);font-weight:600}
 
 /* ===== module: finance ===== */
 /* Finance (Propay) — every selector scoped with ex- */
@@ -7686,6 +7687,8 @@ const hist = (q, text, by = meId()) => (q.history = q.history || []).push({ at: 
   const q17 = D.quotes.find(q => q.id === 'Q-26-11-017');   // Manuchar: out with the customer, so the customer persona can act on it
   if (q17 && q17.status === 'Ready') Object.assign(q17, { status:'Sent', issued:'2026-11-27T10:00', sentAt:'2026-11-27T10:00', validUntil:'2026-12-05', validDays:8, followUp:'2026-12-01',
     approval:{ status:'Approved', kind:'normal', by:'u-ka', decidedAt:'2026-11-27T09:40', requestedBy:'u-ea', at:'2026-11-27T09:10' } });
+  const q23 = D.quotes.find(q => q.id === 'Q-26-11-023');   // the margin gate now runs on the overall summary: keep this demo quote below the floor
+  if (q23) { const oc = q23.charges.find(c => /ocean/i.test(c.desc)); if (oc) { oc.margin = .05; oc.sell = Math.round(oc.cost / .95); } }
   const r22 = D.rfqs.find(r => r.id === 'RFQ-26-11-022');
   if (r22 && !D.quotes.some(q => q.id === 'Q-26-11-022')) {   // approved and ready for Sales to send
     D.quotes.push({ id:'Q-26-11-022', rfqId:r22.id, dealId:r22.dealId, companyId:r22.companyId, ownerId:r22.ownerId, preparedById:'u-se', status:'Ready', issued:'2026-11-27T15:10', validDays:9, validUntil:'2026-12-06', currency:'USD',
@@ -8057,7 +8060,7 @@ function pane(rp, q, r){
       </div>
     </div>
     ${editable ? `<div class="qt-pf"><span class="qt-dirty" id="qt-dirty"></span><button class="btn btn-outline btn-sm" id="qt-cancel">Cancel</button><button class="btn btn-primary btn-sm" id="qt-save">Save Quote</button></div>`
-      : !isNew ? `<div class="qt-pf"><span class="muted small">${I('lock',13)} ${esc(statusLabel(q))} · read only.${canBuild()?(q.status==='Sent'?' Pick Draft in the status menu to revise it, or duplicate it.':' Duplicate it to change prices.'):''}</span>${canBuild()?`<button class="btn btn-outline btn-sm" id="qt-dup">${I('copy',14)}Duplicate</button>`:''}</div>` : ''}`;
+      : !isNew ? `<div class="qt-pf"><span class="muted small">${I('lock',13)} ${esc(statusLabel(q))} · read only.${canBuild()?(q.status==='Sent'?' Pick Draft in the status menu to revise it, or duplicate it.':needsApproval(q)?' To change prices, set the status back to Draft.':' Duplicate it to change prices.'):''}</span>${canBuild()?`<button class="btn btn-outline btn-sm" id="qt-dup">${I('copy',14)}Duplicate</button>`:''}</div>` : ''}`;
   const $ = s => rp.querySelector(s), on = (s, fn) => { const n = $(s); if (n) n.onclick = fn; };
   const repaint = () => { markDirty(); paintSecs(); paintTot(); paintDirty(); paintAdd(); };
 
@@ -8202,7 +8205,7 @@ function pane(rp, q, r){
     if (!(+w.validDays >= 1) || !Number.isInteger(+w.validDays)) mark('#qt-vdays', 'Enter how many days the quote is valid for.');
     if (!(+w.fx > 0)) mark('#qt-fx', 'Exchange rate must be more than 0.');
     const tt = totals(w);
-    if (w.discount < 0 || (w.charges.length && w.discount >= tt.sell)) mark('#qt-discount', 'Discount must be 0 or more and less than the total sell.');
+    if (w.discount < 0 || (w.discount > 0 && w.discount >= tt.sell)) mark('#qt-discount', 'Discount must be 0 or more and less than the total sell.');
     if (errs.length) { $('#qt-errs').innerHTML = `<div class="qt-note bad" role="alert">${I('alert',15)}<span>${errs.slice(0,5).map(esc).join('<br>')}${errs.length>5?`<br>and ${errs.length-5} more`:''}</span></div>`; const bad = rp.querySelector('.qt-bad') || $('#qt-errs'); bad.scrollIntoView({block:'center'}); bad.focus?.(); return null; }
     $('#qt-errs').innerHTML = '';
     const charges = w.charges.map(c => ({ section:c.section, desc:String(c.desc).trim(), basis:c.basis, qty:+c.qty, cost:+c.cost, margin: +c.sell>0 ? Math.round((+c.sell - +c.cost)/+c.sell*10000)/10000 : '', sell:+c.sell, cur:c.cur || w.currency,

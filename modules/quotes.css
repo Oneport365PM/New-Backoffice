@@ -277,3 +277,4 @@ button.qt-ver:hover{border-color:var(--rail)}
 .qt-sumtbl td{padding:7px 8px;border-bottom:1px solid var(--line)}
 .qt-sumtbl .num{text-align:right;font-variant-numeric:tabular-nums}
 .qt-in::placeholder{color:var(--muted)}
+.qt-t2.ro tbody td.qt-sellc{color:var(--gold-ink);font-weight:600}
