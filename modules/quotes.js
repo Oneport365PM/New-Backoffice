@@ -432,7 +432,7 @@ function pane(rp, q, r){
       : `<div class="qt-banner">${I('clock',17)}<div><b>Approval required before this quote can go out</b><span>Submit it for approval when it's ready. Sales can send or download it only once it has been approved.</span></div></div>`) : '',
     pending ? (() => { const exc = isException(q), can = canApproveQ(q);
       return `<div class="qt-call warn">${I('clock',16)}<div><b>${exc ? 'CEO exception approval required.' : 'Pending approval · Head of Commercial.'}</b> ${exc ? `Overall ${t0.reason || `margin ${pct(t0.margin)}, GP ${fm(t0.profit, w.currency)}`} (exception threshold: margin ≤ ${MARGIN_MIN*100}% or GP ≤ $${GP_MIN_USD}).` : `Overall margin ${pct(t0.margin)}, GP ${fm(t0.profit, w.currency)}.`} Submitted by ${esc(userName(q.approval.requestedBy))} on ${OP.fmt.dateTime(q.approval.at)}.
-        <div class="row-tight qt-call-a">${can ? B('qt-approve', exc ? 'Approve exception' : 'Approve', 'dark', 'check', true) + B('qt-reject','Reject','danger-outline','x', true) : `<span class="qt-wait">${I('user',14)}Waiting on ${waitingOn(q)}${exc && canBuild() ? ' · or set the status back to Draft and re-price' : ''}</span>`}</div></div></div>`; })() : '',
+        <div class="row-tight qt-call-a">${can ? B('qt-approve', exc ? 'Approve exception' : 'Approve', 'dark', 'check', true) + B('qt-reject','Reject','danger-outline','x', true) : `<span class="qt-wait">${I('user',14)}${exc ? `Waiting on CEO — exception: ${esc(t0.reason || 'margin ≤ 15% or GP ≤ $500')}` : 'Waiting on Head of Commercial'}${exc && canBuild() ? ' · or set the status back to Draft and re-price' : ''}</span>`}</div></div></div>`; })() : '',
     !isNew && q.approval?.status === 'Approved' && ['Ready','Sent','Accepted'].includes(q.status) ? `<div class="qt-call info">${I('shield',16)}<div>${q.approval.kind === 'margin' ? 'Exception approved' : 'Approved'} by <b>${esc(userName(q.approval.by))}</b> on ${OP.fmt.dateTime(q.approval.decidedAt)}${q.approval.note?`: “${esc(q.approval.note)}”`:''}.${q.status === 'Ready' && !OP.can('quotes.send') ? ' Waiting on Sales to send it.' : ''}</div></div>` : '',
     !isNew && q.status === 'Declined' ? `<div class="qt-call bad">${I('thumbDown',16)}<div><b>Declined${q.declineReason?`: ${esc(q.declineReason)}`:''}.</b> ${esc(q.declineNote||'')}</div></div>` : '',
     lp ? `<div class="qt-call bad">${I('clock',16)}<div><b>Validity ended ${OP.fmt.dateLong(validUntil(q))}.</b> The customer can no longer accept this quote.
@@ -584,15 +584,11 @@ function pane(rp, q, r){
       ${editable ? `<label>Quote currency <select class="qt-in qt-sel" id="qt-cur">${OP.options(CURS, w.currency)}</select></label><label>Exchange rate $1 = ₦ <input class="qt-in qt-num w72" id="qt-fx" type="number" min="1" step="any" value="${esc(w.fx)}"></label>
         <label>Discount (${esc(w.currency)}) <input class="qt-in qt-num w72" id="qt-discount" type="number" min="0" step="any" value="${esc(w.discount||'')}" placeholder="0"></label>` : `<span>Currency <b>${esc(w.currency)}</b></span><span>Exchange rate <b>$1 = ₦${OP.fmt.num(+w.fx || DEFAULT_FX)}</b></span>${w.discount ? `<span>Discount <b>−${fm(w.discount, w.currency)}</b></span>` : ''}`}
     </div>
-    <div class="qt-sumtbl" id="tt-secs"></div>
     <div class="qt-tot-g">
       <div><span>Cost</span><b id="tt-cost"></b></div><div><span>Sell</span><b id="tt-sell"></b></div>
       <div><span>Profit</span><b id="tt-profit"></b></div><div><span>Margin</span><b id="tt-margin"></b></div>
       <div class="qt-tot-big"><span>Total</span><b id="tt-total"></b></div>
-    </div>
-    <div class="qt-meter" aria-hidden="true"><span id="tt-bar"></span><i style="left:${FLOOR/.4*100}%"></i></div>
-    <div class="qt-meter-l"><span>0%</span><span>Exception threshold: margin ≤ ${MARGIN_MIN*100}% or GP ≤ $${GP_MIN_USD}</span><span>40%</span></div>
-    <div id="tt-notes"></div>`;
+    </div>`;
   if (editable) {
     $('#qt-cur').onchange = e => { w.currency = e.target.value; repaint(); };
     $('#qt-fx').addEventListener('input', e => { w.fx = e.target.value === '' ? '' : +e.target.value; markDirty(); paintTot(); paintDirty(); });
@@ -600,15 +596,11 @@ function pane(rp, q, r){
   }
   function paintTot(){
     const tt = totals(w), approved = !isNew && q.approval?.status === 'Approved' && q.approvedSig === sig(w), missing = w.charges.filter(c => !(+c.sell > 0)).length;
-    $('#tt-secs').innerHTML = sectionsOf(w).length ? `<table><thead><tr><th>Section</th><th class="num">Cost (${esc(w.currency)})</th><th class="num">Sell (${esc(w.currency)})</th><th class="num">Profit</th></tr></thead><tbody>${sectionsOf(w).map(s => { const b = tt.bySection[s] || { cost:0, sell:0 }; return `<tr><td>${esc(s)}</td><td class="num">${fm(b.cost, w.currency)}</td><td class="num">${fm(b.sell, w.currency)}</td><td class="num">${fm(b.sell - b.cost, w.currency)}</td></tr>`; }).join('')}</tbody></table>` : '';
     $('#tt-fxnote').textContent = tt.mixed ? `Other currencies converted at $1 = ₦${OP.fmt.num(+w.fx || DEFAULT_FX)}` : '';
     $('#tt-cost').textContent = fm(tt.cost, w.currency); $('#tt-sell').textContent = fm(tt.sell, w.currency);
     $('#tt-profit').textContent = fm(tt.profit, w.currency); $('#tt-profit').className = tt.profit < 0 ? 'red' : 'green';
     $('#tt-margin').textContent = pct(tt.margin); $('#tt-margin').className = tt.below ? 'red' : '';
     $('#tt-total').textContent = fm(tt.total, w.currency);
-    const bar = $('#tt-bar'); bar.style.width = Math.max(0, Math.min(1, (tt.margin||0)/.4))*100 + '%'; bar.className = tt.below ? 'bad' : '';
-    $('#tt-notes').innerHTML = (missing ? `<div class="qt-note">${I('info',15)}<span>${missing} line${missing===1?' has':'s have'} no margin or sell price yet and count as 0.</span></div>` : '')
-      + (!w.charges.length || missing ? '' : tt.below ? `<div class="qt-note bad qt-route">${I('alert',15)}<span>${approved ? 'CEO exception already approved for these prices.' : `<b>Needs CEO exception approval</b> — ${esc(tt.reason)}`}</span></div>` : `<div class="qt-note ok qt-route">${I('check',15,2.2)}<span><b>Normal approval — Head of Commercial</b> · margin ${pct(tt.margin)}, ${tt.gpUsd != null && w.currency !== 'USD' ? `GP ${fm(tt.profit, w.currency)} (≈ ${fm(tt.gpUsd,'USD')})` : `GP ${fm(tt.profit, w.currency)}`}</span></div>`);
   }
   paintSecs(); paintTot();
 
@@ -667,7 +659,7 @@ function pane(rp, q, r){
   on('#qt-cancel', () => { if (isNew) return OP.go('rfq', r.id); if (dirty) OP.toast('Changes discarded'); OP.refresh(); });
   on('#qt-dup', () => duplicate(q));
   const submitFlow = () => {
-    if (isNew) { const rec = save({ quiet:true, stay:true }); if (!rec) return; if (!guard('quotes.create','submit quotes for approval')) return; submitInternal(rec); OP.emit('data', { type:'quote', id:rec.id }); OP._renderRail?.(); OP.toast(rec.approval.kind === 'margin' ? `${rec.id} submitted to the CEO for exception approval (${totals(rec).reason})` : `${rec.id} submitted to the Head of Commercial for approval`); return OP.go('quotes', rec.id); }
+    if (isNew) { const rec = save({ quiet:true, stay:true }); if (!rec) return; OP.go('quotes', rec.id); setTimeout(() => submitApproval(rec), 60); return; }
     if (dirty && editable) { if (!save({ quiet:true, stay:true })) return; }
     submitApproval(q);
   };
@@ -770,12 +762,16 @@ function submitInternal(q){
   hist(q, kind === 'margin' ? `Submitted for approval: CEO exception approval required (${t.reason})` : 'Submitted for approval: waiting on Head of Commercial');
   OP.notify({ text: kind === 'margin' ? `CEO exception approval required: quote ${q.id} for ${companyName(q.companyId)} (${t.reason}).` : `Quote ${q.id} for ${companyName(q.companyId)} is waiting on Head of Commercial approval.`, href:OP.link('quotes',q.id), module:'quotes' });
 }
-function submitApproval(q){
+function submitApproval(q, after){
   if (!guard('quotes.create','submit quotes for approval')) return;
   if (!q.charges.length) return OP.toast('Add charges before submitting for approval', 'error');
   const unset = q.charges.find(c => !(+c.sell > 0)); if (unset) return OP.toast(`Set a margin or sell price for ${unset.section} · ${unset.carrier ? unset.carrier + ' ' + String(unset.route||'').replace(/\s/g,'') : unset.desc}`, 'error');
-  submitInternal(q);
-  done(q, q.approval.kind === 'margin' ? `${q.id} submitted to the CEO for exception approval (${totals(q).reason})` : `${q.id} submitted to the Head of Commercial for approval`);
+  const t = totals(q);
+  OP.confirm({ title:`Submit ${q.id} for approval?`, confirmLabel:'Submit For Approval',
+    message: t.below ? `This quote needs <b>CEO exception approval</b>: ${esc(t.reason)} (exception threshold: margin ≤ ${MARGIN_MIN*100}% or GP ≤ $${GP_MIN_USD}). It goes to the CEO only.`
+      : `This goes to the <b>Head of Commercial</b> for approval. Overall margin ${pct(t.margin)}, GP ${fm(t.profit, q.currency)}.`,
+    onConfirm: () => { submitInternal(q); if (after) after();
+      done(q, q.approval.kind === 'margin' ? `${q.id} submitted to the CEO for exception approval (${t.reason})` : `${q.id} submitted to the Head of Commercial for approval`); } });
 }
 function customerHtml(q, r, inline){
   const t = totals(q), secs = sectionsOf(q), c = OP.contact(r.contactId);
