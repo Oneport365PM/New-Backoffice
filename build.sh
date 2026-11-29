@@ -15,6 +15,7 @@ js=tag(open('js/core.js').read(),'core')+tag(open('js/data.js').read(),'data')+t
 for m in ORDER:
     p=f'modules/{m}.js'
     if os.path.exists(p): js+=tag(open(p).read(),m)
+js+=tag(open('js/escalations.js').read(),'escalations')
 js+=tag('OP.boot();','boot')
 src=open('index.src.html').read()
 start=src.index('<script>'); end=src.index('</script>')+len('</script>')

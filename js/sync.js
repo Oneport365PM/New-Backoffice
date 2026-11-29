@@ -24,7 +24,7 @@ const dec = j => JSON.parse(j, revive);
 const idMode = v => Array.isArray(v) && v.every(x => x && typeof x === 'object' && typeof x.id === 'string') && new Set(v.map(x => x.id)).size === v.length;
 
 let db = null, unsub = null, seed = null, synced = null, modes = {}, writing = Promise.resolve(), readOnly = false, firstLoad = true;
-const S = OP.sync = { live: false, status: 'local' };
+let markReady; const S = OP.sync = { live: false, status: 'local', whenReady: new Promise(r => { markReady = r; }) };
 
 /* units: the comparable pieces of OP.data — { '<key>~r~<id>': json, '<key>~order': json, '<key>~all': json } */
 function unitsOf(data){
@@ -108,17 +108,17 @@ function setStatus(s){ S.status = s; const el = OP.qs('#tb-sync'); if (!el) retu
 
 S.start = async () => {
   setStatus('local');
-  if (!window.claude || typeof window.claude.use !== 'function') return;
+  if (!window.claude || typeof window.claude.use !== 'function') { markReady(); return; }
   // the sample data as built by the modules, before any saved copy is applied
   seed = { values: {}, json: {} };
   Object.keys(OP._seedData || {}).forEach(k => { seed.values[k] = dec(OP._seedData[k]); seed.json[k] = OP._seedData[k]; });
   Object.keys(seed.values).forEach(k => { modes[k] = (Array.isArray(seed.values[k]) && idMode(seed.values[k])) ? 'rec' : 'all'; });
   setStatus('connecting');
   try { db = await window.claude.use('db'); } catch (e) { db = null; }
-  if (!db) { setStatus('local'); return; }
+  if (!db) { setStatus('local'); markReady(); return; }
   try { const user = await window.claude.use('user'); const w = user && await user.can?.('data.write'); if (w === false) readOnly = true; } catch (e) {}
   S.live = true; OP._sharedMode = true;
-  const timer = setTimeout(() => { if (firstLoad) setStatus('offline'); }, 10000);
+  const timer = setTimeout(() => { if (firstLoad) { setStatus('offline'); markReady(); } }, 10000);
   unsub = db.collection('rows').onSnapshot(snap => {
     const rows = snap.docs.map(d => d.data()).filter(Boolean);
     if (firstLoad) {
@@ -129,8 +129,8 @@ S.start = async () => {
     const changed = applyRemote(rows);
     if (!snap.metadata.fromCache) { clearTimeout(timer); setStatus(readOnly ? 'readonly' : 'live'); }
     if (firstLoad || changed) OP._afterRemote();
-    firstLoad = false;
-  }, err => { clearTimeout(timer); setStatus(err && err.code === 'revoked' ? 'readonly' : 'offline'); });
+    firstLoad = false; markReady();
+  }, err => { markReady(); clearTimeout(timer); setStatus(err && err.code === 'revoked' ? 'readonly' : 'offline'); });
 };
 S.save = () => { writing = writing.then(writeDiff).catch(e => console.warn('sync write failed', e)); return writing; };
 S.reset = async () => {

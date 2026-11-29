@@ -395,6 +395,7 @@ OP.boot = () => {
   window.addEventListener('hashchange', OP._route);
   OP._route();
   OP.sync?.start();
+  OP.startEscalations?.();
 };
 OP._renderPersona = () => {
   const me = OP.me(), p = OP.persona(), btn = OP.qs('#tb-persona');
@@ -425,7 +426,7 @@ OP.setPersona = (id) => {
   OP.data.personaId = id;
   if (p.userId) OP.data.currentUserId = p.userId;
   try { sessionStorage.setItem('op-persona', id); localStorage.setItem('op-persona', id); } catch(e){}
-  OP._renderPersona(); OP._renderRail();
+  OP._renderPersona(); OP._renderRail(); OP._renderAlerts?.();
   OP.emit('user', OP.me()); OP.emit('persona', p);
   OP.toast(`You're now ${p.label}${OP.me()?.name ? ' · ' + OP.me().name : ''}`);
   if (OP.current && OP.canOpen(OP.current.mod)) OP.refresh(); else OP.go(p.home);
