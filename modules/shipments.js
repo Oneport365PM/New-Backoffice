@@ -302,6 +302,67 @@ function initialsOf(name){ const p = String(name || '?').replace(/[()+]/g, '').t
 function avatarByName(name, size=''){ const u = userByName(name); if (u) return OP.avatar(u, size); return `<span class="av ${size}" style="background:${extFill(name)}" title="${esc(name)}">${esc(initialsOf(name))}</span>`; }
 SH.avatarByName = avatarByName;
 
+/* ---------------- deal timeline (Prospect / Pre-Booking dates) ----------------
+   Real timestamps first (deal, CRM history, finance review, RFQ, quote, approval,
+   acceptance); missing ones are interpolated between known neighbours so the
+   sequence is always increasing and never before the deal existed. */
+const TL_KEYS = ['created','contacted','finance','qualified','rfq','rate','margin','quote','accepted'];
+function atTime(v, seed, addMin){
+  if (!v) return null;
+  let d;
+  if (v instanceof Date) d = new Date(v.getTime());
+  else if (/T\d/.test(v)){ const [dt, tm] = v.split('T'); const [y, m, dd] = dt.split('-').map(Number); const [hh, mi] = tm.split(':').map(Number); d = new Date(y, m - 1, dd, hh || 0, mi || 0); }
+  else { d = OP.fmt.toDate(v); if (!d || isNaN(d)) return null; const h = Math.abs(hashStr(String(seed))); d.setHours(9 + h % 3, (h >> 3) % 60, 0, 0); }
+  return addMin ? new Date(d.getTime() + addMin * 60000) : d;
+}
+function dealTimeline(deal, q, rfq){
+  const hist = ((D.dealHistory || {})[deal.id]) || [], rev = (D.financeReviews || {})[deal.id];
+  const hAt = re => { const e = hist.find(x => re.test(x.t)); return e ? atTime(e.at) : null; };
+  const lvl = { prospect:0, contacted:1, qualified:2, quote:3, closed:4 }[deal.stage] || 0;
+  const won = deal.outcome === 'won';
+  const quoteOut = q && ['Sent','Accepted'].includes(q.status);
+  const approved = q && q.approval && q.approval.status === 'Approved';
+  const accepted = won || (q && q.status === 'Accepted');
+  const done = {
+    created:true, contacted: won || lvl >= 1 || !!rfq, finance: won || (rev ? rev.status === 'cleared' : lvl >= 2 || !!rfq),
+    qualified: won || lvl >= 2 || !!rfq, rfq: won || !!rfq, rate: won || !!q || (rfq && rfq.status === 'Quoted'),
+    margin: won || !!(q && (!q.belowMargin || approved || quoteOut)), quote: won || !!quoteOut, accepted: !!accepted,
+  };
+  const known = {
+    created: atTime(deal.created, deal.id), contacted: hAt(/to Contacted/), finance: rev && rev.reviewedAt && rev.status === 'cleared' ? atTime(rev.reviewedAt) : null,
+    qualified: hAt(/to Qualified/), rfq: rfq ? atTime(rfq.created) : null, rate: null,
+    margin: q ? (approved && q.approval.decidedAt ? atTime(q.approval.decidedAt) : !q.belowMargin && q.issued ? atTime(q.issued, q.id, -20) : null) : null,
+    quote: q && quoteOut && q.issued ? atTime(q.issued) : null,
+    accepted: accepted ? (q && q.acceptedAt ? atTime(q.acceptedAt, q.id + 'a') : deal.closedAt ? atTime(deal.closedAt, deal.id + 'c') : null) : null,
+  };
+  const out = {}; let prev = null;
+  TL_KEYS.forEach((k, i) => {
+    if (!done[k]){ out[k] = null; return; }
+    let t = known[k];
+    if (!t){ // interpolate toward the next known done timestamp
+      const nk = TL_KEYS.slice(i + 1).find(x => done[x] && known[x]);
+      const gapSteps = nk ? TL_KEYS.slice(i, TL_KEYS.indexOf(nk) + 1).filter(x => done[x]).length : 0;
+      if (prev && nk && known[nk] > prev) t = new Date(prev.getTime() + (known[nk] - prev) / (gapSteps + 1) * 1);
+      else t = new Date((prev ? prev.getTime() : nowMs()) + (2 + Math.abs(hashStr(deal.id + k)) % 5) * HOUR);
+    }
+    if (prev && t <= prev) t = new Date(prev.getTime() + (10 + Math.abs(hashStr(deal.id + k)) % 50) * 60000);
+    if (t.getTime() > nowMs() && k !== 'created') t = new Date(Math.max(prev ? prev.getTime() + 60000 : 0, nowMs() - HOUR));
+    out[k] = t; prev = t;
+  });
+  out.done = done; out.last = prev;
+  return out;
+}
+SH.dealTimeline = dealTimeline;
+const PRE_KEY = { 'Log enquiry and qualify the lead':'contacted', 'Run customer finance review':'finance', 'Request rates from pricing':'rfq', 'Issue quote to customer':'quote', 'Receive quote acceptance and hand over to Ops':'accepted' };
+function shipTimeline(s){
+  const deal = s.dealId && OP.deal(s.dealId); if (!deal) return null;
+  const q = (s.quoteId && OP.quote(s.quoteId)) || (deal.quoteIds || []).map(OP.quote).filter(Boolean).slice(-1)[0];
+  const rfq = q ? OP.rfq(q.rfqId) : (deal.rfqIds || []).map(OP.rfq).filter(Boolean).slice(-1)[0];
+  // a shipment exists, so every pre-booking step happened
+  const tl = dealTimeline(Object.assign({}, deal, { outcome:'won', closedAt: deal.closedAt || (s.created || '').slice(0, 10) }), q && Object.assign({}, q, { status:'Accepted' }), rfq);
+  return tl;
+}
+
 /* ---------------- shipment detail builder ---------------- */
 const TRANSSHIP = s => /China|Singapore|India|Hong Kong/.test(s.origin) ? 'Port Klang, Malaysia' : /USA|Brazil/.test(s.origin) ? 'Algeciras, Spain' : 'Tanger Med, Morocco';
 function buildTracking(s, seed){
@@ -343,9 +404,16 @@ function buildDetail(s, cfg, seed){
     slaNotSetReason: t.sla_not_set_reason, documents: t.documents || [], expectedOutcome: t.expected_outcome || '', worksWith: t.works_with || [], handsOffTo: t.hands_off_to || [],
     draft: t.status === 'Draft', condition: t.condition, lekkiVariant: t.lekki_variant, comment: '', flagged: false, flagHistory: [], comments: [] }, extra);
   const preTasks = combo.tasks.filter(t => !isProgressStage(t.stage));
+  const tl = shipTimeline(s);
+  // Booking must start after the last Pre-Booking step: shift the plan later if needed
+  if (tl && tl.last){ const minStart = tl.last.getTime() + 0.5 * DAY; const first = plan.due[0].getTime() - 0.25 * DAY;
+    if (first < minStart){ const delta = minStart - first; plan.due = plan.due.map(d => new Date(d.getTime() + delta)); } }
   const firstDue = plan.due[0].getTime();
-  const pre = preTasks.map((t, i) => { const dueDate = new Date(firstDue - (preTasks.length - i) * 0.5 * DAY);
-    return fromWorkbook(t, { status:'Completed', dueDate, completedAt: new Date(dueDate.getTime() - 2 * HOUR), completedBy: t.owner, completedSlaHealth:'Healthy' }); });
+  const pre = preTasks.map((t, i) => {
+    const real = tl && tl[PRE_KEY[t.task]];
+    const completedAt = real || new Date(firstDue - (preTasks.length - i) * 0.5 * DAY - 2 * HOUR);
+    const dueDate = new Date(completedAt.getTime() + 2 * HOUR);
+    return fromWorkbook(t, { status:'Completed', dueDate, completedAt, completedBy: t.owner, completedSlaHealth:'Healthy' }); });
   const prog = plan.vis.map((t, i) => {
     const dueDate = plan.due[i], isDone = i < completedCount;
     let completedSlaHealth = null, completedBy = '', completedAt = null, comment = '', flagged = false, flagHistory = [], comments = [];
