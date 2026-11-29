@@ -1982,7 +1982,7 @@ OP.boot = () => {
 };
 OP.switchUser = () => {
   const users = (OP.data.users||[]).filter(u => u.status === 'Active');
-  OP.modal({ title:'Switch demo user', sub:'See the Backoffice as another team member. Permissions follow their role.', body:`<div class="field"><label for="sw-user">User</label><select class="select" id="sw-user">${OP.options(users.map(u=>({value:u.id,label:`${u.name} — ${u.role}`})), OP.data.currentUserId)}</select></div>`,
+  OP.modal({ title:'Switch demo user', sub:'See the Backoffice as another team member. Permissions follow their role.', body:`<div class="field"><label for="sw-user">User</label><select class="select" id="sw-user">${OP.options(users.map(u=>({value:u.id,label:`${u.name} — ${u.access ? u.access + " · " + (u.dept||u.role) : u.role}`})), OP.data.currentUserId)}</select></div>`,
     actions:[{label:'Cancel'},{label:'Switch', kind:'dark', onClick:(close, root)=>{ OP.data.currentUserId = root.querySelector('#sw-user').value; close(); OP.qs('#rail-me').textContent = OP.me().initials; OP.emit('user', OP.me()); OP.toast(`Now viewing as ${OP.me().name}`); OP.refresh(); }}]});
 };
 /** role-based permission check used by modules: OP.can('rates.upload') */
