@@ -111,7 +111,7 @@ S.start = async () => {
   if (!window.claude || typeof window.claude.use !== 'function') { markReady(); return; }
   // the sample data as built by the modules, before any saved copy is applied
   seed = { values: {}, json: {} };
-  Object.keys(OP._seedData || {}).forEach(k => { seed.values[k] = dec(OP._seedData[k]); seed.json[k] = OP._seedData[k]; });
+  Object.keys(OP._seedData || {}).forEach(k => { if (SKIP.has(k)) return; seed.values[k] = dec(OP._seedData[k]); seed.json[k] = OP._seedData[k]; });
   Object.keys(seed.values).forEach(k => { modes[k] = (Array.isArray(seed.values[k]) && idMode(seed.values[k])) ? 'rec' : 'all'; });
   setStatus('connecting');
   try { db = await window.claude.use('db'); } catch (e) { db = null; }

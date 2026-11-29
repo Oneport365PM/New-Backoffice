@@ -379,7 +379,7 @@ OP.boot = () => {
   // persona users start with the persona's grants; User Management › Module Permissions can change them live
   (OP.data.personas||[]).forEach(p => { const u = p.userId && OP.user(p.userId); if (u) u.permissions = p.permissions.slice(); });
   // remember the built-in sample data (shared mode stores only changes against it)
-  OP._seedData = {}; Object.keys(OP.data).forEach(k => { const v = OP.data[k]; if (typeof v !== 'function') { try { OP._seedData[k] = JSON.stringify(v, (kk, x) => typeof x === 'function' ? undefined : (x instanceof Set ? [...x] : x)); } catch (e) {} } });
+  OP._seedData = {}; Object.keys(OP.data).forEach(k => { const v = OP.data[k]; if (k === 'personaId' || k === 'currentUserId') return; if (typeof v !== 'function') { try { OP._seedData[k] = JSON.stringify(v, (kk, x) => typeof x === 'function' ? undefined : (x instanceof Set ? [...x] : x)); } catch (e) {} } });
   OP.loadState();   // restores saved demo data (incl. any Module Permissions edits)
   try { const saved = sessionStorage.getItem('op-persona') || localStorage.getItem('op-persona'); if (saved && OP.data.personas?.some(p => p.id === saved)) OP.data.personaId = saved; } catch(e){}
   OP._renderPersona();

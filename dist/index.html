@@ -2391,7 +2391,7 @@ OP.boot = () => {
   // persona users start with the persona's grants; User Management › Module Permissions can change them live
   (OP.data.personas||[]).forEach(p => { const u = p.userId && OP.user(p.userId); if (u) u.permissions = p.permissions.slice(); });
   // remember the built-in sample data (shared mode stores only changes against it)
-  OP._seedData = {}; Object.keys(OP.data).forEach(k => { const v = OP.data[k]; if (typeof v !== 'function') { try { OP._seedData[k] = JSON.stringify(v, (kk, x) => typeof x === 'function' ? undefined : (x instanceof Set ? [...x] : x)); } catch (e) {} } });
+  OP._seedData = {}; Object.keys(OP.data).forEach(k => { const v = OP.data[k]; if (k === 'personaId' || k === 'currentUserId') return; if (typeof v !== 'function') { try { OP._seedData[k] = JSON.stringify(v, (kk, x) => typeof x === 'function' ? undefined : (x instanceof Set ? [...x] : x)); } catch (e) {} } });
   OP.loadState();   // restores saved demo data (incl. any Module Permissions edits)
   try { const saved = sessionStorage.getItem('op-persona') || localStorage.getItem('op-persona'); if (saved && OP.data.personas?.some(p => p.id === saved)) OP.data.personaId = saved; } catch(e){}
   OP._renderPersona();
@@ -2721,9 +2721,6 @@ D.personas = [
   { id:'ceo', label:'CEO', userId:'u-hs', home:'leadership',
     desc:'Full access. Overrides the margin check on locked quotes and receives escalations.',
     permissions:['*'] },
-  { id:'coo', label:'COO', userId:'u-ob', home:'leadership',
-    desc:'Leadership tracker across every job, with read access to all modules.',
-    permissions:VIEW_ALL.concat(['rates.export']) },
   { id:'hos', label:'Head of Sales', userId:'u-go', home:'crm', escalation:true,
     desc:'Receives L1 escalations on open opportunities, Finance requests, RFQs, quote sending and customer follow-up.',
     permissions:['crm.view','crm.edit','rates.view','rfq.view','rfq.create','quotes.view','quotes.send','quotes.respond','shipments.view','leadership.view'] },
@@ -2856,7 +2853,7 @@ S.start = async () => {
   if (!window.claude || typeof window.claude.use !== 'function') { markReady(); return; }
   // the sample data as built by the modules, before any saved copy is applied
   seed = { values: {}, json: {} };
-  Object.keys(OP._seedData || {}).forEach(k => { seed.values[k] = dec(OP._seedData[k]); seed.json[k] = OP._seedData[k]; });
+  Object.keys(OP._seedData || {}).forEach(k => { if (SKIP.has(k)) return; seed.values[k] = dec(OP._seedData[k]); seed.json[k] = OP._seedData[k]; });
   Object.keys(seed.values).forEach(k => { modes[k] = (Array.isArray(seed.values[k]) && idMode(seed.values[k])) ? 'rec' : 'all'; });
   setStatus('connecting');
   try { db = await window.claude.use('db'); } catch (e) { db = null; }
