@@ -301,7 +301,7 @@ function pane(rp, q, r){
       <div id="qt-terms"></div>
     </div>
     ${editable ? `<div class="qt-pf"><span class="muted small qt-dirty" id="qt-dirty"></span><button class="btn btn-outline btn-sm" id="qt-cancel">Cancel</button><button class="btn btn-primary btn-sm" id="qt-save">Save Quote</button></div>`
-      : !isNew ? `<div class="qt-pf"><span class="muted small">${I('lock',13)} ${esc(STATUS_CHIP[q.status]?.[0]||q.status)} quotes are locked.${canBuild()?' Revise or duplicate it to change prices.':''}</span>${canBuild()?`<button class="btn btn-outline btn-sm" id="qt-dup">${I('copy',14)}Duplicate</button>`:''}</div>` : ''}`;
+      : !isNew ? `<div class="qt-pf"><span class="muted small">${I('lock',13)} ${esc(STATUS_CHIP[q.status]?.[0]||q.status)} quotes are locked.${canBuild()?(q.status==='Sent'?' Pick Draft in the status menu to revise it, or duplicate it.':' Duplicate it to change prices.'):''}</span>${canBuild()?`<button class="btn btn-outline btn-sm" id="qt-dup">${I('copy',14)}Duplicate</button>`:''}</div>` : ''}`;
   const $ = s => rp.querySelector(s), on = (s, fn) => { const n = $(s); if (n) n.onclick = fn; };
 
   /* terms */
@@ -472,9 +472,8 @@ function pane(rp, q, r){
   const st = $('#qt-st');
   st.onchange = () => {
     const t = st.value; st.value = curSt;
-    let target = q;
-    if (dirty && editable) { target = save({ quiet:true, stay:true }); if (!target) return; }
-    transition(target, t);
+    if (dirty && editable) { if (!save({ quiet:true, stay:true })) return; OP.toast(`${q.id} saved`); OP.refresh(); }
+    transition(q, t);
   };
   on('#qt-pdf', () => previewModal(q));
   on('#qt-approve', () => approvalModal(q, true));
@@ -626,9 +625,6 @@ function ratesDrawer(r, w, section, done){
   };
   paintRd();
 }
-
-/* ======================================================================
-   DOCUMENT  (#quotes--<id>)
 
 function guard(perm = 'quotes.create', what = 'change quotes'){ if (OP.can(perm)) return true; OP.toast(no(what), 'error'); return false; }
 function done(q, msg){ OP.emit('data', { type:'quote', id:q.id }); OP._renderRail?.(); if (msg) OP.toast(msg); OP.refresh(); }
