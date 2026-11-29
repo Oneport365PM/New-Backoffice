@@ -149,6 +149,40 @@ function evStatus(ev, flagged){
     default: return 'todo';
   }
 }
+/* ---------------- SLA escalations (js/escalations.js) ----------------
+   A mapped step is On time while no escalation fired for its key, At risk once
+   an L1 fired and Breached once an L2 fired (any cycle, up to completion). */
+function recordsFor(deal, s){
+  const ids = { deal: deal ? [deal.id] : [], rfq: [], quote: [], ship: [] };
+  const add = (k, v) => { if (v && !ids[k].includes(v)) ids[k].push(v); };
+  if (deal){
+    (deal.rfqIds || []).forEach(x => add('rfq', x)); (D.rfqs || []).filter(r => r.dealId === deal.id).forEach(r => add('rfq', r.id));
+    (deal.quoteIds || []).forEach(x => add('quote', x)); (D.quotes || []).filter(q => q.dealId === deal.id || ids.rfq.includes(q.rfqId)).forEach(q => add('quote', q.id));
+  }
+  if (s){ add('ship', s.id); if (s.quoteId){ add('quote', s.quoteId); const q = OP.quote(s.quoteId); if (q) add('rfq', q.rfqId); } }
+  return ids;
+}
+const ESC_MAP = {
+  'Customer contacted': [['opp','deal']], 'Qualified': [['qualify','deal'],['review','deal']], 'Finance review': [['qualify','deal'],['review','deal']],
+  'RFQ': [['rfq','deal']], 'Rate request': [['quote','rfq']], 'Margin gate': [['margin','quote']], 'Quote issued': [['quote','rfq'],['approve','quote']],
+  'Quote accepted': [['accept','quote']], 'Credit & payment terms': [['credit','quote']], 'Job opened': [['booking','ship']], 'Booking': [['booking','ship']],
+};
+function escInfo(name, ids){
+  const pairs = ESC_MAP[name]; if (!pairs) return null;
+  const list = (D.escalations || []).filter(e => pairs.some(([step, k]) => e.step === step && ids[k].includes(e.entityId)));
+  if (!list.length) return { level:0, open:false };
+  const level = Math.max(...list.map(e => e.level));
+  const top = list.filter(e => e.level === level).sort((a, b) => new Date(b.at) - new Date(a.at))[0];
+  return { level, open: list.some(e => e.status === 'open'), recipient: top.recipient, at: new Date(top.at) };
+}
+function applyEsc(steps, ids){
+  steps.forEach(x => {
+    const info = escInfo(x.name, ids); if (!info) return;
+    x.esc = info; x.mapped = true;
+    if (DONE_ST(x.status)) x.status = 'done';
+    else x.status = info.level === 2 ? 'breached' : info.level === 1 ? 'atrisk' : 'todo';
+  });
+}
 function finish(r){
   const steps = r.stages.flatMap((st, si) => st.steps.map(x => Object.assign(x, { si })));
   const cur = steps.find(x => !DONE_ST(x.status) && x.status !== 'unset' && x.status !== 'na');
@@ -156,10 +190,12 @@ function finish(r){
   r.curStage = cur ? cur.si : (r.lost ? 0 : 4);
   r.curStep = cur ? cur.short || cur.name : 'Complete';
   r.stages.forEach((st, si) => { st.state = r.lost ? 'lost' : si < r.curStage ? 'done' : si === r.curStage ? 'progress' : 'todo'; st.done = st.steps.filter(x => DONE_ST(x.status)).length; st.total = st.steps.filter(x => x.status !== 'unset').length; });
-  const live = r.lost || r.complete ? [] : steps;
-  r.dot = live.some(x => x.status === 'overdue') ? 'red' : live.some(x => x.status === 'waiting') ? 'gold' : null;
+  const live = r.lost ? [] : steps;
+  const lvl = x => x.esc ? x.esc.level : 0;
+  r.dot = live.some(x => lvl(x) === 2 || x.status === 'overdue') ? 'red' : live.some(x => lvl(x) === 1 || x.status === 'waiting') ? 'gold' : null;
   r.doneCount = steps.filter(x => DONE_ST(x.status)).length; r.total = steps.filter(x => x.status !== 'unset').length;
-  r.health = r.lost ? 'lost' : r.complete || !cur ? 'complete' : r.dot === 'red' ? 'delayed' : r.dot === 'gold' ? 'waiting' : 'ontrack';
+  r.isDone = !r.lost && (r.complete || !cur);
+  r.health = r.lost ? 'lost' : r.dot === 'red' ? 'breached' : r.dot === 'gold' ? 'atrisk' : r.isDone ? 'complete' : 'ontrack';
   return r;
 }
 
@@ -185,6 +221,13 @@ function shipmentModel(s){
   };
   const stages = a.stages.map((c, si) => ({ label: STAGES[si], steps: si < 2 ? c.tasks.map(taskStep) : c.indicators.filter(i => i.ev.state !== 'na').map(indStep),
     href: si === 0 ? (deal ? OP.link('crm', 'deal', deal.id) : null) : si === 1 ? (q ? OP.link('quotes', q.id) : null) : OP.link('shipments', s.id, 'progress') }));
+  // credit & payment terms: done once the shipment exists (between acceptance and job opened)
+  const preSteps = stages[1].steps, lastPre = preSteps.length ? preSteps[preSteps.length - 1].at : null;
+  const opened = s.activatedAt || OP.fmt.toDate(s.created);
+  const creditAt = lastPre && opened ? new Date(lastPre.getTime() + Math.max(0, opened - lastPre) / 2) : opened;
+  preSteps.push({ name:'Credit & payment terms', team:'Finance', owner:'Finance', status:'done', at:creditAt, href: deal ? OP.link('crm', 'deal', deal.id) : null, tasks:[] });
+  const ids = recordsFor(deal, s);
+  stages.forEach(st => applyEsc(st.steps, ids));
   const rfqRec = rfqId ? OP.rfq(rfqId) : deal && (deal.rfqIds || []).map(OP.rfq).filter(Boolean).slice(-1)[0];
   const qRec = q || (deal && (deal.quoteIds || []).map(OP.quote).filter(Boolean).slice(-1)[0]);
   return finish({ kind:'shipment', key:'s:' + s.id, id:s.id, primary: deal ? deal.id : s.id, child: deal ? s.id : 'No deal', noDeal: !deal,
@@ -213,19 +256,14 @@ function dealModel(d){
     st('margin', { name:'Margin gate', team:'Commercial', owner: q ? uname(q.preparedById) : '—', target:24 * H, waiting: q && q.belowMargin && !tl.margin ? 'Waiting on margin approval' : null }),
     st('quote', { name:'Quote issued', team:'Sales', owner, href: q ? OP.link('quotes', q.id) : null, target:24 * H }),
     st('accepted', { name:'Quote accepted', team:'Sales', owner, target:7 * 24 * H, waiting: q && q.status === 'Sent' ? 'Waiting on the customer' : null }),
+    { name:'Credit & payment terms', team:'Finance', owner: uname((D.users || []).find(u => u.role === 'Finance' && u.status === 'Active')?.id), status:'todo', at:null, href:OP.link('crm','deal',d.id) },
   ];
   const later = stage => INDICATORS.filter(i => i.stage === stage).map(i => ({ name:i.label, team: ['cost','invoice','paid'].includes(i.id) ? 'Finance' : i.id === 'survey' ? 'Commercial' : 'Operations', owner:'—', status:'todo' }));
   const stages = [{ label:STAGES[0], steps:P, href:OP.link('crm','deal',d.id) }, { label:STAGES[1], steps:B, href: q ? OP.link('quotes', q.id) : rfq ? OP.link('rfq', rfq.id) : null },
     { label:STAGES[2], steps:later('Booking') }, { label:STAGES[3], steps:later('Post-Booking') }];
-  // the current open step is due a target time after the previous completed step
   const lost = d.outcome === 'lost';
-  const seq = [...P, ...B], oi = seq.findIndex(x => x.status !== 'done'), open = seq[oi];
-  if (open && !lost){
-    const prevAt = seq.slice(0, oi).reverse().find(x => x.at);
-    if (prevAt) open.due = new Date(prevAt.at.getTime() + open.target);
-    if (open.waiting) open.status = 'waiting';
-    else if (open.overdueFlag || (open.due && open.due.getTime() < nowMs())) open.status = 'overdue';
-  }
+  const ids = recordsFor(d, null);
+  stages.forEach(st => applyEsc(st.steps, ids));
   return finish({ kind:'deal', key:'d:' + d.id, id:d.id, primary:d.id, child: q ? q.id : rfq ? rfq.id : '',
     linked: [rfq && ['RFQ', rfq.id, OP.link('rfq', rfq.id)], q && ['Quote', q.id, OP.link('quotes', q.id)]].filter(Boolean), ref:d, customer:d.name, route: d.route || (rfq ? `${(rfq.origin || '').split(/[,(]/)[0].trim()} → ${(rfq.destination || '').split(/[,(]/)[0].trim()}` : d.product), value:d.amount, currency:d.currency || 'USD',
     owner, ownerLabel:'Deal owner', ownerId:d.ownerId, created:d.created, createdAt:tl.created, lost, lostLabel: d.lostReason ? 'Lost · ' + d.lostReason : 'Lost', complete:false, stages, status: lost ? 'Lost' : d.stage });
@@ -243,12 +281,13 @@ function allRows(){
 const ui = { q:'', show:'open', group:'none' };
 try { const g = localStorage.getItem('ld-group2'); if (g) ui.group = g; const s = localStorage.getItem('ld-show'); if (s) ui.show = s; } catch(e){}
 const savePref = () => { try { localStorage.setItem('ld-group2', ui.group); localStorage.setItem('ld-show', ui.show); } catch(e){} };
-const SHOW = [['open','In flight'],['all','All rows'],['delayed','Delayed or overdue'],['waiting','Waiting on someone'],['complete','Completed'],['lost','Lost or cancelled']];
+const SHOW = [['open','In flight'],['all','All rows'],['breached','Breached (L2)'],['atrisk','At risk (L1)'],['complete','Completed'],['lost','Lost or cancelled']];
 function filtered(rows){
   const q = ui.q.trim().toLowerCase();
   return rows.filter(r => {
-    if (ui.show === 'open' && (r.lost || r.health === 'complete')) return false;
-    if (['delayed','waiting','complete','lost'].includes(ui.show) && r.health !== ui.show) return false;
+    if (ui.show === 'open' && (r.lost || r.isDone)) return false;
+    if (ui.show === 'complete' && !r.isDone) return false;
+    if (['breached','atrisk','lost'].includes(ui.show) && r.health !== ui.show) return false;
     return !q || [r.primary, r.id, ...(r.linked || []).map(x => x[1]), r.customer, r.route, r.owner].some(v => String(v || '').toLowerCase().includes(q));
   });
 }
@@ -258,7 +297,7 @@ function track(r){
 }
 function rowHtml(r){
   return `<div class="ld-row" data-key="${esc(r.key)}" tabindex="0" role="button" aria-label="Open ${esc(r.primary)}${r.kind === 'shipment' ? ' · ' + esc(r.id) : ''}">
-    <div class="ld-who"><div class="ld-id"><span class="ld-pid">${esc(r.primary)}</span>${r.child ? `<span class="ld-child ${r.noDeal ? 'nodeal' : ''}">· ${esc(r.child)}</span>` : ''}${r.dot ? `<span class="ld-dot ${r.dot}" title="${r.dot === 'red' ? 'Delayed or overdue' : 'Waiting on someone'}"></span>` : ''}</div><div class="ld-cust">${esc(r.customer)}</div></div>
+    <div class="ld-who"><div class="ld-id"><span class="ld-pid">${esc(r.primary)}</span>${r.child ? `<span class="ld-child ${r.noDeal ? 'nodeal' : ''}">· ${esc(r.child)}</span>` : ''}${r.dot ? `<span class="ld-dot ${r.dot}" title="${r.dot === 'red' ? 'Breached (L2)' : 'At risk (L1)'}"></span>` : ''}</div><div class="ld-cust">${esc(r.customer)}</div></div>
     ${track(r)}</div>`;
 }
 function drawList(root){
@@ -280,19 +319,24 @@ function drawList(root){
 }
 const legend = () => `<div class="ld-legend">
   <span><i class="ld-sw done"></i>Completed</span><span><i class="ld-sw progress"></i>In progress</span><span><i class="ld-sw todo"></i>Not started</span><span><i class="ld-sw lost"></i>Lost</span>
-  <span><span class="ld-dot red"></span>Delayed or overdue</span><span><span class="ld-dot gold"></span>Waiting on someone</span></div>`;
+  <span><span class="ld-dot red"></span>Breached (L2)</span><span><span class="ld-dot gold"></span>At risk (L1)</span></div>`;
 
 /* ---------------- drawer ---------------- */
 const CHIP = {
   done:['Done','ld-c-done'], late:['Done late','ld-c-late'], progress:['On time','ld-c-ontime'], soon:['Due soon','ld-c-soon'], overdue:['Overdue','ld-c-over'],
   waiting:['Waiting','ld-c-wait'], todo:['Not started','ld-c-todo'], unset:['Not set','ld-c-todo'],
+  breached:['Breached','ld-c-over'], atrisk:['At risk','ld-c-wait'],
 };
+const escAgo = d => { const sec = Math.max(0, Math.round((Date.now() - d.getTime()) / 1000)); return sec < 60 ? sec + 's ago' : sec < 3600 ? Math.floor(sec / 60) + 'm ago' : sec < 86400 ? Math.floor(sec / 3600) + 'h ago' : Math.floor(sec / 86400) + 'd ago'; };
 function stepTime(x){
   if (DONE_ST(x.status)) return x.at ? stamp(x.at) : '—';
+  if (x.mapped) return '—';
   if (x.current || x.status === 'overdue' || x.status === 'soon' || x.status === 'waiting') return x.due ? 'Due ' + stamp(x.due) : '—';
   return '—';
 }
 function stepSub(x){
+  if (x.mapped && !DONE_ST(x.status)) return x.esc && x.esc.level ? `L${x.esc.level} → ${x.esc.recipient} · ${escAgo(x.esc.at)}` : '';
+  if (x.mapped) return x.esc && x.esc.level ? `escalated to ${x.esc.recipient}` : '';
   if (x.status === 'late') return 'after breach';
   if (x.status === 'overdue'){ const over = x.overBy || (x.due ? nowMs() - x.due.getTime() : 0); return over > 0 ? dur(over) + ' over' : ''; }
   if ((x.status === 'progress' || x.status === 'soon') && x.due){ const left = x.due.getTime() - nowMs(); return left > 0 ? 'due in ' + dur(left) : ''; }
@@ -301,8 +345,9 @@ function stepSub(x){
   return '';
 }
 function stepRow(r, x){
-  const [lbl, cls] = CHIP[x.status] || CHIP.todo;
-  const circle = DONE_ST(x.status) ? `<span class="ld-circ done ${x.status === 'late' ? 'late' : ''}">${OP.icon('check', 13, 3)}</span>` : `<span class="ld-circ ${x.status}"></span>`;
+  const lv = x.esc ? x.esc.level : 0, isDone = DONE_ST(x.status);
+  const [lbl, cls] = isDone && x.mapped && lv === 2 ? ['Done · breached (L2)', 'ld-c-late'] : isDone && x.mapped && lv === 1 ? ['Done · at risk (L1)', 'ld-c-wait'] : (CHIP[x.status] || CHIP.todo);
+  const circle = isDone ? `<span class="ld-circ done ${x.status === 'late' || lv === 2 ? 'late' : lv === 1 ? 'l1' : ''}">${OP.icon('check', 13, 3)}</span>` : `<span class="ld-circ ${x.status}"></span>`;
   const sub = stepSub(x);
   const s = r.kind === 'shipment' ? r.ref : null;
   const tasks = x.tasks && x.tasks.length ? `<details class="ld-tasks"><summary>${x.tasks.filter(done).length}/${x.tasks.length} team tasks</summary>${x.tasks.map(m => {
@@ -323,7 +368,7 @@ function stepRow(r, x){
 }
 function openDrawer(key, root){
   let r = allRows().find(x => x.key === key); if (!r) return;
-  const dr = OP.drawer({ title:'', width:600, body:'<div class="ld-dbody"></div>', foot:'<div class="ld-dfoot small muted">Times in Lagos time (WAT). Targets per step are examples.</div>',
+  const dr = OP.drawer({ title:'', width:600, onClose(){ if (live.drawer && live.drawer.key === key) live.drawer = null; }, body:'<div class="ld-dbody"></div>', foot:'<div class="ld-dfoot small muted">Times in Lagos time (WAT). Sales-to-booking steps follow the SLA escalation engine: L1 → Head of …, L2 → CEO.</div>',
     onOpen(w){ w.querySelector('.op-drawer').classList.add('ld-drawer'); } });
   const draw = () => {
     r = allRows().find(x => x.key === key) || r;
@@ -342,19 +387,21 @@ function openDrawer(key, root){
       </div>
       <div class="ld-pills"><span class="ld-pill ${r.lost ? 'lost' : 'dark'}">${esc(curLabel)}</span><span class="ld-pill soft">${r.doneCount} of ${r.total} done</span>
         ${r.kind === 'shipment' ? `<a class="ld-pill link-pill" href="${OP.link('shipments', r.id, 'progress')}">Open shipment ${OP.icon('arrowRight', 13)}</a>` : `<a class="ld-pill link-pill" href="${OP.link('crm', 'deal', r.id)}">Open deal ${OP.icon('arrowRight', 13)}</a>`}</div>
-      <div class="ld-dlegend"><span><i class="ld-circ done sm"></i>Completed</span><span><i class="ld-circ progress sm"></i>In progress</span><span><i class="ld-circ overdue sm"></i>Overdue</span><span><i class="ld-circ waiting sm"></i>Waiting on someone</span><span><i class="ld-circ todo sm"></i>Not started</span></div>
+      <div class="ld-dlegend"><span><i class="ld-circ done sm"></i>Completed</span><span><i class="ld-circ progress sm"></i>In progress</span><span><i class="ld-circ breached sm"></i>Breached (L2)</span><span><i class="ld-circ atrisk sm"></i>At risk (L1)</span><span><i class="ld-circ todo sm"></i>Not started</span></div>
       ${r.stages.map(st => `<section class="ld-stage">
         <div class="ld-stagehead">${st.href ? `<a class="ld-stagelink" href="${st.href}">${esc(st.label)} ${OP.icon('chevRight', 15, 2.4)}</a>` : `<span class="ld-stagelink">${esc(st.label)}</span>`}
           <span class="ld-pbar"><i style="width:${st.total ? st.done / st.total * 100 : 0}%"></i></span><span class="small ink2 nowrap">${st.done} of ${st.total}</span></div>
         ${st.steps.map(x => stepRow(r, x)).join('')}</section>`).join('')}`;
   };
   draw();
+  live.drawer = { key, draw };
   dr.root.querySelector('.op-drawer-body').addEventListener('click', e => {
     if (e.target.closest('[data-survey]') && r.kind === 'shipment'){ r.ref.surveyResponse = { at:S().now() }; OP.emit('data', { type:'shipment', id:r.id }); draw(); drawList(root); OP.toast('Survey response recorded'); }
   });
 }
 
 let timer = null;
+const live = { root:null, drawer:null };
 OP.register('leadership', {
   title:'Leadership View', icon:'brain',
   render(el){
@@ -373,6 +420,7 @@ OP.register('leadership', {
         ${legend()}
         <div id="ld-list"></div>
       </div>`;
+    live.root = root; live.drawer = null;
     drawList(root);
     root.querySelector('#ld-q').oninput = e => { ui.q = e.target.value; drawList(root); };
     root.querySelector('#ld-show').onchange = e => { ui.show = e.target.value; savePref(); drawList(root); };
@@ -383,5 +431,10 @@ OP.register('leadership', {
     timer = setInterval(() => { if (!document.body.contains(root)){ clearInterval(timer); return; } if (!document.querySelector('.op-drawer-wrap,.op-overlay')) drawList(root); }, 60000);
   },
 });
-OP.on('data', p => { if (p && OP.current && OP.current.mod === 'leadership' && !document.querySelector('.op-drawer-wrap,.op-overlay')) OP.refresh(); });
+// live: escalations firing (and shipment/deal changes) update the list and an open drawer in place
+OP.on('data', p => {
+  if (!p || !OP.current || OP.current.mod !== 'leadership' || !live.root || !document.body.contains(live.root)) return;
+  if (live.drawer){ try { live.drawer.draw(); } catch(e){ console.error(e); } }
+  if (!document.querySelector('.op-overlay')) drawList(live.root);
+});
 })();
