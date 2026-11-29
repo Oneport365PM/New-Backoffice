@@ -239,7 +239,7 @@ function renderForm(el, dealId, editRfq){
   const back = editing ? OP.link('rfq', src.id) : prefDeal && dealId ? OP.link('crm','deal',prefDeal.id) : OP.link('rfq');
 
   /* outlined field with the label on the border */
-  const F = (key, label, inner, o={}) => `<div class="rq-of-w ${o.full?'rq-full':''}" data-f="${key}"><div class="rq-of ${o.ro?'ro':''} ${o.dis?'dis':''} ${o.area?'area':''}"><label for="${o.for||'rq-'+key}">${label}${o.req?'<span class="req">*</span>':''}</label>${inner}</div><span class="rq-err" hidden></span></div>`;
+  const F = (key, label, inner, o={}) => `<div class="rq-of-w ${o.full?'rq-full':''}" data-f="${key}"><div class="rq-of ${o.ro?'ro':''} ${o.dis?'dis':''} ${o.area?'area':''}"><label class="rq-fl" for="${o.for||'rq-'+key}">${label}${o.req?'<span class="req">*</span>':''}</label>${inner}</div><span class="rq-err" hidden></span></div>`;
   const sel = (id, list, v, ph='Select', extra='') => `<select id="${id}" ${extra}>${OP.options(list, v, ph)}</select><span class="rq-chev">${I('chevDown',16)}</span>`;
   const txt = (id, v, ph, type='text', extra='') => `<input id="${id}" type="${type}" placeholder="${esc(ph)}" value="${esc(v??'')}" ${extra}>`;
   const ro = (v) => `<span class="rq-ro">${esc(v || 'Set by the lane above')}</span>`;

@@ -192,8 +192,8 @@ button.rq-doc:hover{border-color:var(--rail)}
 .rq-of-w{min-width:0;display:flex;flex-direction:column;gap:3px}
 .rq-of{position:relative;display:flex;align-items:center;min-height:42px;border:1px solid var(--rail);border-radius:6px;background:var(--surface);min-width:0}
 .rq-of:focus-within{box-shadow:0 0 0 3px var(--lime-soft)}
-.rq-of>label{position:absolute;top:-8px;left:8px;padding:0 4px;background:var(--surface);font-size:10.5px;font-weight:500;color:var(--ink);line-height:14px;white-space:nowrap;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis}
-.rq-of>label .req{color:var(--bad);margin-left:1px}
+.rq-of>.rq-fl{position:absolute;top:-8px;left:8px;padding:0 4px;background:var(--surface);font-size:10.5px;font-weight:500;color:var(--ink);line-height:14px;white-space:nowrap;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis}
+.rq-of>.rq-fl .req{color:var(--bad);margin-left:1px}
 .rq-of input,.rq-of select,.rq-of textarea{border:0;outline:0;background:transparent;width:100%;min-width:0;padding:10px 12px;font-size:13px;color:var(--ink);appearance:none;-webkit-appearance:none}
 .rq-of input::placeholder,.rq-of textarea::placeholder{color:var(--muted)}
 .rq-of select{padding-right:34px;cursor:pointer}
