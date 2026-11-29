@@ -353,7 +353,8 @@ OP.loadState = () => {
   try {
     const snap = JSON.parse(raw); if (snap.v !== OP.STATE_VERSION) return false;
     const data = JSON.parse(snap.data, reviveDates);
-    delete data.personaId; // persona is per tab
+    delete data.personaId; delete data.currentUserId; // persona is per tab
+    delete data.personas;  // persona definitions come from the current build, never from an old saved copy
     applying = true; applyInPlace(OP.data, data); applying = false;
     lastSaved = snap.data;
     OP.emit('data', { type: 'restore' });
