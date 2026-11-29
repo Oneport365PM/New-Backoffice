@@ -6979,8 +6979,8 @@ OP.register('rfq', {
 <script data-module="quotes">
 /* ==========================================================================
    Quotes module — build, approve, send and close out quotes
-   Routes: #quotes (list) · #quotes--<id> (document) · #quotes--<id>--edit
-           #quotes--new--<rfqId> (builder)
+   Routes: #quotes and #quotes--<id> share one master-detail screen (list left,
+           quote right, edited in place) · #quotes--new--<rfqId> · #quotes--<id>--edit (alias)
    Ported from "OnePort CRM Deals" (quote document, charges, terms, deal strip)
    and the OnePort365 customer portal (quote list, accept / decline, shipment
    on acceptance), plus the RFQ & Quotes UAT cases (margin, currency, validity,
@@ -6996,7 +6996,7 @@ const BASES = ['Per container','Per BL','Per shipment','Per kg','Per CBM','Per u
 const CURS = ['USD','NGN','EUR','GBP'];
 const PRESETS = [['Ocean freight','Per container'],['Air freight','Per kg'],['Terminal handling (THC)','Per container'],['Documentation fee','Per BL'],['Customs clearance','Per BL'],
   ['Haulage to warehouse','Per container'],['Cargo insurance','Per shipment'],['Carbon levy','Per container'],['Pickup at origin','Per shipment'],['NAFDAC permit','Per container'],['Screening & handling','Per shipment'],['Port charges','Per unit']];
-const STATUS_CHIP = { Draft:['Draft','grey'], Ready:['Ready to send','lime'], Sent:['Awaiting customer','gold'], Accepted:['Accepted','green'], Declined:['Declined','red'], Expired:['Expired','red'] };
+const STATUS_CHIP = { Draft:['Draft','grey'], Ready:['Ready','lime'], Sent:['Awaiting Customer Decision','gold'], Accepted:['Accepted','green'], Declined:['Declined','red'], Expired:['Expired','red'] };
 const DECLINE_REASONS = ['Price too high','Transit time too long','Chose another forwarder','No longer needed','Other'];
 const TERMS = [
   'All documents related to clearing shipments are to be provided by the CLIENT where we do not handle documentation.',
@@ -7050,10 +7050,11 @@ const validUntil = q => q.validUntil || addDays(q.issued, q.validDays || 7);
 const lapsed = q => ['Draft','Ready','Sent'].includes(q.status) && validUntil(q) < OP.fmt.iso(OP.TODAY);
 const needsApproval = q => q.approval && q.approval.status === 'Pending';
 function chip(q){
-  if (q.status === 'Draft' && needsApproval(q)) return OP.chip('Needs approval','red','alert');
+  if (q.status === 'Draft' && needsApproval(q)) return OP.chip('Pending approval','gold');
   if (q.status === 'Draft' && q.approval?.status === 'Rejected') return OP.chip('Approval rejected','red');
   const [l,k] = STATUS_CHIP[q.status] || [q.status,'grey']; return OP.chip(l,k);
 }
+const statusLabel = q => q.status === 'Draft' && needsApproval(q) ? 'Pending approval' : (STATUS_CHIP[q.status]?.[0] || q.status);
 const sig = q => JSON.stringify((q.charges||[]).map(c => [c.desc,c.qty,c.cost,c.sell,c.cur])) + '|' + (q.discount||0) + '|' + q.currency;
 const hist = (q, text, by = D.currentUserId) => (q.history = q.history || []).push({ at: nowIso(), by, text });
 
@@ -7074,15 +7075,15 @@ D.quotes.forEach(q => {
   if (q.status === 'Accepted' && !q.shipmentId) { const s = D.shipments.find(x => x.quoteId === q.id); if (s) q.shipmentId = s.id; }
 });
 
-const ui = { q:'', status:'', owner:'', cur:'', view:'internal' };
+const ui = { q:'', tab:'all', owner:'', cur:'', scroll:0, searchOpen:false };
 
 function nextQuoteId(){
   const t = OP.TODAY, pre = `Q-${String(t.getFullYear()).slice(2)}-${String(t.getMonth()+1).padStart(2,'0')}-`;
   return pre + String(Math.max(0, ...D.quotes.map(q => +String(q.id).slice(-3) || 0)) + 1).padStart(3,'0');
 }
-function nextShipmentId(){
-  const n = Math.max(0, ...D.shipments.map(s => +(/(\d+)$/.exec(s.id)||[])[1] || 0)) + 1;
-  return 'ZELO' + String(n).padStart(6,'0');
+function nextShipmentId(mode, branch){
+  if (typeof OP.nextShipmentId === 'function') return OP.nextShipmentId({ mode, branch: branch || 'Lagos', date: OP.TODAY });
+  return 'Z' + (/import/i.test(mode)?'I':'E') + 'LOS' + OP.fmt.iso(OP.TODAY).slice(2,7).replace('-','') + String(D.shipments.length + 1).padStart(4,'0');
 }
 function denied(el){
   el.innerHTML = `<div class="card"><div class="empty"><div class="e-ico">${I('lock',24)}</div><h3>You don't have access to Quotes</h3><p>Your role (${esc(OP.me()?.role||'')}) can't view quotes. Ask a Super Admin to update your role in <a class="link" href="${OP.link('users','roles')}">User Management</a>.</p></div></div>`;
@@ -7094,77 +7095,39 @@ function notFound(el, id, what='Quote'){
 
 /* ======================================================================
    LIST
+
+/* ======================================================================
+   MASTER–DETAIL  (#quotes, #quotes--<id>, #quotes--new--<rfqId>)
+   Left: ALL QUOTES list with status tabs. Right: the quote itself, edited in place.
    ====================================================================== */
-const STATUS_FILTERS = [['Draft','Draft'],['approval','Needs approval'],['Ready','Ready to send'],['Sent','Awaiting customer'],['Accepted','Accepted'],['Declined','Declined'],['Expired','Expired']];
-function matches(q, st){ return st === 'approval' ? q.status === 'Draft' && needsApproval(q) : q.status === st; }
-function filtered(){
+const TABS = [['all','All'],['Draft','Draft'],['approval','Pending approval'],['Ready','Ready'],['Sent','Sent'],['Accepted','Accepted'],['Declined','Declined'],['Expired','Expired']];
+function matches(q, t){ if (!t || t === 'all') return true; if (t === 'approval') return q.status === 'Draft' && needsApproval(q); if (t === 'Draft') return q.status === 'Draft' && !needsApproval(q); return q.status === t; }
+function baseFiltered(){
   const s = ui.q.trim().toLowerCase();
   return D.quotes.filter(q => {
-    if (ui.status && !matches(q, ui.status)) return false;
     if (ui.owner && q.preparedById !== ui.owner && q.ownerId !== ui.owner) return false;
     if (ui.cur && q.currency !== ui.cur) return false;
     if (!s) return true;
     const r = OP.rfq(q.rfqId);
     return [q.id, q.rfqId, q.dealId, companyName(q.companyId), r?.service, r?.origin, r?.destination, q.carrier, userName(q.preparedById), userName(q.ownerId)].join(' ').toLowerCase().includes(s);
-  }).sort((a,b) => String(b.issued).localeCompare(String(a.issued)));
+  }).sort((a,b) => String(b.issued).localeCompare(String(a.issued)) || String(b.id).localeCompare(String(a.id)));
 }
-function renderList(el){
-  if (!OP.can('quotes.view')) return denied(el);
-  const people = D.users.filter(u => D.quotes.some(q => q.preparedById === u.id || q.ownerId === u.id));
-  el.innerHTML = `<div class="qt">
-    <div class="qt-top"><p class="qt-lead">Quotes priced from RFQs. Below ${FLOOR*100}% margin needs a Sales Manager's approval before it goes to the customer.</p>
-      <div class="row-tight qt-acts"><button class="btn btn-outline" id="qt-export">${I('download',17)}Export CSV</button>
-      <button class="btn btn-primary" id="qt-new" ${dis(canBuild(),'build quotes')}>${I('plus',17)}New quote</button></div></div>
-    <div class="kpis k4" id="qt-kpis"></div>
-    <div class="toolbar">
-      <label class="search">${I('search',17)}<input class="input" id="qt-q" placeholder="Search quote, RFQ, deal, customer or carrier…" value="${esc(ui.q)}" aria-label="Search quotes"></label>
-      <select class="select" id="qt-status" aria-label="Status">${OP.options(STATUS_FILTERS.map(([v,l])=>({value:v,label:l})), ui.status, 'All statuses')}</select>
-      <select class="select" id="qt-owner" aria-label="People">${OP.options(people.map(u=>({value:u.id,label:u.name})), ui.owner, 'All owners')}</select>
-      <select class="select" id="qt-cur" aria-label="Currency">${OP.options(CURS, ui.cur, 'All currencies')}</select>
-    </div>
-    <div class="table-wrap"><table class="tbl"><thead><tr><th>Quote</th><th>Customer</th><th>RFQ</th><th>Status</th><th class="num">Total</th><th class="num">Margin</th><th>Valid until</th><th>Prepared by</th><th>Issued</th></tr></thead><tbody id="qt-body"></tbody></table>
-      <div class="tbl-foot" id="qt-foot"></div></div></div>`;
-  const $ = s => el.querySelector(s);
-  $('#qt-q').addEventListener('input', OP.debounce(e => { ui.q = e.target.value; paint(el); }, 120));
-  [['#qt-status','status'],['#qt-owner','owner'],['#qt-cur','cur']].forEach(([s,k]) => $(s).onchange = e => { ui[k] = e.target.value; paint(el); });
-  $('#qt-new').onclick = newQuoteModal;
-  $('#qt-export').onclick = () => exportCsv(filtered());
-  paint(el);
-}
-function paint(el){
-  const list = filtered();
-  const n = st => D.quotes.filter(q => matches(q, st)).length;
-  const sentVal = D.quotes.filter(q => q.status === 'Sent').reduce((s,q) => s + conv(totals(q).total, q.currency, {currency:'USD', fx:q.fx}), 0);
-  const won = D.quotes.filter(q => q.status === 'Accepted').length, closed = won + D.quotes.filter(q => q.status === 'Declined').length;
-  const k = (st, label, val, meta, icon, cls='') => `<button class="kpi qt-kpi ${ui.status===st?'tint':''}" data-k="${st}" aria-pressed="${ui.status===st}"><div class="k-label">${label}</div><div class="k-value ${cls}">${val}</div><div class="k-meta">${meta}</div><span class="k-ico">${I(icon,17)}</span></button>`;
-  el.querySelector('#qt-kpis').innerHTML =
-    k('Draft','Drafts', n('Draft'), 'Being priced', 'edit') +
-    k('approval','Needs approval', n('approval'), `Below the ${FLOOR*100}% margin floor`, 'alert', n('approval') ? 'red' : '') +
-    k('Sent','Awaiting customer', n('Sent'), `${OP.fmt.compact(Math.round(sentVal))} out with customers`, 'send', 'gold') +
-    k('Accepted','Accepted', won, closed ? `${Math.round(won/closed*100)}% win rate on decided quotes` : 'No decisions yet', 'thumbUp');
-  OP.qsa('.qt-kpi', el).forEach(b => b.onclick = () => { ui.status = ui.status === b.dataset.k ? '' : b.dataset.k; el.querySelector('#qt-status').value = ui.status; paint(el); });
-  const body = el.querySelector('#qt-body');
-  body.innerHTML = list.length ? list.map(q => { const t = totals(q), r = OP.rfq(q.rfqId), lp = lapsed(q);
-    return `<tr class="click ${q.status==='Expired'||lp?'expired':''}" data-id="${q.id}" tabindex="0">
-      <td class="nowrap"><div class="t-main">${q.id}</div><div class="t-sub">${q.version>1?`Version ${q.version} · `:''}${esc(r?.service||'')}</div></td>
-      <td><div class="strong">${esc(companyName(q.companyId))}</div><div class="t-sub nowrap">${esc(routeOf(r))}</div></td>
-      <td class="nowrap"><a class="link" href="${OP.link('rfq',q.rfqId)}">${q.rfqId}</a></td>
-      <td>${chip(q)}</td>
-      <td class="num nowrap"><span class="gold strong">${fm(t.total, q.currency)}</span></td>
-      <td class="num"><span class="${t.below?'red strong':''}">${pct(t.margin)}</span></td>
-      <td class="nowrap ${lp?'red strong':''}">${OP.fmt.dateLong(validUntil(q))}${lp?'<div class="t-sub red">Validity lapsed</div>':''}</td>
-      <td>${OP.who(q.preparedById)}</td>
-      <td class="nowrap">${OP.fmt.date(q.issued)}</td></tr>`; }).join('')
-    : `<tr><td colspan="9"><div class="empty"><div class="e-ico">${I('quote',24)}</div><h3>No quotes match</h3><p>Try another search or <button class="link" id="qt-clear">clear the filters</button>.</p></div></td></tr>`;
-  OP.qsa('tr[data-id]', body).forEach(tr => { tr.onclick = e => { if (!e.target.closest('a')) OP.go('quotes', tr.dataset.id); }; tr.onkeydown = e => { if (e.key === 'Enter') OP.go('quotes', tr.dataset.id); }; });
-  const c = body.querySelector('#qt-clear'); if (c) c.onclick = () => { Object.assign(ui, {q:'',status:'',owner:'',cur:''}); OP.refresh(); };
-  el.querySelector('#qt-foot').innerHTML = `<span>Showing <b>${list.length}</b> of ${D.quotes.length} quotes</span><span>Totals in each quote's own currency</span>`;
-}
+const filtered = () => baseFiltered().filter(q => matches(q, ui.tab));
+const svcLine = s => String(s||'').replace(/^Ocean Freight (FCL|LCL|Ro-Ro)$/, 'Ocean Freight · $1');
+const longPlace = p => String(p||'').replace(/\s*\([^)]*\)/, '').trim();
+const routeLong = r => r ? `${longPlace(r.origin) || '—'} → ${longPlace(r.destination) || '—'}` : '—';
+const SECTIONS = ['Ocean Freight','Air Freight','Origin Charges','Haulage','Other Charges'];
+const SEC_DEF = { 'Ocean Freight':['Ocean freight','Per container'], 'Air Freight':['Air freight','Per kg'], 'Origin Charges':['','Per BL'], 'Haulage':['Haulage to warehouse','Per container'], 'Other Charges':['','Per shipment'] };
+const sectionOf = d => /ro-ro|ocean|sea freight|lcl freight/i.test(d) ? 'Ocean Freight' : /air freight/i.test(d) ? 'Air Freight' : /haulage|truck/i.test(d) ? 'Haulage' : /thc|terminal|documentation|origin|screening|carbon|pickup|port charges/i.test(d) ? 'Origin Charges' : 'Other Charges';
+const sectionsOf = w => SECTIONS.filter(s => (w.sections||[]).includes(s) || (w.charges||[]).some(c => c.section === s));
+const defaultSections = r => { const k = svcKind(r?.service||''); return k === 'air' ? ['Air Freight','Origin Charges'] : k === 'haul' ? ['Haulage'] : k === 'customs' ? ['Other Charges'] : ['Ocean Freight','Origin Charges']; };
+D.quotes.forEach(q => { q.charges.forEach(c => { c.section = c.section || sectionOf(c.desc); }); q.sections = q.sections || sectionsOf(q); q.termsList = q.termsList || TERMS.slice(); });
+
 function exportCsv(list){
   if (!list.length) return OP.toast('Nothing to export: no quotes match the filters', 'error');
   const q = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
   const head = ['Quote','Version','Customer','RFQ','Deal','Status','Currency','Total','Cost','Margin %','Valid until','Carrier','Prepared by','Issued'];
-  const rows = list.map(x => { const t = totals(x); return [x.id, x.version, companyName(x.companyId), x.rfqId, x.dealId, chip(x).replace(/<[^>]+>/g,''), x.currency, t.total.toFixed(2), t.cost.toFixed(2), t.margin==null?'':(t.margin*100).toFixed(1), validUntil(x), x.carrier||'', userName(x.preparedById), OP.fmt.date(x.issued)].map(q).join(','); });
+  const rows = list.map(x => { const t = totals(x); return [x.id, x.version, companyName(x.companyId), x.rfqId, x.dealId, statusLabel(x), x.currency, t.total.toFixed(2), t.cost.toFixed(2), t.margin==null?'':(t.margin*100).toFixed(1), validUntil(x), x.carrier||'', userName(x.preparedById), OP.fmt.date(x.issued)].map(q).join(','); });
   try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([[head.map(q).join(','), ...rows].join('\n')], {type:'text/csv'})); a.download = `quotes-${OP.fmt.iso(OP.TODAY)}.csv`; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); } catch(e) {}
   OP.toast(`Exported ${list.length} quote${list.length===1?'':'s'} to CSV`);
 }
@@ -7176,93 +7139,194 @@ function newQuoteModal(){
       <span class="hint">Only RFQs that are New, In pricing or Quoted are listed. To raise a new request, <a class="link" href="${OP.link('rfq','new')}">create an RFQ</a>.</span></div>`,
     actions:[{label:'Cancel'},{label:'Build quote', kind:'dark', onClick:(close, root) => { const v = root.querySelector('#nq-r').value; if (!v) { root.querySelector('.field').classList.add('err'); return false; } close(); OP.go('quotes','new',v); }}]});
 }
+function filterModal(){
+  const people = D.users.filter(u => D.quotes.some(q => q.preparedById === u.id || q.ownerId === u.id));
+  OP.modal({ title:'Filter quotes', body:`<div class="stack">
+      <div class="field"><label for="qf-o">Owner or preparer</label><select class="select" id="qf-o">${OP.options(people.map(u=>({value:u.id,label:u.name})), ui.owner, 'Anyone')}</select></div>
+      <div class="field"><label for="qf-c">Currency</label><select class="select" id="qf-c">${OP.options(CURS, ui.cur, 'Any currency')}</select></div></div>`,
+    actions:[{label:'Export CSV', kind:'outline', icon:'download', onClick:() => { exportCsv(filtered()); return false; }},{label:'Clear', onClick:(close) => { ui.owner = ''; ui.cur = ''; close(); OP.refresh(); }},{label:'Apply filters', kind:'dark', onClick:(close, root) => { ui.owner = root.querySelector('#qf-o').value; ui.cur = root.querySelector('#qf-c').value; close(); OP.refresh(); }}]});
+}
 
-/* ======================================================================
-   BUILDER  (#quotes--new--<rfqId>, #quotes--<id>--edit)
-   ====================================================================== */
-function renderBuilder(el, r, q){
+function master(el, sel){
   if (!OP.can('quotes.view')) return denied(el);
-  const editing = !!q;
-  OP.setCrumbs(editing ? [{label:'Quotes', href:OP.link('quotes')}, {label:q.id, href:OP.link('quotes',q.id)}, {label:'Edit'}] : [{label:'Quotes', href:OP.link('quotes')}, {label:`New quote · ${r.id}`}]);
-  if (!canBuild()) { el.innerHTML = `<div class="card"><div class="empty"><div class="e-ico">${I('lock',24)}</div><h3>${no('build quotes')}</h3><p>Ask the pricing team or the sales owner to price this RFQ.</p><a class="btn btn-outline" href="${editing?OP.link('quotes',q.id):OP.link('rfq',r.id)}">${I('arrowLeft',16)}Back</a></div></div>`; return; }
-  if (editing && !['Draft','Ready'].includes(q.status)) { OP.toast(q.status === 'Sent' ? 'Sent quotes are revised as a new version. Use Revise quote.' : `${q.status} quotes are locked. Duplicate it to start a new one.`, 'error'); return OP.go('quotes', q.id); }
-  if (!editing && r.status === 'Cancelled') { el.innerHTML = `<div class="card"><div class="empty"><div class="e-ico">${I('alert',24)}</div><h3>${r.id} is cancelled</h3><p>Reopen the RFQ before you price it.</p><a class="btn btn-outline" href="${OP.link('rfq',r.id)}">Open RFQ</a></div></div>`; return; }
-  const k = svcKind(r.service), deal = OP.deal(r.dealId);
-  const w = editing ? JSON.parse(JSON.stringify(q)) : {
-    rfqId:r.id, currency: k === 'customs' ? 'NGN' : 'USD', fx: DEFAULT_FX, charges:[], discount:0, carrier:'', transit:'', freeDays:'', terms: DEFAULT_TERMS, notes:'', version:1 };
-  w.validUntil = editing ? validUntil(q) : addDays(OP.TODAY, 7);
-  const back = editing ? OP.link('quotes', q.id) : OP.link('rfq', r.id);
-  const cargo = cargoSummary(r);
-  el.innerHTML = `<div class="qt qt-builder">
-    <a class="back" href="${back}">${I('arrowLeft',16)} ${editing?'Back to quote':'Back to RFQ'}</a>
-    <div class="page-head"><div><h1>${editing ? `Edit ${q.id}${q.version>1?` · v${q.version}`:''}` : 'Build quote'}</h1><div class="sub">${esc(companyName(r.companyId))} · ${esc(r.service)} · ${esc(routeOf(r))}</div></div></div>
-    <div class="qt-bcols">
-      <div class="stack">
-        <section class="card">
-          <div class="card-head"><h3>Booking details</h3><a class="link small" href="${OP.link('rfq',r.id)}">${r.id}</a></div>
-          <div class="card-pad"><div class="kv c4">
-            ${kv('Customer', esc(companyName(r.companyId)))}${kv('Contact', esc(OP.contact(r.contactId)?.name||'—'))}${kv('Service', esc(r.service))}${kv('Incoterms', esc(r.incoterm))}
-            ${kv(k==='haul'?'Pickup':'Origin', esc(r.origin))}${kv(k==='haul'?'Delivery':'Destination', esc(r.destination))}${kv('Cargo', esc(cargo))}${kv('Cargo ready', r.cargoReady?OP.fmt.dateLong(r.cargoReady):'—')}
-          </div>${(r.services||[]).length?`<div class="row-tight qt-svcs">${r.services.map(s=>OP.chip(s,'lime')).join('')}</div>`:''}</div>
-        </section>
-        <section class="card">
-          <div class="card-head"><h3>Quote details</h3></div>
-          <div class="card-pad"><div class="form-grid qt-g3">
-            <div class="field"><label for="qt-cur">Quote currency</label><select class="select" id="qt-cur">${OP.options(CURS, w.currency)}</select></div>
-            <div class="field"><label for="qt-fx">Exchange rate (₦ per $1)</label><input class="input" id="qt-fx" type="number" min="1" step="any" value="${esc(w.fx)}"><span class="hint">Used when lines are in another currency.</span><span class="err-msg" hidden></span></div>
-            <div class="field" data-f="valid"><label for="qt-valid">Valid until <span class="req">*</span></label><input class="input" id="qt-valid" type="date" min="${OP.fmt.iso(OP.TODAY)}" value="${esc(w.validUntil)}"><span class="hint" id="qt-valid-h"></span><span class="err-msg" hidden></span></div>
-            <div class="field"><label for="qt-carrier">Carrier</label><input class="input" id="qt-carrier" placeholder="E.g. Maersk" value="${esc(w.carrier||'')}"></div>
-            <div class="field"><label for="qt-transit">Transit time</label><input class="input" id="qt-transit" placeholder="E.g. 21 days" value="${esc(w.transit||'')}"></div>
-            <div class="field"><label for="qt-free">Free days</label><input class="input" id="qt-free" type="number" min="0" step="1" placeholder="E.g. 7" value="${esc(w.freeDays??'')}"></div>
-          </div></div>
-        </section>
-        <section class="card">
-          <div class="card-head qt-chead"><h3>Charges</h3><div class="row-tight">
-            <button class="btn btn-outline btn-sm" id="qt-rates">${I('rates',16)}Add from rates</button>
-            <button class="btn btn-dark btn-sm" id="qt-add">${I('plus',16)}Add charge</button></div></div>
-          <div class="qt-cwrap"><table class="tbl qt-ctbl"><thead><tr><th>Description</th><th>Basis</th><th class="num">Qty</th><th>Cur</th><th class="num">Unit cost</th><th class="num">Margin %</th><th class="num">Unit sell</th><th class="num">Line total</th><th></th></tr></thead><tbody id="qt-lines"></tbody></table></div>
-          <datalist id="qt-presets">${PRESETS.map(p=>`<option value="${esc(p[0])}">`).join('')}</datalist>
-          <div class="qt-cfoot"><span class="muted small">Sell = cost × (1 + margin). Change the sell price and the margin is worked out for you. Margin and cost never appear on the customer copy.</span></div>
-        </section>
-        <section class="card">
-          <div class="card-head"><h3>Terms & notes</h3></div>
-          <div class="card-pad form-grid">
-            <div class="field full"><label for="qt-terms">Quote terms</label><textarea class="textarea" id="qt-terms">${esc(w.terms||'')}</textarea><span class="hint">Shown above the standard OnePort365 terms and conditions.</span></div>
-            <div class="field full"><label for="qt-notes">Note to customer</label><textarea class="textarea" id="qt-notes" placeholder="Optional, e.g. Rates exclude duty and VAT.">${esc(w.notes||'')}</textarea></div>
-          </div>
-        </section>
-      </div>
-      <aside class="qt-sticky"><section class="card card-pad" id="qt-sum"></section></aside>
-    </div></div>`;
-  const $ = s => el.querySelector(s);
-  const bind = (id, key, num) => $('#'+id).addEventListener('input', e => { w[key] = num ? (e.target.value === '' ? '' : +e.target.value) : e.target.value; paintSum(); paintValid(); });
-  bind('qt-fx','fx',1); bind('qt-valid','validUntil'); bind('qt-carrier','carrier'); bind('qt-transit','transit'); bind('qt-free','freeDays',1); bind('qt-terms','terms'); bind('qt-notes','notes');
-  $('#qt-cur').onchange = e => { const old = w.currency; w.currency = e.target.value; w.charges.forEach(c => { if (c.cur === old && !c.locked) c.cur = w.currency; }); paintLines(); paintSum(); };
-  const paintValid = () => { const d = w.validUntil ? OP.fmt.daysFromToday(w.validUntil) : null; $('#qt-valid-h').textContent = d == null ? '' : d < 0 ? 'In the past' : d === 0 ? 'Expires today' : `${d} day${d===1?'':'s'} from today`; };
-  paintValid();
+  const explicit = !!sel;
+  if (sel?.q) { OP.setCrumbs([{label:'Quotes', href:OP.link('quotes')}, {label:sel.q.id}]); document.title = sel.q.id + ' · Quotes · OnePort 365 Backoffice'; }
+  if (sel?.rfq) OP.setCrumbs([{label:'Quotes', href:OP.link('quotes')}, {label:`New quote · ${sel.rfq.id}`}]);
+  el.innerHTML = `<div class="qt qt-md ${explicit?'qt-has':''}"><aside class="card qt-lp" aria-label="All quotes"></aside><section class="card qt-rp"></section></div>`;
+  const lp = el.querySelector('.qt-lp'), rp = el.querySelector('.qt-rp');
+  const activeId = sel?.q?.id || (sel?.rfq ? null : filtered()[0]?.id);
+  paintList(lp, activeId);
+  if (sel?.rfq) return pane(rp, null, sel.rfq);
+  const q = sel?.q || OP.quote(activeId);
+  if (q) pane(rp, q, OP.rfq(q.rfqId) || {});
+  else rp.innerHTML = `<div class="empty"><div class="e-ico">${I('quote',24)}</div><h3>No quote selected</h3><p>Pick a quote from the list, or build a new one from an RFQ.</p></div>`;
+}
 
-  function paintLines(){
-    const tb = $('#qt-lines');
-    if (!w.charges.length) { tb.innerHTML = `<tr><td colspan="9"><div class="empty qt-empty"><div class="e-ico">${I('charges',22)}</div><h3>No charges yet</h3><p>Pull prices from the rate sheet or add a charge line by hand.</p></div></td></tr>`; return; }
-    tb.innerHTML = w.charges.map((c,i) => { const m = +c.cost > 0 ? (+c.sell/+c.cost - 1) : null, low = m != null && m < FLOOR - 1e-9;
-      return `<tr data-i="${i}" class="${low?'qt-lowrow':''}">
-        <td><input class="input qt-cell qt-desc" data-k="desc" list="qt-presets" value="${esc(c.desc)}" placeholder="Charge" aria-label="Description, line ${i+1}">${c.src?`<div class="t-sub">${esc(c.src)}</div>`:''}</td>
-        <td><select class="select qt-cell qt-basis" data-k="basis" aria-label="Basis, line ${i+1}">${OP.options(BASES.includes(c.basis)?BASES:[c.basis,...BASES], c.basis)}</select></td>
-        <td><input class="input qt-cell qt-n qt-qty" data-k="qty" type="number" min="0" step="any" value="${esc(c.qty)}" aria-label="Quantity, line ${i+1}"></td>
-        <td><select class="select qt-cell qt-cursel" data-k="cur" aria-label="Currency, line ${i+1}">${OP.options(CURS, c.cur)}</select></td>
-        <td><input class="input qt-cell qt-n" data-k="cost" type="number" min="0" step="any" value="${esc(c.cost)}" aria-label="Unit cost, line ${i+1}"></td>
-        <td><input class="input qt-cell qt-n qt-m ${low?'qt-low':''}" data-k="margin" type="number" step="any" value="${m==null?'':r2(m*100)}" aria-label="Margin percent, line ${i+1}"></td>
-        <td><input class="input qt-cell qt-n" data-k="sell" type="number" min="0" step="any" value="${esc(c.sell)}" aria-label="Unit sell, line ${i+1}"></td>
-        <td class="num nowrap strong qt-lt">${fm((+c.sell||0)*(+c.qty||0), c.cur)}</td>
-        <td class="actions"><button class="btn btn-ghost btn-icon qt-rm" aria-label="Remove line ${i+1}">${I('trash',16)}</button></td></tr>`; }).join('');
+function paintList(lp, activeId){
+  const base = baseFiltered(), list = base.filter(q => matches(q, ui.tab)), nf = (ui.owner?1:0) + (ui.cur?1:0);
+  lp.innerHTML = `<div class="qt-lh"><span class="qt-cap">All quotes</span>
+      <button class="btn btn-outline btn-xs btn-icon ${ui.searchOpen||ui.q?'on':''}" id="qt-sbtn" aria-label="Search quotes">${I('search',14)}</button>
+      <button class="btn btn-outline btn-xs" id="qt-fbtn">${I('filter',13)}Filter${nf?` <span class="count-badge">${nf}</span>`:''}</button>
+      <button class="btn btn-primary btn-xs" id="qt-new" ${dis(canBuild(),'build quotes')}>${I('plus',13)}New</button></div>
+    <div class="qt-ls" ${ui.searchOpen||ui.q?'':'hidden'}><label class="search">${I('search',15)}<input class="input" id="qt-q" placeholder="Quote, RFQ, customer, carrier…" value="${esc(ui.q)}" aria-label="Search quotes"></label></div>
+    <div class="qt-tabs" role="tablist">${TABS.map(([k,l]) => `<button class="qt-tab ${ui.tab===k?'on':''}" data-t="${k}" role="tab" aria-selected="${ui.tab===k}">${l} (${base.filter(q=>matches(q,k)).length})</button>`).join('')}</div>
+    <div class="qt-shw">Showing ${list.length} of ${D.quotes.length} quotes</div>
+    <div class="qt-cards">${list.length ? list.map(q => { const r = OP.rfq(q.rfqId);
+      return `<a class="qt-card ${q.id===activeId?'on':''}" href="${OP.link('quotes',q.id)}" data-id="${q.id}">
+        <span class="qt-card-a"><b>${q.id}</b>${chip(q)}</span>
+        <span class="qt-card-c">${esc(companyName(q.companyId))}</span>
+        <span class="qt-card-s">${esc(svcLine(r?.service))}</span>
+        <span class="qt-card-r">${esc(routeLong(r))}</span>
+        <span class="qt-card-d">${String(q.issued).slice(0,10)}</span></a>`; }).join('')
+      : `<div class="empty qt-lempty"><p>No quotes in this view.</p>${ui.q||nf?'<button class="link" id="qt-clr">Clear search and filters</button>':''}</div>`}</div>`;
+  const $ = s => lp.querySelector(s);
+  const cards = $('.qt-cards');
+  cards.scrollTop = ui.scroll || 0;
+  const on = lp.querySelector('.qt-card.on'); if (on && (on.offsetTop < cards.scrollTop || on.offsetTop > cards.scrollTop + cards.clientHeight - 60)) cards.scrollTop = Math.max(0, on.offsetTop - cards.offsetTop - 8);
+  OP.qsa('.qt-card', lp).forEach(a => a.addEventListener('click', () => { ui.scroll = cards.scrollTop; }));
+  $('#qt-sbtn').onclick = () => { ui.searchOpen = !ui.searchOpen; const box = $('.qt-ls'); box.hidden = !ui.searchOpen && !ui.q; if (!box.hidden) $('#qt-q').focus(); };
+  $('#qt-q').addEventListener('input', OP.debounce(e => { ui.q = e.target.value; ui.searchOpen = true; ui.scroll = 0; paintList(lp, activeId); const i = lp.querySelector('#qt-q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 160));
+  $('#qt-fbtn').onclick = filterModal;
+  $('#qt-new').onclick = newQuoteModal;
+  OP.qsa('.qt-tab', lp).forEach(b => b.onclick = () => { ui.tab = b.dataset.t; ui.scroll = 0; paintList(lp, activeId); });
+  const clr = $('#qt-clr'); if (clr) clr.onclick = () => { ui.q = ''; ui.owner = ''; ui.cur = ''; OP.refresh(); };
+}
+
+/* ---------- right pane ---------- */
+const STATUS_OPTS = [['Draft','Draft'],['approval','Pending approval'],['Ready','Ready'],['Sent','Sent · awaiting customer'],['Accepted','Accepted'],['Declined','Declined'],['Expired','Expired']];
+function allowed(q, t){
+  if (!q) return false;
+  const cur = q.status === 'Draft' && needsApproval(q) ? 'approval' : q.status, below = totals(q).below, approved = q.approval?.status === 'Approved' && q.approvedSig === sig(q);
+  if (t === cur) return true;
+  if (cur === 'Draft') return t === 'Expired' || (t === 'Ready' && (!below || approved)) || (t === 'approval' && below && !approved);
+  if (cur === 'approval') return t === 'Expired';
+  if (cur === 'Ready') return ['Draft','Sent','Expired'].includes(t);
+  if (cur === 'Sent') return t === 'Draft' || t === 'Declined' || t === 'Expired' || (t === 'Accepted' && !lapsed(q));
+  return false;
+}
+function pane(rp, q, r){
+  const isNew = !q;
+  const editable = canBuild() && (isNew || ['Draft','Ready'].includes(q.status));
+  const k = svcKind(r.service||''), deal = OP.deal(isNew ? r.dealId : q.dealId), ship = q?.shipmentId && OP.shipment(q.shipmentId);
+  const w = isNew ? { rfqId:r.id, currency: k === 'customs' ? 'NGN' : 'USD', fx: DEFAULT_FX, charges:[], sections: defaultSections(r), discount:0, carrier:'', transit:'', freeDays:'', terms: DEFAULT_TERMS, termsList: TERMS.slice(), notes:'', version:1, status:'Draft' }
+    : JSON.parse(JSON.stringify(q));
+  w.validUntil = isNew ? addDays(OP.TODAY, 7) : validUntil(q);
+  w.sections = isNew ? w.sections : sectionsOf(w);
+  let dirty = false; const markDirty = () => { dirty = true; };
+  const t0 = totals(w), lp = !isNew && lapsed(q), pending = !isNew && needsApproval(q), contact = OP.contact(r.contactId);
+  const curSt = isNew ? 'Draft' : q.status === 'Draft' && pending ? 'approval' : q.status;
+  const B = (id, label, kind, icon, ok, why) => `<button class="btn btn-${kind} btn-xs" id="${id}" ${ok?'':`disabled title="${esc(why)}"`}>${icon?I(icon,14):''}${label}</button>`;
+  const f = (label, val) => `<div><div class="qt-k">${label}</div><div class="qt-v">${val || '—'}</div></div>`;
+  const inp = (id, label, html, cls='') => `<div class="field ${cls}" data-f="${id}"><label class="qt-k" for="${id}">${label}</label>${html}<span class="err-msg" hidden></span></div>`;
+  const cargoBox = () => {
+    if ((k==='fcl'||k==='customs'||k==='roro') && (r.containers||[]).length) return r.containers.map(c => `<div class="qt-cbox"><div class="qt-cbox-t">Container details</div><div class="qt-g4">${f('Class',esc(c.cls))}${f('Commodity description',esc(c.commodity))}${f('Container size',esc(c.size))}${f('Container type',esc(c.type))}${f('Count',c.count)}${f('Weight (kg)',OP.fmt.num(Math.round((+c.weight||0)*1000)))}${f('HS code',esc(c.hs))}</div></div>`).join('');
+    if (k==='lcl' && r.lcl) return `<div class="qt-cbox"><div class="qt-cbox-t">Cargo details</div><div class="qt-g4">${f('Class',esc(r.lcl.cls))}${f('Commodity description',esc(r.lcl.commodity))}${f('Packages',r.lcl.packages)}${f('Weight (kg)',OP.fmt.num(r.lcl.weight))}${f('Volume (CBM)',OP.fmt.num(r.lcl.cbm,2))}${f('HS code',esc(r.lcl.hs))}</div></div>`;
+    if (k==='air' && r.air) return `<div class="qt-cbox"><div class="qt-cbox-t">Cargo details</div><div class="qt-g4">${f('Class',esc(r.air.cls||'FAK'))}${f('Commodity description',esc(r.air.commodity||r.commodity))}${f('Pieces',r.air.pieces)}${f('Gross weight (kg)',OP.fmt.num(r.air.weight))}${f('Chargeable weight (kg)',OP.fmt.num(chg(r)||0,1))}</div></div>`;
+    if (k==='haul' && r.haulage) return `<div class="qt-cbox"><div class="qt-cbox-t">Truck & cargo details</div><div class="qt-g4">${f('Truck type',esc(r.haulage.truck))}${f('Container size',esc(r.haulage.size))}${f('Trucks',r.haulage.count)}${f('Weight per truck (t)',r.haulage.weight)}${f('Class',esc(r.haulage.cls))}${f('Commodity description',esc(r.commodity))}</div></div>`;
+    return '';
+  };
+  const callouts = isNew ? `<div class="qt-call info">${I('info',16)}<div>New quote for <a class="link" href="${OP.link('rfq',r.id)}">${r.id}</a>. Add charge sections below, then <b>Save Quote</b>. Use the status menu to mark it ready and send it.</div></div>` : [
+    pending ? `<div class="qt-call warn">${I('alert',16)}<div><b>Pending approval: below the ${FLOOR*100}% margin floor.</b> Overall margin ${pct(t0.margin)}${t0.low?`; lowest line ${esc(t0.low.desc)} at ${pct(t0.low.m)}`:''}. ${esc(userName(q.approval.requestedBy))} asked for approval ${OP.fmt.dateTime(q.approval.at)}.
+      <div class="row-tight qt-call-a">${B('qt-approve','Approve','dark','check', canApprove(), no('approve below-margin quotes'))}${B('qt-reject','Reject','danger-outline','x', canApprove(), no('approve below-margin quotes'))}</div></div></div>` : '',
+    q.approval?.status === 'Approved' ? `<div class="qt-call info">${I('shield',16)}<div>Approved below the floor by <b>${esc(userName(q.approval.by))}</b> on ${OP.fmt.dateTime(q.approval.decidedAt)}${q.approval.note?`: “${esc(q.approval.note)}”`:''}.</div></div>` : '',
+    q.approval?.status === 'Rejected' ? `<div class="qt-call bad">${I('x',16)}<div><b>Approval rejected</b> by ${esc(userName(q.approval.by))}: “${esc(q.approval.note)}”. Change the prices and save to ask again.</div></div>` : '',
+    q.status === 'Declined' ? `<div class="qt-call bad">${I('thumbDown',16)}<div><b>Declined${q.declineReason?`: ${esc(q.declineReason)}`:''}.</b> ${esc(q.declineNote||'')}</div></div>` : '',
+    lp ? `<div class="qt-call bad">${I('clock',16)}<div><b>Validity ended ${OP.fmt.dateLong(validUntil(q))}.</b> The customer can no longer accept this quote.
+      <div class="row-tight qt-call-a">${B('qt-extend','Extend validity','dark','calendar', canBuild(), no('edit quotes'))}${B('qt-expire2','Mark expired','danger-outline','clock', canBuild(), no('edit quotes'))}</div></div></div>` : '',
+    q.status === 'Accepted' ? `<div class="qt-call ok">${I('check',16,2.2)}<div><b>Accepted${q.acceptedAt?` on ${OP.fmt.dateLong(q.acceptedAt)}`:''}.</b> ${ship ? `Shipment <a class="link" href="${OP.link('shipments',ship.id)}">${ship.id}</a> is ${esc(String(ship.status).toLowerCase())}.` : 'Hand it to Operations by creating the shipment.'}
+      <div class="row-tight qt-call-a">${ship ? `<a class="btn btn-dark btn-xs" href="${OP.link('shipments',ship.id)}">${I('ship',14)}Open ${ship.id}</a>` : B('qt-ship','Create shipment','primary','ship', canBuild() || OP.can('shipments.edit'), no('create shipments'))}</div></div></div>` : '',
+  ].join('');
+
+  rp.innerHTML = `
+    <div class="qt-ph">
+      <a class="btn btn-ghost btn-xs qt-back" href="${OP.link('quotes')}">${I('chevLeft',14)}All quotes</a>
+      <div class="qt-ph-t"><b>${isNew ? 'New quote' : q.id}</b>${!isNew && q.version>1?`<span class="chip chip-grey">v${q.version}</span>`:''}<span class="muted">${esc(companyName(isNew ? r.companyId : q.companyId))} · ${esc(routeLong(r))}</span></div>
+      <div class="qt-ph-a">
+        <select class="select qt-stsel" id="qt-st" aria-label="Quote status" ${isNew || !canBuild() || !STATUS_OPTS.some(([v]) => v !== curSt && allowed(q, v)) ? `disabled ${!canBuild()?`title="${esc(no('change quote status'))}"`:''}` : ''}>${STATUS_OPTS.map(([v,l]) => `<option value="${v}" ${v===curSt?'selected':''} ${isNew||allowed(q,v)?'':'disabled'}>${l}</option>`).join('')}</select>
+        <button class="btn btn-outline btn-sm" id="qt-pdf" ${isNew?'disabled title="Save the quote first"':''}>${I('doc',15)}PDF</button>
+        <button class="btn btn-outline btn-sm btn-icon" id="qt-more" aria-label="More actions" ${isNew?'disabled':''}>${I('moreV',16)}</button>
+      </div>
+    </div>
+    <div class="qt-pb">
+      ${callouts}
+      ${deal ? `<div class="qt-deal">${I('link',15)}<span>Linked deal</span><a class="link" href="${OP.link('crm','deal',deal.id)}">${deal.id}</a><span class="muted">· ${esc(deal.name)} · ${({prospect:'Prospect',contacted:'Contacted',qualified:'Qualified',quote:'Quote Issued',closed:'Closed'})[deal.stage]||''}${deal.outcome?` (${deal.outcome})`:''}</span></div>` : ''}
+      <details class="qt-book" open>
+        <summary><b>Booking Details</b><a class="btn btn-outline btn-xs" ${OP.can('rfq.create') && r.id ? `href="${OP.link('rfq',r.id,'edit')}"` : `aria-disabled="true" title="${esc(no('edit RFQs'))}"`}>${I('edit',13)}Edit Booking</a><a class="qt-rfql" href="${OP.link('rfq',r.id)}">${esc(r.id||'')}</a>${I('chevDown',16)}</summary>
+        <div class="qt-g4">
+          ${f('Service type', esc(r.service))}${f('Company name', `<b>${esc(companyName(r.companyId))}</b>`)}${f('Customer name', esc(contact?.name))}${f('Email address', esc(r.email||contact?.email))}
+          ${f(k==='haul'?'Pickup address':k==='air'?'Airport of departure':'Port of loading', esc(r.origin))}${f(k==='haul'?'Delivery address':k==='air'?'Airport of destination':'Port of destination', esc(r.destination))}${f('Total value of goods', esc(r.goodsValue))}${f('BL number', esc(r.bl))}
+          ${f('Branch', esc(r.branch))}${f('Source', esc(r.source))}${f('Incoterms', esc(r.incoterm))}
+        </div>
+        ${cargoBox()}
+      </details>
+      <div class="qt-sec">
+        <div class="qt-sec-h">Quote Details</div>
+        ${editable ? `<div class="qt-g4 qt-form">
+          ${inp('qt-cur','Currency',`<select class="select qt-cell" id="qt-cur">${OP.options(CURS, w.currency)}</select>`)}
+          ${inp('qt-fx','Rate (₦ per $1)',`<input class="input qt-cell" id="qt-fx" type="number" min="1" step="any" value="${esc(w.fx)}">`)}
+          ${inp('qt-valid','Valid until',`<input class="input qt-cell" id="qt-valid" type="date" min="${OP.fmt.iso(OP.TODAY)}" value="${esc(w.validUntil)}">`)}
+          ${inp('qt-carrier','Carrier',`<input class="input qt-cell" id="qt-carrier" placeholder="E.g. Maersk" value="${esc(w.carrier||'')}">`)}
+          ${inp('qt-transit','Transit time',`<input class="input qt-cell" id="qt-transit" placeholder="E.g. 21 days" value="${esc(w.transit||'')}">`)}
+          ${inp('qt-free','Free days',`<input class="input qt-cell" id="qt-free" type="number" min="0" step="1" placeholder="E.g. 7" value="${esc(w.freeDays??'')}">`)}
+          ${inp('qt-notes','Note to customer',`<input class="input qt-cell" id="qt-notes" placeholder="Optional, e.g. Rates exclude duty and VAT" value="${esc(w.notes||'')}">`,'qt-span2')}
+        </div>` : `<div class="qt-g4">${f('Currency', esc(w.currency))}${f('Valid until', `<span class="${lp?'red strong':'gold strong'}">${OP.fmt.dateLong(w.validUntil)}</span>`)}${f('Carrier', esc(w.carrier))}${f('Transit time', esc(w.transit))}${f('Free days', w.freeDays!=null?w.freeDays+' days':'')}${f('Prepared by', esc(userName(w.preparedById)))}${f(w.status==='Draft'||w.status==='Ready'?'Prepared':'Issued', OP.fmt.dateLong(w.sentAt||w.issued))}${f('Note to customer', esc(w.notes))}</div>`}
+      </div>
+      <div id="qt-secs"></div>
+      ${editable ? `<div class="qt-addsec"><span>Add new section:</span>${SECTIONS.map(s => `<button class="btn btn-outline btn-xs" data-addsec="${s}" ${w.sections.includes(s)?'disabled':''}>${I('plus',13)}${s}</button>`).join('')}</div>` : ''}
+      <div id="qt-tot" class="qt-tot"></div>
+      <div id="qt-errs"></div>
+      <div class="qt-red">${I('info',16)}<span><b>NOTE:</b> Duty and tax advised are subject to verification and assessment by NCS upon arrival of cargo. 7.5% VAT will be applicable at the time of invoicing. Please note this offer is firm for acceptance within 48hours, otherwise above offer will be considered as invalid. Storage / detention / demurrage charges (if any) are as per receipted.</span></div>
+      <div class="qt-terms-h"><b>OnePort365 Terms and Conditions</b>${editable?`<button class="btn btn-outline btn-xs" id="qt-tedit">${I('edit',13)}Edit</button>`:''}</div>
+      <div id="qt-terms"></div>
+    </div>
+    ${editable ? `<div class="qt-pf"><span class="muted small qt-dirty" id="qt-dirty"></span><button class="btn btn-outline btn-sm" id="qt-cancel">Cancel</button><button class="btn btn-primary btn-sm" id="qt-save">Save Quote</button></div>`
+      : !isNew ? `<div class="qt-pf"><span class="muted small">${I('lock',13)} ${esc(STATUS_CHIP[q.status]?.[0]||q.status)} quotes are locked.${canBuild()?' Revise or duplicate it to change prices.':''}</span>${canBuild()?`<button class="btn btn-outline btn-sm" id="qt-dup">${I('copy',14)}Duplicate</button>`:''}</div>` : ''}`;
+  const $ = s => rp.querySelector(s), on = (s, fn) => { const n = $(s); if (n) n.onclick = fn; };
+
+  /* terms */
+  const paintTerms = () => { $('#qt-terms').innerHTML = `${w.terms ? `<p class="qt-terms-p">${esc(w.terms)}</p>` : ''}<ol class="qt-terms">${(w.termsList||TERMS).map(x => `<li>${esc(x)}</li>`).join('')}</ol>`; };
+  paintTerms();
+  on('#qt-tedit', () => OP.modal({ title:'Edit terms and conditions', sub:'Applies to this quote only. One condition per line.', size:'wide',
+    body:`<div class="stack"><div class="field"><label for="te-q">Quote terms</label><textarea class="textarea" id="te-q">${esc(w.terms||'')}</textarea></div>
+      <div class="field"><label for="te-l">OnePort365 terms and conditions</label><textarea class="textarea" id="te-l" style="min-height:220px">${esc((w.termsList||TERMS).join('\n'))}</textarea></div>
+      <button class="link" id="te-reset" type="button">Reset to the standard terms</button></div>`,
+    onOpen(root){ root.querySelector('#te-reset').onclick = () => { root.querySelector('#te-l').value = TERMS.join('\n'); root.querySelector('#te-q').value = DEFAULT_TERMS; }; },
+    actions:[{label:'Cancel'},{label:'Apply', kind:'dark', onClick:(close, root) => { w.terms = root.querySelector('#te-q').value.trim(); w.termsList = root.querySelector('#te-l').value.split('\n').map(x => x.trim()).filter(Boolean); markDirty(); paintTerms(); paintDirty(); close(); OP.toast('Terms updated. Save the quote to keep them.'); }}]}));
+
+  /* sections */
+  function lineRow(c, i){
+    const m = +c.cost > 0 ? (+c.sell/+c.cost - 1) : null, low = m != null && m < FLOOR - 1e-9;
+    if (!editable) return `<tr><td class="strong">${esc(c.desc)}</td><td>${esc(c.basis)}</td><td class="num">${OP.fmt.num(c.qty, c.qty%1?1:0)}</td><td class="num">${fm(c.cost, c.cur)}</td><td class="num ${low?'red strong':''}">${pct(m)}</td><td class="num">${fm(c.sell, c.cur)}</td><td class="num gold strong">${fm(c.sell*c.qty, c.cur)}</td></tr>`;
+    return `<tr data-i="${i}" class="${low?'qt-lowrow':''}">
+      <td><input class="input qt-cell qt-desc" data-k="desc" list="qt-presets" value="${esc(c.desc)}" placeholder="Charge" aria-label="Description">${c.src?`<div class="t-sub">${esc(c.src)}</div>`:''}</td>
+      <td><select class="select qt-cell qt-basis" data-k="basis" aria-label="Basis">${OP.options(BASES.includes(c.basis)?BASES:[c.basis,...BASES], c.basis)}</select></td>
+      <td><input class="input qt-cell qt-n qt-qty" data-k="qty" type="number" min="0" step="any" value="${esc(c.qty)}" aria-label="Quantity"></td>
+      <td><select class="select qt-cell qt-cursel" data-k="cur" aria-label="Currency">${OP.options(CURS, c.cur)}</select></td>
+      <td><input class="input qt-cell qt-n" data-k="cost" type="number" min="0" step="any" value="${esc(c.cost)}" aria-label="Unit cost"></td>
+      <td><input class="input qt-cell qt-n qt-m ${low?'qt-low':''}" data-k="margin" type="number" step="any" value="${m==null?'':r2(m*100)}" aria-label="Margin percent"></td>
+      <td><input class="input qt-cell qt-n" data-k="sell" type="number" min="0" step="any" value="${esc(c.sell)}" aria-label="Unit sell"></td>
+      <td class="num nowrap strong qt-lt">${fm((+c.sell||0)*(+c.qty||0), c.cur)}</td>
+      <td class="actions"><button class="btn btn-ghost btn-icon qt-rm" aria-label="Remove line">${I('trash',15)}</button></td></tr>`;
+  }
+  const secSub = s => w.charges.filter(c => c.section === s).reduce((a,c) => a + conv((+c.sell||0)*(+c.qty||0), c.cur||w.currency, w), 0);
+  function paintSecs(){
+    const secs = sectionsOf(w);
+    $('#qt-secs').innerHTML = (secs.length ? secs.map(s => { const idx = w.charges.map((c,i) => [c,i]).filter(([c]) => c.section === s);
+      return `<div class="qt-cs" data-sec="${s}">
+        <div class="qt-cs-h"><b>${s}</b>${editable ? `<span class="row-tight">${s !== 'Origin Charges' || true ? `<button class="btn btn-outline btn-xs" data-act="rates" data-sec="${s}">${I('rates',13)}Add from rates</button>` : ''}<button class="btn btn-outline btn-xs" data-act="add" data-sec="${s}">${I('plus',13)}Add line</button><button class="btn btn-ghost btn-xs btn-icon" data-act="rmsec" data-sec="${s}" aria-label="Remove ${s} section">${I('trash',14)}</button></span>` : ''}</div>
+        <div class="qt-cwrap"><table class="tbl qt-ctbl ${editable?'':'ro'}"><thead><tr><th>Description</th><th>Basis</th><th class="num">Qty</th>${editable?'<th>Cur</th>':''}<th class="num">Unit cost</th><th class="num">Margin %</th><th class="num">Unit sell</th><th class="num">${editable?'Line total':'Total'}</th>${editable?'<th></th>':''}</tr></thead>
+          <tbody>${idx.length ? idx.map(([c,i]) => lineRow(c,i)).join('') : `<tr><td colspan="${editable?9:7}" class="muted small qt-nolines">No charges in this section yet.${editable?' Add a line or pull prices from the rate sheet.':''}</td></tr>`}</tbody></table></div>
+        <div class="qt-sub">Sub Total: <b data-sub="${s}">${fm(secSub(s), w.currency)}</b></div></div>`; }).join('')
+      : `<div class="qt-cs"><div class="empty qt-empty"><p>No charge sections yet.${editable?' Add one below.':''}</p></div></div>`)
+      + `<datalist id="qt-presets">${PRESETS.map(p=>`<option value="${esc(p[0])}">`).join('')}</datalist>`;
   }
   function onLine(e){
-    const tr = e.target.closest('tr[data-i]'); if (!tr) return; const i = +tr.dataset.i, c = w.charges[i], key = e.target.dataset.k; if (!key) return;
+    const tr = e.target.closest('tr[data-i]'); if (!tr) return; const c = w.charges[+tr.dataset.i], key = e.target.dataset.k; if (!key) return;
     const v = e.target.value;
     if (key === 'desc' || key === 'basis') c[key] = v;
-    else if (key === 'cur') { c.cur = v; c.locked = true; }
+    else if (key === 'cur') c.cur = v;
     else if (key === 'qty') c.qty = v === '' ? '' : +v;
-    else if (key === 'cost') { c.cost = v === '' ? '' : +v; const m = +tr.querySelector('[data-k=margin]').value; if (v !== '' && !isNaN(m)) { c.sell = r2(+v * (1 + m/100)); tr.querySelector('[data-k=sell]').value = c.sell; } }
+    else if (key === 'cost') { c.cost = v === '' ? '' : +v; const m = +tr.querySelector('[data-k=margin]').value; if (v !== '' && tr.querySelector('[data-k=margin]').value !== '' && !isNaN(m)) { c.sell = r2(+v * (1 + m/100)); tr.querySelector('[data-k=sell]').value = c.sell; } }
     else if (key === 'margin') { if (v !== '' && +c.cost > 0) { c.sell = r2(+c.cost * (1 + +v/100)); tr.querySelector('[data-k=sell]').value = c.sell; } }
     else if (key === 'sell') { c.sell = v === '' ? '' : +v; if (+c.cost > 0 && v !== '') tr.querySelector('[data-k=margin]').value = r2((+v/+c.cost - 1)*100); }
     if (key === 'desc' && e.type === 'change') { const p = PRESETS.find(p => p[0] === v); if (p && !c.basisTouched) { c.basis = p[1]; tr.querySelector('[data-k=basis]').value = p[1]; } }
@@ -7270,80 +7334,83 @@ function renderBuilder(el, r, q){
     const m = +c.cost > 0 ? (+c.sell/+c.cost - 1) : null, low = m != null && m < FLOOR - 1e-9;
     tr.classList.toggle('qt-lowrow', low); tr.querySelector('[data-k=margin]').classList.toggle('qt-low', low);
     tr.querySelector('.qt-lt').textContent = fm((+c.sell||0)*(+c.qty||0), c.cur);
-    tr.querySelectorAll('.field-err').forEach(x => x.classList.remove('field-err')); e.target.classList.remove('qt-bad');
-    paintSum();
+    e.target.classList.remove('qt-bad');
+    const sb = rp.querySelector(`[data-sub="${c.section}"]`); if (sb) sb.textContent = fm(secSub(c.section), w.currency);
+    markDirty(); paintTot(); paintDirty();
   }
-  $('#qt-lines').addEventListener('input', onLine); $('#qt-lines').addEventListener('change', onLine);
-  $('#qt-lines').addEventListener('click', e => { const b = e.target.closest('.qt-rm'); if (!b) return; w.charges.splice(+b.closest('tr').dataset.i, 1); paintLines(); paintSum(); });
-  const newLine = (desc='', basis='Per shipment', qty=1) => ({ desc, basis, qty, cost:'', margin:.15, sell:'', cur:w.currency });
-  $('#qt-add').onclick = e => {
-    const extra = (r.services||[]).filter(s => !w.charges.some(c => c.desc === s));
-    OP.menu(e.currentTarget, [
-      { label:'Blank charge line', icon:'plus', onClick: () => { w.charges.push(newLine()); paintLines(); paintSum(); focusLast(); } },
-      ...(extra.length ? ['-', ...extra.map(s => ({ label:`${s} (requested)`, icon:'check', onClick: () => { const p = PRESETS.find(p => p[0].toLowerCase() === s.toLowerCase()); w.charges.push(newLine(s, p?p[1]:'Per shipment', /container/.test(p?.[1]||'') ? cCount(r) : 1)); paintLines(); paintSum(); focusLast('cost'); } }))] : []),
-      '-', ...PRESETS.slice(0,8).map(([d,b]) => ({ label:d, onClick: () => { w.charges.push(newLine(d, b, b==='Per container'?cCount(r):b==='Per kg'?Math.round(chg(r)||1):1)); paintLines(); paintSum(); focusLast('cost'); } })),
-    ]);
-  };
-  const focusLast = (k='desc') => setTimeout(() => OP.qsa(`#qt-lines tr:last-child [data-k=${k}]`, el)[0]?.focus(), 20);
-  $('#qt-rates').onclick = () => ratesDrawer(r, w, () => {
-    ['carrier','transit','freeDays'].forEach(k2 => { const id = {carrier:'qt-carrier',transit:'qt-transit',freeDays:'qt-free'}[k2]; $('#'+id).value = w[k2] ?? ''; });
-    paintLines(); paintSum();
-  });
-
-  // summary: skeleton built once (buttons + discount input stay put so a blur-triggered repaint never eats a click)
-  $('#qt-sum').innerHTML = `<div class="card-title">Summary</div>
-    <div class="qt-sumrows" id="qt-sum-a"></div>
-    <div class="qt-sumrows qt-disc"><div><label for="qt-discount">Discount (<span id="qt-dcur">${esc(w.currency)}</span>)</label><input class="input qt-cell qt-n" id="qt-discount" type="number" min="0" step="any" value="${esc(w.discount||'')}" placeholder="0"></div></div>
-    <div id="qt-sum-b"></div>
-    <div id="qt-errs"></div>
-    <div class="qt-sumacts">
-      <button class="btn btn-dark" id="qt-ready">Save & mark ready</button>
-      <button class="btn btn-outline" id="qt-draft">Save draft</button>
-      <a class="btn btn-ghost" href="${back}">Cancel</a>
-    </div>`;
-  $('#qt-discount').addEventListener('input', e => { w.discount = e.target.value === '' ? 0 : +e.target.value; paintSum(); });
-  $('#qt-ready').onclick = () => save(true); $('#qt-draft').onclick = () => save(false);
-  function paintSum(){
-    const t = totals(w), approved = editing && q.approval?.status === 'Approved' && q.approvedSig === sig(w);
-    const meter = Math.max(0, Math.min(1, (t.margin||0) / .4));
-    $('#qt-dcur').textContent = w.currency;
-    $('#qt-sum-a').innerHTML = `<div><span>Total cost</span><b class="tnum">${fm(t.cost, w.currency)}</b></div><div><span>Total sell</span><b class="tnum">${fm(t.sell, w.currency)}</b></div>`;
-    $('#qt-sum-b').innerHTML = `<div class="qt-sumrows">
-        <div class="qt-tot"><span>Quote total</span><b class="tnum">${fm(t.total, w.currency)}</b></div>
-        <div><span>Profit</span><b class="tnum ${t.profit<0?'red':'green'}">${fm(t.profit, w.currency)}</b></div>
-        <div><span>Margin on cost</span><b class="tnum ${t.below?'red':''}">${pct(t.margin)}</b></div>
-      </div>
-      <div class="qt-meter" aria-hidden="true"><span style="width:${meter*100}%" class="${t.below?'bad':''}"></span><i style="left:${FLOOR/.4*100}%"></i></div>
-      <div class="qt-meter-l"><span>0%</span><span>Floor ${FLOOR*100}%</span><span>40%</span></div>
-      ${t.mixed ? `<div class="qt-note">${I('info',15)}<span>Lines in other currencies are converted at $1 = ₦${OP.fmt.num(+w.fx||DEFAULT_FX)}${['EUR','GBP'].includes(w.currency)||w.charges.some(c=>c.cur==='EUR'||c.cur==='GBP')?`, $1 = €${FX.EUR} = £${FX.GBP}`:''}.</span></div>` : ''}
-      ${!w.charges.length ? '' : t.below ? `<div class="qt-note bad">${I('alert',15)}<span>${approved ? 'Below the floor, already approved for these prices.' : `Below the ${FLOOR*100}% margin floor${t.low && t.low.m < FLOOR ? ` (${esc(t.low.desc||'a line')} at ${pct(t.low.m)})` : ''}. Saving sends it to a Sales Manager for approval.`}</span></div>` : `<div class="qt-note ok">${I('check',15,2.2)}<span>Above the ${FLOOR*100}% margin floor.</span></div>`}`;
-    $('#qt-ready').textContent = t.below && !approved ? 'Save & request approval' : 'Save & mark ready';
+  const newLine = s => { const [d, b] = SEC_DEF[s]; return { section:s, desc:d, basis:b, qty: b === 'Per container' ? cCount(r) : b === 'Per kg' ? Math.round(chg(r)||1) : 1, cost:'', sell:'', cur:w.currency }; };
+  if (editable) {
+    const box = $('#qt-secs');
+    box.addEventListener('input', onLine); box.addEventListener('change', onLine);
+    box.addEventListener('click', e => {
+      const rm = e.target.closest('.qt-rm'); if (rm) { w.charges.splice(+rm.closest('tr').dataset.i, 1); markDirty(); paintSecs(); paintTot(); paintDirty(); return; }
+      const b = e.target.closest('[data-act]'); if (!b) return; const s = b.dataset.sec;
+      if (b.dataset.act === 'add') { w.charges.push(newLine(s)); markDirty(); paintSecs(); paintTot(); paintDirty(); setTimeout(() => { const rows = OP.qsa(`[data-sec="${s}"] tr[data-i]`, rp); rows[rows.length-1]?.querySelector(SEC_DEF[s][0] ? '[data-k=cost]' : '[data-k=desc]')?.focus(); }, 20); }
+      if (b.dataset.act === 'rates') ratesDrawer(r, w, s, () => { markDirty(); ['carrier','transit','freeDays'].forEach(k2 => { const n = $({carrier:'#qt-carrier',transit:'#qt-transit',freeDays:'#qt-free'}[k2]); if (n) n.value = w[k2] ?? ''; }); paintSecs(); paintTot(); paintDirty(); });
+      if (b.dataset.act === 'rmsec') {
+        const drop = () => { w.charges = w.charges.filter(c => c.section !== s); w.sections = sectionsOf(w).filter(x => x !== s); markDirty(); paintSecs(); paintTot(); paintDirty(); paintAdd(); };
+        const n = w.charges.filter(c => c.section === s).length;
+        n ? OP.confirm({ title:`Remove ${s}?`, message:`${n} charge line${n===1?'':'s'} in this section will be removed when you save.`, confirmLabel:'Remove section', danger:true, onConfirm: drop }) : drop();
+      }
+    });
+    OP.qsa('[data-addsec]', rp).forEach(b => b.onclick = () => { const s = b.dataset.addsec; w.sections = [...sectionsOf(w), s]; w.charges.push(newLine(s)); markDirty(); paintSecs(); paintTot(); paintDirty(); paintAdd(); });
+    const bind = (id, key, num) => $('#'+id).addEventListener('input', e => { w[key] = num ? (e.target.value === '' ? '' : +e.target.value) : e.target.value; markDirty(); paintTot(); paintDirty(); });
+    bind('qt-fx','fx',1); bind('qt-valid','validUntil'); bind('qt-carrier','carrier'); bind('qt-transit','transit'); bind('qt-free','freeDays',1); bind('qt-notes','notes');
+    $('#qt-cur').onchange = e => { const old = w.currency; w.currency = e.target.value; w.charges.forEach(c => { if (c.cur === old && !c.rateId) c.cur = w.currency; }); markDirty(); paintSecs(); paintTot(); paintDirty(); };
   }
+  function paintAdd(){ OP.qsa('[data-addsec]', rp).forEach(b => b.disabled = sectionsOf(w).includes(b.dataset.addsec)); }
+  function paintDirty(){ const d = $('#qt-dirty'); if (d) d.textContent = dirty ? 'Unsaved changes' : ''; }
 
-  function save(ready){
-    // validate
-    const errs = []; OP.qsa('.qt-bad', el).forEach(x => x.classList.remove('qt-bad')); OP.qsa('.field.err', el).forEach(x => x.classList.remove('err'));
-    const mark = (sel, msg) => { const n2 = el.querySelector(sel); n2?.classList.add('qt-bad'); errs.push(msg); };
+  /* totals strip: built once, numbers updated in place */
+  $('#qt-tot').innerHTML = `<div class="qt-tot-g">
+      <div><span>Total cost</span><b id="tt-cost"></b></div>
+      <div><span>Total sell</span><b id="tt-sell"></b></div>
+      <div><span>Discount (<i id="tt-dc"></i>)</span>${editable ? `<input class="input qt-cell qt-n" id="qt-discount" type="number" min="0" step="any" value="${esc(w.discount||'')}" placeholder="0" aria-label="Discount">` : `<b id="tt-disc"></b>`}</div>
+      <div><span>Profit</span><b id="tt-profit"></b></div>
+      <div><span>Margin on cost</span><b id="tt-margin"></b></div>
+      <div class="qt-tot-big"><span>Quote total</span><b id="tt-total"></b></div>
+    </div>
+    <div class="qt-meter" aria-hidden="true"><span id="tt-bar"></span><i style="left:${FLOOR/.4*100}%"></i></div>
+    <div class="qt-meter-l"><span>0%</span><span>Floor ${FLOOR*100}%</span><span>40%</span></div>
+    <div id="tt-notes"></div>`;
+  const di = $('#qt-discount'); if (di) di.addEventListener('input', e => { w.discount = e.target.value === '' ? 0 : +e.target.value; markDirty(); paintTot(); paintDirty(); });
+  function paintTot(){
+    const t = totals(w), approved = !isNew && q.approval?.status === 'Approved' && q.approvedSig === sig(w);
+    $('#tt-cost').textContent = fm(t.cost, w.currency); $('#tt-sell').textContent = fm(t.sell, w.currency); $('#tt-dc').textContent = w.currency;
+    if ($('#tt-disc')) $('#tt-disc').textContent = t.discount ? '−' + fm(t.discount, w.currency) : '—';
+    $('#tt-profit').textContent = fm(t.profit, w.currency); $('#tt-profit').className = t.profit < 0 ? 'red' : 'green';
+    $('#tt-margin').textContent = pct(t.margin); $('#tt-margin').className = t.below ? 'red' : '';
+    $('#tt-total').textContent = fm(t.total, w.currency);
+    const bar = $('#tt-bar'); bar.style.width = Math.max(0, Math.min(1, (t.margin||0)/.4))*100 + '%'; bar.className = t.below ? 'bad' : '';
+    $('#tt-notes').innerHTML = (t.mixed ? `<div class="qt-note">${I('info',15)}<span>Lines in other currencies are converted at $1 = ₦${OP.fmt.num(+w.fx||DEFAULT_FX)}${['EUR','GBP'].includes(w.currency)||w.charges.some(c=>c.cur==='EUR'||c.cur==='GBP')?`, $1 = €${FX.EUR} = £${FX.GBP}`:''}.</span></div>` : '')
+      + (!w.charges.length ? '' : t.below ? `<div class="qt-note bad">${I('alert',15)}<span>${approved ? 'Below the floor, approved for these prices.' : `Below the ${FLOOR*100}% margin floor${t.low && t.low.m < FLOOR ? ` (${esc(t.low.desc||'a line')} at ${pct(t.low.m)})` : ''}.${editable?' Saving sends it to a Sales Manager for approval.':''}`}</span></div>` : `<div class="qt-note ok">${I('check',15,2.2)}<span>Above the ${FLOOR*100}% margin floor.</span></div>`);
+  }
+  paintSecs(); paintTot();
+
+  /* save */
+  function save(opts = {}){
+    const errs = []; OP.qsa('.qt-bad', rp).forEach(x => x.classList.remove('qt-bad')); OP.qsa('.field.err', rp).forEach(x => x.classList.remove('err'));
+    const mark = (sel, msg) => { const n2 = rp.querySelector(sel); n2?.classList.add('qt-bad'); errs.push(msg); };
     if (!w.charges.length) errs.push('Add at least one charge line.');
     w.charges.forEach((c,i) => {
-      const row = `#qt-lines tr[data-i="${i}"]`;
-      if (!String(c.desc||'').trim()) mark(`${row} [data-k=desc]`, `Line ${i+1}: enter a description.`);
-      if (!(+c.qty > 0)) mark(`${row} [data-k=qty]`, `Line ${i+1}: quantity must be more than 0.`);
-      if (c.cost === '' || +c.cost < 0) mark(`${row} [data-k=cost]`, `Line ${i+1}: enter a unit cost of 0 or more.`);
-      if (!(+c.sell > 0)) mark(`${row} [data-k=sell]`, `Line ${i+1}: unit sell must be more than 0.`);
+      const row = `tr[data-i="${i}"]`, nm = `${c.section}, line ${w.charges.filter((x,j) => j <= i && x.section === c.section).length}`;
+      if (!String(c.desc||'').trim()) mark(`${row} [data-k=desc]`, `${nm}: enter a description.`);
+      if (!(+c.qty > 0)) mark(`${row} [data-k=qty]`, `${nm}: quantity must be more than 0.`);
+      if (c.cost === '' || +c.cost < 0) mark(`${row} [data-k=cost]`, `${nm}: enter a unit cost of 0 or more.`);
+      if (!(+c.sell > 0)) mark(`${row} [data-k=sell]`, `${nm}: unit sell must be more than 0.`);
     });
-    if (!w.validUntil || w.validUntil < OP.fmt.iso(OP.TODAY)) { const f = el.querySelector('[data-f=valid]'); f.classList.add('err'); f.querySelector('.err-msg').hidden = false; f.querySelector('.err-msg').textContent = 'Pick a date from today onwards.'; errs.push('Valid-until date cannot be in the past.'); }
-    if (!(+w.fx > 0)) { mark('#qt-fx', 'Exchange rate must be more than 0.'); }
+    if (!w.validUntil || w.validUntil < OP.fmt.iso(OP.TODAY)) { mark('#qt-valid', 'Valid-until date cannot be in the past.'); }
+    if (!(+w.fx > 0)) mark('#qt-fx', 'Exchange rate must be more than 0.');
     const t = totals(w);
-    if (w.discount < 0 || (w.charges.length && w.discount >= t.sell)) { mark('#qt-discount', 'Discount must be 0 or more and less than the total sell.'); }
-    if (errs.length) { $('#qt-errs').innerHTML = `<div class="qt-note bad" role="alert">${I('alert',15)}<span>${errs.slice(0,4).map(esc).join('<br>')}${errs.length>4?`<br>and ${errs.length-4} more`:''}</span></div>`; el.querySelector('.qt-bad')?.focus(); return; }
-    const charges = w.charges.map(c => ({ desc:String(c.desc).trim(), basis:c.basis, qty:+c.qty, cost:+c.cost, margin: +c.cost>0 ? r2(+c.sell/+c.cost-1) : 0, sell:+c.sell, cur:c.cur || w.currency, ...(c.rateId?{rateId:c.rateId}:{}) }));
-    const now = nowIso();
-    const issuedDay = editing ? String(q.issued).slice(0,10) : OP.fmt.iso(OP.TODAY);
-    const fields = { currency:w.currency, fx:+w.fx, charges, discount:+w.discount||0, carrier:w.carrier||null, transit:w.transit||null, freeDays: w.freeDays===''||w.freeDays==null ? null : +w.freeDays,
-      terms:w.terms, notes:w.notes, validUntil:w.validUntil, validDays: Math.max(1, Math.round((OP.fmt.toDate(w.validUntil) - OP.fmt.toDate(issuedDay))/864e5)) };
+    if (w.discount < 0 || (w.charges.length && w.discount >= t.sell)) mark('#qt-discount', 'Discount must be 0 or more and less than the total sell.');
+    if (errs.length) { $('#qt-errs').innerHTML = `<div class="qt-note bad" role="alert">${I('alert',15)}<span>${errs.slice(0,5).map(esc).join('<br>')}${errs.length>5?`<br>and ${errs.length-5} more`:''}</span></div>`; const bad = rp.querySelector('.qt-bad') || $('#qt-errs'); bad.scrollIntoView({block:'center'}); bad.focus?.(); return null; }
+    $('#qt-errs').innerHTML = '';
+    const charges = w.charges.map(c => ({ section:c.section, desc:String(c.desc).trim(), basis:c.basis, qty:+c.qty, cost:+c.cost, margin: +c.cost>0 ? r2(+c.sell/+c.cost-1) : 0, sell:+c.sell, cur:c.cur || w.currency, ...(c.rateId?{rateId:c.rateId, src:c.src}:{}) }));
+    const now = nowIso(), issuedDay = isNew ? OP.fmt.iso(OP.TODAY) : String(q.issued).slice(0,10);
+    const fields = { currency:w.currency, fx:+w.fx, charges, sections: sectionsOf(w), discount:+w.discount||0, carrier:w.carrier||null, transit:w.transit||null, freeDays: w.freeDays===''||w.freeDays==null ? null : +w.freeDays,
+      terms:w.terms, termsList:w.termsList, notes:w.notes, validUntil:w.validUntil, validDays: Math.max(1, Math.round((OP.fmt.toDate(w.validUntil) - OP.fmt.toDate(issuedDay))/864e5)) };
     let rec = q;
-    if (!editing) {
+    if (isNew) {
       rec = Object.assign({ id: nextQuoteId(), rfqId:r.id, dealId:r.dealId, companyId:r.companyId, ownerId:r.ownerId, preparedById:D.currentUserId, status:'Draft', issued:now, version:1, versions:[], history:[] }, fields);
       hist(rec, `Quote created from ${r.id}`);
       D.quotes.unshift(rec);
@@ -7354,29 +7421,112 @@ function renderBuilder(el, r, q){
       (r.history = r.history || []).push({ at:now, by:D.currentUserId, text:`Quote ${rec.id} prepared` });
     } else {
       const changed = sig(q) !== sig({...q, ...fields});
-      Object.assign(rec, fields);
-      hist(rec, changed ? 'Charges updated' : 'Quote details updated');
+      Object.assign(rec, fields); hist(rec, changed ? 'Charges updated' : 'Quote details updated');
     }
     rec.belowMargin = t.below;
     const approvedStill = rec.approval?.status === 'Approved' && rec.approvedSig === sig(rec);
+    let msg;
     if (t.below && !approvedStill) {
-      const wasPending = needsApproval(rec);
-      rec.approval = { status:'Pending', requestedBy:D.currentUserId, at:now };
-      rec.status = 'Draft';
-      if (!wasPending || editing) { hist(rec, `Below the ${FLOOR*100}% margin floor (${pct(t.margin)} overall): approval requested`);
+      const was = needsApproval(rec);
+      rec.approval = { status:'Pending', requestedBy:D.currentUserId, at:now }; rec.status = 'Draft';
+      if (!was || !isNew) { hist(rec, `Below the ${FLOOR*100}% margin floor (${pct(t.margin)} overall): approval requested`);
         OP.notify({ text:`Quote ${rec.id} for ${companyName(rec.companyId)} is below the ${FLOOR*100}% margin floor and needs approval.`, href:OP.link('quotes',rec.id), module:'quotes' }); }
-      OP.toast(ready ? `${rec.id} saved. It needs approval before it can be marked ready.` : `${rec.id} saved as draft. Approval requested.`);
+      msg = `${rec.id} saved. It is below the margin floor and waiting for approval.`;
     } else {
       if (!t.below) { rec.approval = null; rec.approvedSig = null; }
-      rec.status = ready ? 'Ready' : 'Draft';
-      if (ready) hist(rec, 'Marked ready to send');
-      OP.toast(ready ? `${rec.id} is ready to send` : `${rec.id} saved as draft`);
+      msg = `${rec.id} saved`;
     }
+    dirty = false;
     OP.emit('data', { type:'quote', id:rec.id }); OP.emit('data', { type:'rfq', id:r.id }); OP._renderRail?.();
-    OP.go('quotes', rec.id);
+    if (!opts.quiet) OP.toast(msg);
+    if (!opts.stay) { if (isNew) OP.go('quotes', rec.id); else OP.refresh(); }
+    return rec;
   }
-  paintLines(); paintSum();
+  on('#qt-save', () => save());
+  on('#qt-cancel', () => { if (isNew) return OP.go('rfq', r.id); if (dirty) OP.toast('Changes discarded'); OP.refresh(); });
+  on('#qt-dup', () => duplicate(q));
+  if (isNew) return;
+
+  /* status dropdown: each change runs the real flow */
+  const st = $('#qt-st');
+  st.onchange = () => {
+    const t = st.value; st.value = curSt;
+    let target = q;
+    if (dirty && editable) { target = save({ quiet:true, stay:true }); if (!target) return; }
+    transition(target, t);
+  };
+  on('#qt-pdf', () => previewModal(q));
+  on('#qt-approve', () => approvalModal(q, true));
+  on('#qt-reject', () => approvalModal(q, false));
+  on('#qt-extend', () => extendModal(q));
+  on('#qt-expire2', () => expire(q));
+  on('#qt-ship', () => shipmentModal(q));
+  on('#qt-more', e => {
+    const items = [];
+    if (pending && canApprove()) items.push({ label:'Approve below-margin quote', icon:'check', onClick: () => approvalModal(q, true) }, { label:'Reject approval', icon:'x', onClick: () => approvalModal(q, false) });
+    if (q.status === 'Draft' && !pending) items.push({ label:'Mark ready', icon:'check', onClick: () => transition(q, 'Ready') });
+    if (q.status === 'Ready') items.push({ label:'Send to customer', icon:'send', onClick: () => sendModal(q) });
+    if (q.status === 'Sent') items.push({ label:'Record accepted', icon:'thumbUp', onClick: () => acceptModal(q) }, { label:'Record declined', icon:'thumbDown', onClick: () => declineModal(q) }, { label:'Revise quote (new version)', icon:'edit', onClick: () => revise(q) });
+    if (['Draft','Ready','Sent'].includes(q.status)) items.push({ label:'Extend validity', icon:'calendar', onClick: () => extendModal(q) });
+    if (q.status === 'Accepted') items.push(ship ? { label:`Open shipment ${ship.id}`, icon:'ship', onClick: () => OP.go('shipments', ship.id) } : { label:'Create shipment', icon:'ship', onClick: () => shipmentModal(q) });
+    if (items.length) items.push('-');
+    items.push({ label:'Preview customer copy (PDF)', icon:'eye', onClick: () => previewModal(q) });
+    items.push({ label:'Activity & versions', icon:'activity', onClick: () => activityDrawer(q) });
+    items.push({ label:'Duplicate as new draft', icon:'copy', onClick: () => duplicate(q) });
+    items.push({ label:'Open RFQ ' + q.rfqId, icon:'rfq', onClick: () => OP.go('rfq', q.rfqId) });
+    if (['Draft','Ready','Sent'].includes(q.status)) items.push('-', { label:'Mark as expired', icon:'clock', danger:true, onClick: () => expire(q) });
+    OP.menu(e.currentTarget, items);
+  });
 }
+function transition(q, t){
+  if (!guard('quotes.create','change quote status')) return;
+  if (!allowed(q, t)) return OP.toast(t === 'Ready' && needsApproval(q) ? 'This quote needs approval before it can be marked ready' : t === 'Accepted' && lapsed(q) ? 'Validity has lapsed. Extend it before recording acceptance.' : `A ${statusLabel(q).toLowerCase()} quote can't move to ${t === 'approval' ? 'pending approval' : t}`, 'error');
+  if (t === 'approval') return requestApproval(q);
+  if (t === 'Ready') return markReady(q);
+  if (t === 'Draft') { if (q.status === 'Sent') return revise(q); q.status = 'Draft'; hist(q, 'Moved back to draft'); return done(q, `${q.id} moved back to draft`); }
+  if (t === 'Sent') return sendModal(q);
+  if (t === 'Accepted') return acceptModal(q);
+  if (t === 'Declined') return declineModal(q);
+  if (t === 'Expired') return expire(q);
+}
+function requestApproval(q){
+  const t = totals(q);
+  q.approval = { status:'Pending', requestedBy:D.currentUserId, at:nowIso() }; q.belowMargin = true;
+  hist(q, `Below the ${FLOOR*100}% margin floor (${pct(t.margin)} overall): approval requested`);
+  OP.notify({ text:`Quote ${q.id} for ${companyName(q.companyId)} is below the ${FLOOR*100}% margin floor and needs approval.`, href:OP.link('quotes',q.id), module:'quotes' });
+  done(q, `Approval requested for ${q.id}`);
+}
+function customerHtml(q, r, inline){
+  const t = totals(q), secs = sectionsOf(q), c = OP.contact(r.contactId);
+  const st = inline ? '' : `<style>body{font-family:Poppins,Segoe UI,sans-serif;color:#0f2a1a;max-width:860px;margin:32px auto;padding:0 20px;font-size:13px}table{width:100%;border-collapse:collapse;margin:6px 0}th,td{text-align:left;padding:8px;border-bottom:1px solid #e7e9e2}th{background:#f4f6ef;font-size:12px}td.n,th.n{text-align:right}.red{background:#d92d20;color:#fff;padding:12px 14px;border-radius:8px}h1{font-size:20px;margin:0}.muted{color:#7a8278}.tot{text-align:right;font-size:16px}</style>`;
+  return `${st}<div class="qt-cc">
+    <div class="qt-cc-h"><div><h1 class="qt-brand">OnePort<b>365</b></h1><div class="muted">25 Marina Street, Lagos Island, Lagos, Nigeria</div></div>
+      <div class="qt-cc-r"><b>${q.id}${q.version>1?` · v${q.version}`:''}</b><div class="muted">Issued ${OP.fmt.dateLong(q.sentAt||q.issued)}</div><div class="qt-valid">Valid until ${OP.fmt.dateLong(validUntil(q))}</div></div></div>
+    <p><b>${esc(companyName(q.companyId))}</b>${c?` · ${esc(c.name)} · ${esc(r.email||c.email)}`:''}<br>${esc(r.service||'')} · ${esc(r.origin||'')} → ${esc(r.destination||'')} · ${esc(r.incoterm||'')}${q.carrier?` · ${esc(q.carrier)}`:''}${q.transit?` · ${esc(q.transit)} transit`:''}</p>
+    ${secs.map(s => { const ls = q.charges.filter(x => x.section === s); return `<h4 class="qt-cc-s">${s}</h4><table class="tbl"><thead><tr><th>Description</th><th>Basis</th><th class="n num">Qty</th><th class="n num">Unit price</th><th class="n num">Total</th></tr></thead><tbody>${ls.map(x => `<tr><td>${esc(x.desc)}</td><td>${esc(x.basis)}</td><td class="n num">${x.qty}</td><td class="n num">${fm(x.sell, x.cur||q.currency)}</td><td class="n num">${fm(x.sell*x.qty, x.cur||q.currency)}</td></tr>`).join('')}</tbody></table>`; }).join('')}
+    <p class="tot qt-cc-t">${t.discount?`Discount −${fm(t.discount,q.currency)}<br>`:''}Total <b>${fm(t.total, q.currency)}</b>${t.mixed?`<br><span class="muted small">Converted at $1 = ₦${OP.fmt.num(q.fx)}</span>`:''}</p>
+    ${q.notes?`<p><b>Note:</b> ${esc(q.notes)}</p>`:''}
+    <div class="red qt-red"><span><b>NOTE:</b> Duty and tax advised are subject to verification and assessment by NCS upon arrival of cargo. 7.5% VAT will be applicable at the time of invoicing. Please note this offer is firm for acceptance within 48hours, otherwise above offer will be considered as invalid. Storage / detention / demurrage charges (if any) are as per receipted.</span></div>
+    ${q.terms?`<p>${esc(q.terms)}</p>`:''}<h4 class="qt-cc-s">OnePort365 terms and conditions</h4><ol class="qt-terms">${(q.termsList||TERMS).map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`;
+}
+function previewModal(q){
+  const r = OP.rfq(q.rfqId) || {};
+  OP.modal({ title:`${q.id} · customer copy`, sub:'What the customer receives. Cost and margin are never shown.', size:'xwide', body: customerHtml(q, r, true),
+    actions:[{label:'Close'},{label:'Download', kind:'dark', icon:'download', onClick:() => {
+      try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`<!doctype html><meta charset="utf-8"><title>${q.id}</title>` + customerHtml(q, r, false)], {type:'text/html'})); a.download = `${q.id}-customer-copy.html`; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); } catch(e) {}
+      OP.toast(`Customer copy of ${q.id} downloaded. Print it to PDF from your browser.`); return false; }}]});
+}
+function activityDrawer(q){
+  const t = totals(q);
+  OP.drawer({ eyebrow:'Quote', title:`${q.id} · activity`, body:`<div class="stack">
+    ${(q.versions||[]).length ? `<section class="card card-pad"><div class="card-title">Versions</div><div class="qt-vers">
+      <div class="qt-ver on"><b>v${q.version}</b><span>Current · ${esc(statusLabel(q))}</span><b class="tnum">${fm(t.total,q.currency)}</b></div>
+      ${[...q.versions].reverse().map((v,i) => `<button class="qt-ver" data-ver="${q.versions.length-1-i}"><b>v${v.version}</b><span>${esc(v.status)} · ${OP.fmt.date(v.at)}</span><b class="tnum">${fm(v.total, v.currency)}</b></button>`).join('')}</div></section>` : ''}
+    <section class="card card-pad"><div class="card-title">Activity</div><ol class="qt-tl">${[...(q.history||[])].reverse().map(h => `<li><span class="qt-dot"></span><div><div>${esc(h.text)}</div><div class="muted xs">${h.by?esc(userName(h.by))+' · ':''}${OP.fmt.dateTime(h.at)}</div></div></li>`).join('')}</ol></section></div>`,
+    onOpen(root){ OP.qsa('[data-ver]', root).forEach(b => b.onclick = () => versionModal(q, q.versions[+b.dataset.ver])); } });
+}
+
+
 const kv = (k, v) => `<div><div class="k">${k}</div><div class="v">${v || '—'}</div></div>`;
 const cCount = r => (r.containers||[]).reduce((s,c) => s + (+c.count||0), 0) || (r.haulage?.count) || 1;
 function chg(r){ const a = r.air; if (!a) return null; const vol = a.pieces && a.l && a.w && a.h ? a.pieces*a.l*a.w*a.h/6000 : 0; return Math.max(+a.weight||0, vol); }
@@ -7390,8 +7540,12 @@ function cargoSummary(r){
 }
 
 /* ---------- "Add from rates" drawer (reads OP.data.rates, seeded by the Rates module) ---------- */
-function rateModes(r){
+function rateModes(r, section){
   const k = svcKind(r.service);
+  if (section === 'Ocean Freight') return { mode:['ocean'], load: k === 'lcl' ? 'LCL' : k === 'fcl' ? 'FCL' : null, label:'Ocean freight' };
+  if (section === 'Air Freight') return { mode:['air'], load:null, label:'Air freight' };
+  if (section === 'Haulage') return { mode:[r.shipmentType === 'Export' ? 'exportHaulage' : 'importHaulage', 'exportHaulage','importHaulage'], load:null, label:'Haulage', loose:true };
+  if (section === 'Origin Charges' || section === 'Other Charges') return { mode:['other'], load:null, label: section === 'Origin Charges' ? 'Origin charges' : 'Other charges', loose:true };
   return k === 'fcl' ? { mode:['ocean'], load:'FCL', label:'Ocean FCL' } : k === 'lcl' ? { mode:['ocean'], load:'LCL', label:'Ocean LCL' } : k === 'roro' ? { mode:['ocean'], load:null, label:'Ocean' }
     : k === 'air' ? { mode:['air'], load:null, label:'Air freight' } : k === 'haul' ? { mode:[r.shipmentType === 'Export' ? 'exportHaulage' : 'importHaulage', 'exportHaulage','importHaulage'], load:null, label:'Haulage' }
     : { mode:['other'], load:null, label:'Other charges' };
@@ -7409,11 +7563,12 @@ function linesFromRate(rt, r){
   const groups = {}; ctrs.forEach(c => { const key = sizeKey(c); groups[key] = (groups[key]||0) + (+c.count||1); });
   return Object.entries(groups).map(([key, n]) => mk(`${rt.carrier} ${label} ${key === '40HC' ? '40HC' : key + 'FT'}`, 'Per container', n, +(p[key] ?? p['40'] ?? p['20'] ?? 0)));
 }
-function ratesDrawer(r, w, done){
+function ratesDrawer(r, w, section, done){
   const all = Array.isArray(D.rates) ? D.rates : [];
-  const m = rateModes(r), oc = code(r.origin), dc = code(r.destination);
+  const m = rateModes(r, section), oc = code(r.origin), dc = code(r.destination);
   const pool = all.filter(x => m.mode.includes(x.mode) && (!m.load || !x.load || x.load === m.load));
-  const onRoute = x => (!oc || x.origin?.code === oc || (x.origin?.name && r.origin?.includes(x.origin.name))) && (!dc || x.destination?.code === dc || (x.destination?.name && r.destination?.includes(x.destination.name)));
+  const ends = [oc, dc].filter(Boolean);
+  const onRoute = x => m.loose ? (!ends.length || ends.includes(x.origin?.code) || ends.includes(x.destination?.code)) : (!oc || x.origin?.code === oc || (x.origin?.name && r.origin?.includes(x.origin.name))) && (!dc || x.destination?.code === dc || (x.destination?.name && r.destination?.includes(x.destination.name)));
   const st = { route: pool.some(onRoute), q:'', picked:new Set() };
   const today = OP.fmt.iso(OP.TODAY);
   const body = OP.h(`<div class="qt-rd"></div>`);
@@ -7445,7 +7600,7 @@ function ratesDrawer(r, w, done){
   foot.querySelector('[data-x]').onclick = dr.close;
   foot.querySelector('[data-add]').onclick = () => {
     const picked = pool.filter(x => st.picked.has(x.id)); let added = 0;
-    picked.forEach(x => { linesFromRate(x, r).forEach(l => { w.charges.push(l); added++; }); if (!w.carrier) w.carrier = x.carrier || ''; if (!w.transit && x.transitDays != null) w.transit = `${x.transitDays} days`; if ((w.freeDays === '' || w.freeDays == null) && x.freeDays != null) w.freeDays = x.freeDays; });
+    picked.forEach(x => { linesFromRate(x, r).forEach(l => { w.charges.push({ ...l, section }); added++; }); if (!w.carrier) w.carrier = x.carrier || ''; if (!w.transit && x.transitDays != null) w.transit = `${x.transitDays} days`; if ((w.freeDays === '' || w.freeDays == null) && x.freeDays != null) w.freeDays = x.freeDays; });
     dr.close(); done(); OP.toast(`Added ${added} charge line${added===1?'':'s'} from rates`);
   };
   paintRd();
@@ -7453,138 +7608,7 @@ function ratesDrawer(r, w, done){
 
 /* ======================================================================
    DOCUMENT  (#quotes--<id>)
-   ====================================================================== */
-function renderDoc(el, q){
-  if (!OP.can('quotes.view')) return denied(el);
-  OP.setCrumbs([{label:'Quotes', href:OP.link('quotes')}, {label:q.id}]);
-  document.title = q.id + ' · Quotes · OnePort 365 Backoffice';
-  const r = OP.rfq(q.rfqId) || {}, deal = OP.deal(q.dealId), t = totals(q), k = svcKind(r.service||''), lp = lapsed(q);
-  const cust = ui.view === 'customer', ship = q.shipmentId && OP.shipment(q.shipmentId);
-  const pending = needsApproval(q), approvalOk = !t.below || q.approval?.status === 'Approved';
-  const contact = OP.contact(r.contactId);
-  // primary + secondary actions per status
-  const B = (id, label, kind, icon, ok, why, extra='') => `<button class="btn btn-${kind} btn-sm" id="${id}" ${ok===true?'':`disabled title="${esc(why)}"`} ${extra}>${icon?I(icon,16):''}${label}</button>`;
-  let acts = '';
-  const c = canBuild();
-  if (q.status === 'Draft') acts = `<a class="btn btn-outline btn-sm" ${c?`href="${OP.link('quotes',q.id,'edit')}"`:`aria-disabled="true" title="${esc(no('edit quotes'))}"`}>${I('edit',15)}Edit</a>` + B('qt-mready','Mark ready','primary','check', c && approvalOk ? true : false, !c ? no('build quotes') : pending ? 'Needs approval first' : 'Approval was rejected. Edit the prices and resubmit.');
-  if (q.status === 'Ready') acts = `<a class="btn btn-outline btn-sm" ${c?`href="${OP.link('quotes',q.id,'edit')}"`:`aria-disabled="true" title="${esc(no('edit quotes'))}"`}>${I('edit',15)}Edit</a>` + B('qt-send','Send to customer','primary','send', c ? true : false, no('send quotes'));
-  if (q.status === 'Sent') acts = B('qt-decl','Record declined','outline','thumbDown', c ? true : false, no('record customer decisions')) + B('qt-acc','Record accepted','primary','thumbUp', c && !lp ? true : false, !c ? no('record customer decisions') : 'Validity has lapsed. Extend it or expire the quote.');
-  if (q.status === 'Accepted') acts = ship ? `<a class="btn btn-primary btn-sm" href="${OP.link('shipments',ship.id)}">${I('ship',16)}Open ${ship.id}</a>` : B('qt-ship','Create shipment','primary','ship', c || OP.can('shipments.edit') ? true : false, no('create shipments'));
-  if (q.status === 'Declined' || q.status === 'Expired') acts = B('qt-dup2','Duplicate as new draft','primary','copy', c ? true : false, no('build quotes'));
-  const lines = q.charges.map(ch => ({ ...ch, cur: ch.cur || q.currency }));
-  el.innerHTML = `<div class="qt qt-docpage">
-    <a class="back" href="${OP.link('quotes')}">${I('arrowLeft',16)} Back to Quotes</a>
-    <div class="qt-dcols">
-      <section class="card qt-main">
-        <div class="qt-bar">
-          <div class="qt-bar-t"><div class="row-tight" style="flex-wrap:wrap"><h2>${q.id}</h2>${q.version>1?OP.chip('v'+q.version,'grey'):''}${chip(q)}</div>
-            <div class="muted small">${esc(companyName(q.companyId))} · ${esc(routeOf(r))}</div></div>
-          <div class="row-tight qt-bar-a">
-            <div class="seg light qt-seg" role="group" aria-label="View"><button class="${cust?'':'on'}" data-v="internal">Internal</button><button class="${cust?'on':''}" data-v="customer">Customer copy</button></div>
-            <button class="btn btn-outline btn-sm btn-icon" id="qt-more" aria-label="More actions">${I('moreV',18)}</button>
-            ${acts}
-          </div>
-        </div>
-        <div class="qt-doc"><div class="qt-paper">
-          ${!cust && pending ? `<div class="qt-call warn">${I('alert',18)}<div><b>Below the ${FLOOR*100}% margin floor.</b> Overall margin ${pct(t.margin)}${t.low?`; lowest line ${esc(t.low.desc)} at ${pct(t.low.m)}`:''}. ${esc(userName(q.approval.requestedBy))} asked for approval ${OP.fmt.dateTime(q.approval.at)}. A Sales Manager must approve it before it can be sent.
-              <div class="row-tight" style="margin-top:10px">${B('qt-approve','Approve','dark','check', canApprove() ? true : false, no('approve below-margin quotes'))}${B('qt-reject','Reject','danger-outline','x', canApprove() ? true : false, no('approve below-margin quotes'))}</div></div></div>` : ''}
-          ${!cust && q.approval?.status === 'Approved' ? `<div class="qt-call info">${I('shield',18)}<div>Approved below the floor by <b>${esc(userName(q.approval.by))}</b> on ${OP.fmt.dateTime(q.approval.decidedAt)}${q.approval.note?`: “${esc(q.approval.note)}”`:''}.</div></div>` : ''}
-          ${!cust && q.approval?.status === 'Rejected' ? `<div class="qt-call bad">${I('x',18)}<div><b>Approval rejected</b> by ${esc(userName(q.approval.by))}: “${esc(q.approval.note)}”. Edit the prices and save to ask again.</div></div>` : ''}
-          ${q.status === 'Declined' ? `<div class="qt-call bad">${I('thumbDown',18)}<div><b>Declined${q.declineReason?`: ${esc(q.declineReason)}`:''}.</b> ${esc(q.declineNote||'')}</div></div>` : ''}
-          ${lp ? `<div class="qt-call bad">${I('clock',18)}<div><b>Validity ended ${OP.fmt.dateLong(validUntil(q))}.</b> The customer can no longer accept this quote. ${q.status==='Sent'?'Extend the validity or mark it expired.':'Edit it to set a new date.'}
-              ${q.status === 'Sent' ? `<div class="row-tight" style="margin-top:10px">${B('qt-extend','Extend validity','dark','calendar', c ? true : false, no('edit quotes'))}${B('qt-expire2','Mark expired','danger-outline','clock', c ? true : false, no('edit quotes'))}</div>` : ''}</div></div>` : ''}
-          ${q.status === 'Accepted' ? `<div class="qt-call ok">${I('check',18,2.2)}<div><b>Accepted${q.acceptedAt?` on ${OP.fmt.dateLong(q.acceptedAt)}`:''}.</b> ${ship ? `Shipment <a class="link" href="${OP.link('shipments',ship.id)}">${ship.id}</a> is ${esc(ship.status.toLowerCase())}.` : 'Create the shipment to hand it to Operations.'} This quote is locked.</div></div>` : ''}
-          ${deal ? `<div class="qt-deal">${I('link',16)}<span>Linked deal</span><a class="link" href="${OP.link('crm','deal',deal.id)}">${deal.id}</a><span class="muted">· ${esc(deal.name)} · ${({prospect:'Prospect',contacted:'Contacted',qualified:'Qualified',quote:'Quote Issued',closed:'Closed'})[deal.stage]}${deal.outcome?` (${deal.outcome})`:''}</span></div>` : ''}
-          <div class="qt-lh">
-            <div><div class="qt-brand">OnePort<b>365</b></div><div class="qt-addr">25 Marina Street, Lagos Island<br>Lagos, Nigeria · quotes@oneport365.com</div></div>
-            <div class="qt-lh-r"><div class="qt-no">${q.id}${q.version>1?` · v${q.version}`:''}</div>
-              <div class="small muted">${q.status==='Draft'||q.status==='Ready'?'Prepared':'Issued'}: ${OP.fmt.dateLong(q.sentAt||q.issued)}</div>
-              <div class="qt-valid ${lp?'red':''}">Valid until ${OP.fmt.dateLong(validUntil(q))}</div>
-              <div class="small muted">Prepared by ${esc(userName(q.preparedById))}</div></div>
-          </div>
-          <details class="qt-acc" open><summary><b>Booking details</b><a class="link small" href="${OP.link('rfq',r.id)}">${esc(r.id||'')}</a>${I('chevDown',16)}</summary>
-            <div class="kv c4">
-              ${kv('Company name', `<b>${esc(companyName(q.companyId))}</b>`)}${kv('Customer name', esc(contact?.name))}${kv('Email address', esc(r.email||contact?.email))}${kv('Service type', esc(`${r.shipmentType||''} ${r.service||''}`.trim()))}
-              ${kv(k==='haul'?'Pickup':k==='air'?'Airport of departure':'Port of loading', esc(r.origin))}${kv(k==='haul'?'Delivery':k==='air'?'Airport of destination':'Port of destination', esc(r.destination))}${kv('Incoterms', esc(r.incoterm))}${kv('Total value of goods', esc(r.goodsValue))}
-              ${kv('Cargo', esc(cargoSummary(r)))}${kv('Carrier', esc(q.carrier))}${kv('Transit time', esc(q.transit))}${kv('Free days', q.freeDays!=null?`${q.freeDays} days`:'—')}
-            </div></details>
-          <div class="qt-sect">Charges</div>
-          <div class="table-wrap qt-dtw"><table class="tbl qt-dtbl"><thead><tr><th>Description</th><th>Basis</th><th class="num">Qty</th>${cust?'<th class="num">Unit price</th>':'<th class="num">Unit cost</th><th class="num">Margin</th><th class="num">Unit sell</th>'}<th class="num">Total</th></tr></thead>
-            <tbody>${lines.map(ch => { const m = +ch.cost>0 ? ch.sell/ch.cost-1 : null; return `<tr><td class="strong">${esc(ch.desc)}</td><td>${esc(ch.basis)}</td><td class="num">${OP.fmt.num(ch.qty, ch.qty%1?1:0)}</td>
-              ${cust ? `<td class="num">${fm(ch.sell, ch.cur)}</td>` : `<td class="num">${fm(ch.cost, ch.cur)}</td><td class="num ${m!=null&&m<FLOOR-1e-9?'red strong':''}">${pct(m)}</td><td class="num">${fm(ch.sell, ch.cur)}</td>`}
-              <td class="num gold strong">${fm(ch.sell*ch.qty, ch.cur)}</td></tr>`; }).join('')}</tbody></table></div>
-          <div class="qt-totals">
-            ${t.discount ? `<div><span>Sub total</span><b>${fm(t.sell, q.currency)}</b></div><div><span>Discount</span><b>−${fm(t.discount, q.currency)}</b></div>` : ''}
-            <div class="qt-grand"><span>Total</span><b>${fm(t.total, q.currency)}</b></div>
-            ${!cust ? `<div class="muted"><span>Cost ${fm(t.cost, q.currency)} · profit ${fm(t.profit, q.currency)}</span><b class="${t.below?'red':'green'}">${pct(t.margin)}</b></div>` : ''}
-            ${t.mixed ? `<div class="muted xs"><span>Converted at $1 = ₦${OP.fmt.num(q.fx)}${lines.some(l=>l.cur==='EUR'||l.cur==='GBP')||['EUR','GBP'].includes(q.currency)?` · $1 = €${FX.EUR} = £${FX.GBP}`:''}</span></div>` : ''}
-          </div>
-          ${q.notes ? `<p class="qt-cnote"><b>Note:</b> ${esc(q.notes)}</p>` : ''}
-          <div class="qt-red">${I('alert',18)}<span><b>NOTE:</b> Duty and tax advised are subject to verification and assessment by NCS upon arrival of cargo. 7.5% VAT applies at the time of invoicing. This offer is firm for acceptance until the validity date above, otherwise it is considered invalid. Storage, detention and demurrage charges (if any) are as per receipt.</span></div>
-          ${q.terms ? `<div class="qt-sect">Quote terms</div><p class="qt-terms-p">${esc(q.terms)}</p>` : ''}
-          <div class="qt-sect">OnePort365 terms and conditions</div>
-          <ol class="qt-terms">${TERMS.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
-        </div></div>
-      </section>
-      <aside class="stack qt-side">
-        <section class="card card-pad">
-          <div class="card-title">Summary</div>
-          <div class="qt-sumrows">
-            <div class="qt-tot"><span>Quote total</span><b class="tnum">${fm(t.total, q.currency)}</b></div>
-            <div><span>Cost</span><b class="tnum">${fm(t.cost, q.currency)}</b></div>
-            <div><span>Profit</span><b class="tnum ${t.profit<0?'red':'green'}">${fm(t.profit, q.currency)}</b></div>
-            <div><span>Margin on cost</span><b class="tnum ${t.below?'red':''}">${pct(t.margin)}</b></div>
-            <div><span>Valid until</span><b class="${lp?'red':''}">${OP.fmt.dateLong(validUntil(q))}</b></div>
-          </div>
-          <div class="qt-meter" aria-hidden="true"><span style="width:${Math.max(0,Math.min(1,(t.margin||0)/.4))*100}%" class="${t.below?'bad':''}"></span><i style="left:${FLOOR/.4*100}%"></i></div>
-          <div class="qt-meter-l"><span>0%</span><span>Floor ${FLOOR*100}%</span><span>40%</span></div>
-        </section>
-        <section class="card card-pad">
-          <div class="card-title">Linked records</div>
-          <div class="qt-links">
-            <a href="${OP.link('rfq',r.id)}">${I('rfq',16)}<span><small>RFQ</small><b>${esc(r.id||'—')}</b></span>${OP.chip(({New:'New',Pricing:'In pricing',Quoted:'Quoted',Expired:'Expired',Cancelled:'Cancelled'})[r.status]||r.status||'', ({New:'blue',Pricing:'gold',Quoted:'green',Expired:'red'})[r.status]||'grey')}</a>
-            ${deal ? `<a href="${OP.link('crm','deal',deal.id)}">${I('crm',16)}<span><small>Deal</small><b>${deal.id}</b></span><span class="gold strong tnum">${OP.fmt.money(deal.amount)}</span></a>` : ''}
-            <a href="${OP.link('crm','company',q.companyId)}">${I('building',16)}<span><small>Customer</small><b>${esc(companyName(q.companyId))}</b></span></a>
-            ${ship ? `<a href="${OP.link('shipments',ship.id)}">${I('ship',16)}<span><small>Shipment</small><b>${ship.id}</b></span>${OP.chip(ship.status, ship.status==='Active'?'green':'grey')}</a>` : ''}
-          </div>
-          <div class="qt-people">${OP.who(q.ownerId)}<span class="muted xs">Sales owner</span></div>
-          <div class="qt-people">${OP.who(q.preparedById)}<span class="muted xs">Prepared by</span></div>
-        </section>
-        ${q.versions && q.versions.length ? `<section class="card card-pad"><div class="card-title">Versions</div><div class="qt-vers">
-          <div class="qt-ver on"><b>v${q.version}</b><span>Current · ${esc(STATUS_CHIP[q.status]?.[0]||q.status)}</span><b class="tnum">${fm(t.total,q.currency)}</b></div>
-          ${[...q.versions].reverse().map((v,i) => `<button class="qt-ver" data-ver="${q.versions.length-1-i}"><b>v${v.version}</b><span>${esc(v.status)} · ${OP.fmt.date(v.at)}</span><b class="tnum">${fm(v.total, v.currency)}</b></button>`).join('')}</div></section>` : ''}
-        <section class="card card-pad">
-          <div class="card-title">Activity</div>
-          <ol class="qt-tl">${[...(q.history||[])].reverse().map(h => `<li><span class="qt-dot"></span><div><div>${esc(h.text)}</div><div class="muted xs">${h.by?esc(userName(h.by))+' · ':''}${OP.fmt.dateTime(h.at)}</div></div></li>`).join('')}</ol>
-        </section>
-      </aside>
-    </div></div>`;
-  const $ = s => el.querySelector(s), on = (s, fn) => { const n = $(s); if (n) n.onclick = fn; };
-  OP.qsa('.qt-seg button', el).forEach(b => b.onclick = () => { ui.view = b.dataset.v; renderDoc(el, q); });
-  on('#qt-mready', () => markReady(q));
-  on('#qt-send', () => sendModal(q));
-  on('#qt-acc', () => acceptModal(q));
-  on('#qt-decl', () => declineModal(q));
-  on('#qt-ship', () => shipmentModal(q));
-  on('#qt-dup2', () => duplicate(q));
-  on('#qt-approve', () => approvalModal(q, true));
-  on('#qt-reject', () => approvalModal(q, false));
-  on('#qt-extend', () => extendModal(q));
-  on('#qt-expire2', () => expire(q));
-  OP.qsa('[data-ver]', el).forEach(b => b.onclick = () => versionModal(q, q.versions[+b.dataset.ver]));
-  on('#qt-more', e => {
-    const items = [];
-    if (q.status === 'Sent') items.push({ label:'Revise quote (new version)', icon:'edit', onClick: () => revise(q) }, { label:'Extend validity', icon:'calendar', onClick: () => extendModal(q) });
-    if (['Draft','Ready'].includes(q.status)) items.push({ label:'Edit quote', icon:'edit', onClick: () => c ? OP.go('quotes',q.id,'edit') : OP.toast(no('edit quotes'),'error') });
-    items.push({ label:'Duplicate as new draft', icon:'copy', onClick: () => duplicate(q) });
-    items.push({ label: cust ? 'Show internal view' : 'Show customer copy', icon:'eye', onClick: () => { ui.view = cust ? 'internal' : 'customer'; renderDoc(el, q); } });
-    items.push({ label:'Download customer copy', icon:'download', onClick: () => download(q) });
-    if (['Draft','Ready','Sent'].includes(q.status)) items.push('-', { label:'Mark as expired', icon:'clock', danger:true, onClick: () => expire(q) });
-    OP.menu(e.currentTarget, items);
-  });
-}
 
-/* ---------- actions ---------- */
 function guard(perm = 'quotes.create', what = 'change quotes'){ if (OP.can(perm)) return true; OP.toast(no(what), 'error'); return false; }
 function done(q, msg){ OP.emit('data', { type:'quote', id:q.id }); OP._renderRail?.(); if (msg) OP.toast(msg); OP.refresh(); }
 function markReady(q){
@@ -7689,7 +7713,7 @@ function revise(q){
     onConfirm: () => {
       q.versions = q.versions || []; q.versions.push({ version:q.version, status:STATUS_CHIP[q.status]?.[0] || q.status, at:nowIso(), sentAt:q.sentAt, total:totals(q).total, currency:q.currency, charges:JSON.parse(JSON.stringify(q.charges)), validUntil:validUntil(q) });
       q.version += 1; q.status = 'Draft'; q.sentAt = null; hist(q, `Version ${q.version} started (v${q.version-1} kept in history)`);
-      OP.emit('data', { type:'quote', id:q.id }); OP.toast(`Version ${q.version} of ${q.id} started`); OP.go('quotes', q.id, 'edit');
+      OP.emit('data', { type:'quote', id:q.id }); OP.toast(`Version ${q.version} of ${q.id} started`); OP.go('quotes', q.id);
     }});
 }
 function versionModal(q, v){
@@ -7708,7 +7732,7 @@ function duplicate(q){
   if (r) { r.quoteIds = r.quoteIds || []; r.quoteIds.push(n.id); (r.history=r.history||[]).push({ at:nowIso(), by:D.currentUserId, text:`Quote ${n.id} duplicated from ${q.id}` }); }
   const deal = OP.deal(n.dealId); if (deal) { deal.quoteIds = deal.quoteIds || []; deal.quoteIds.push(n.id); }
   OP.emit('data', { type:'quote', id:n.id }); OP._renderRail?.();
-  OP.toast(`${n.id} created from ${q.id}`); OP.go('quotes', n.id, 'edit');
+  OP.toast(`${n.id} created from ${q.id}`); OP.go('quotes', n.id);
 }
 function download(q){
   const r = OP.rfq(q.rfqId) || {}, t = totals(q);
@@ -7738,8 +7762,8 @@ function shipmentModal(q){
       const etd = root.querySelector('#sh-etd').value || null, eta = root.querySelector('#sh-eta').value || null;
       if (etd && eta && eta < etd) { const f = root.querySelector('#sh-eta').closest('.field'); f.classList.add('err'); f.querySelector('.err-msg').hidden = false; return false; }
       const t = totals(q), usd = n => q.currency === 'USD' ? n : n / rate(q.currency, q);
-      const id = nextShipmentId();
-      const s = { id, dealId:q.dealId, quoteId:q.id, companyId:q.companyId, customer: deal?.name || companyName(q.companyId), mode, serviceType:svc, route:routeOf(r), status:'Active',
+      const id = nextShipmentId(mode, r.branch);
+      const s = { id, dealId:q.dealId, quoteId:q.id, companyId:q.companyId, customer: deal?.name || companyName(q.companyId), mode, serviceType:svc, route:routeOf(r), status:'Pending',
         ownerId: root.querySelector('#sh-o').value, supportingOwnerIds:[], carrier:q.carrier||null, vessel:null, bl:r.bl||null, containers, etd, eta, created:OP.fmt.iso(OP.TODAY),
         sell: Math.round(usd(t.total)), budget: Math.round(usd(t.cost)), currency:'USD', rfqId:r.id };
       D.shipments.push(s);
@@ -7755,21 +7779,25 @@ function shipmentModal(q){
 /* ======================================================================
    register
    ====================================================================== */
+
+/* ======================================================================
+   register
+   ====================================================================== */
 OP.register('quotes', {
   title:'Quotes', icon:'quote',
   badge: () => D.quotes.filter(q => q.status === 'Draft' && needsApproval(q)).length || null,
   render(el, parts){
     const [a, b] = parts;
-    if (!a) return renderList(el);
+    if (!a) return master(el, null);
     if (a === 'new') {
-      const r = b && OP.rfq(b);
-      if (!r) { if (!b) { renderList(el); return newQuoteModal(); } return notFound(el, b, 'RFQ'); }
-      return renderBuilder(el, r, null);
+      if (!b) { master(el, null); return newQuoteModal(); }
+      const r = OP.rfq(b); if (!r) return notFound(el, b, 'RFQ');
+      if (!canBuild()) { master(el, null); return OP.toast(no('build quotes'), 'error'); }
+      if (r.status === 'Cancelled') { OP.toast(`${r.id} is cancelled. Reopen it before you price it.`, 'error'); return OP.go('rfq', r.id); }
+      return master(el, { rfq:r });
     }
-    const q = OP.quote(a);
-    if (!q) return notFound(el, a);
-    if (b === 'edit') { const r = OP.rfq(q.rfqId); if (!r) return notFound(el, q.rfqId, 'RFQ'); return renderBuilder(el, r, q); }
-    renderDoc(el, q);
+    const q = OP.quote(a); if (!q) return notFound(el, a);
+    master(el, { q });
   }
 });
 })();
