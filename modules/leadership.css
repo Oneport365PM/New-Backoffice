@@ -142,3 +142,6 @@
 .ld-circ.breached{border:2px solid var(--bad)}
 .ld-circ.atrisk{border:2px solid var(--gold)}
 .ld-circ.done.l1{background:var(--gold);border-color:var(--gold);color:var(--rail)}
+/* status column: let long escalation chips wrap instead of clipping */
+.ld-step{grid-template-columns:32px minmax(0,1.4fr) minmax(0,1fr) minmax(0,.9fr) minmax(112px,128px)}
+.ld-step .chip{white-space:normal;text-align:center;line-height:1.25;max-width:100%}
