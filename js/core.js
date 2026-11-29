@@ -143,9 +143,9 @@ OP.emit = (evt, payload) => (subs[evt]||[]).slice().forEach(fn => { try { fn(pay
 /* ---------- module registry + router ----------
    Hash format (letters/digits/hyphens only, so links survive sharing):
      #<module>                 e.g. #crm
-     #<module>--<a>--<b>       e.g. #crm--deal--OP-26-11-023, #shipments--ZELO000004
+     #<module>--<a>--<b>       e.g. #crm--deal--OP-2026-016, #shipments--ZELO000004
    OP.register('crm', { title:'CRM', icon:'crm', render(el, parts, ctx){...}, crumbs?(parts) })
-   OP.go('crm','deal','OP-26-11-023')  or  OP.go('#crm--deal--OP-26-11-023')
+   OP.go('crm','deal','OP-2026-016')  or  OP.go('#crm--deal--OP-2026-016')
 */
 OP.RAIL = ['crm','rates','users','shipments','rfq','quotes','finance','leadership'];
 OP.register = (key, def) => { OP.modules[key] = Object.assign({ key }, def); if (OP._booted) OP._renderRail(); };
@@ -279,7 +279,7 @@ OP._openNotifs = () => {
 /* ---------- shell ---------- */
 OP._renderRail = () => {
   const nav = OP.qs('#rail-items'); if (!nav) return;
-  nav.innerHTML = OP.RAIL.map(k => { const m = OP.modules[k]; if (!m) return ''; const badge = m.badge?.(); return `<a class="r-item" data-mod="${k}" href="${OP.link(k)}" aria-label="${OP.esc(m.title)}">${OP.icon(m.icon||'info',21,1.8)}<span class="r-label">${OP.esc(m.title)}</span>${badge?`<span class="r-badge">${badge}</span>`:''}</a>`; }).join('');
+  nav.innerHTML = OP.RAIL.map(k => { const m = OP.modules[k]; if (!m) return ''; const badge = m.badge?.(); return `<a class="r-item" data-mod="${k}" href="${OP.link(k)}" aria-label="${OP.esc(m.title)}">${OP.icon(m.icon||'info',21,1.8)}<span class="r-label">${OP.esc(m.title)}</span></a>`; }).join('');
   OP.qsa('.r-item', nav).forEach(a => {
     a.classList.toggle('on', OP.current?.mod === a.dataset.mod);
     a.addEventListener('mouseenter', () => { if (OP.qs('.app').classList.contains('rail-open')) return; const r = a.getBoundingClientRect(); const t = OP.h(`<div class="r-tip">${OP.esc(a.getAttribute('aria-label'))}</div>`); t.style.top = (r.top + r.height/2 - 14)+'px'; a.closest('.rail').append(t); a._tip = t; });

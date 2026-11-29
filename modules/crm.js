@@ -84,48 +84,48 @@ const BRIAN_DOCS = { cac: doc('Brians_logistics_CAC.pdf', 205000), tax: doc('Bri
 const kycDone = (cls) => ({ cls: [cls], onb: ['framework', 'wc', ...(cls === 'credit' ? ['dd'] : []), 'deviation', 'documented'], clr: ['clear'] });
 
 D.financeReviews = D.financeReviews || {
-  'OP-26-11-023': { status: 'cleared', a: kycDone('adv'), sentBy: 'u-ka', sentAt: '2026-11-04T11:40', from: 'Contacted', terms: 'adv', termsNote: '90% upfront, balance on delivery', docs: MANUCHAR_DOCS,
+  'OP-2026-016': { status: 'cleared', a: kycDone('adv'), sentBy: 'u-ka', sentAt: '2026-11-04T11:40', from: 'Contacted', terms: 'adv', termsNote: '90% upfront, balance on delivery', docs: MANUCHAR_DOCS,
     reviewedBy: 'u-fa', reviewedAt: '2026-11-04T16:05', finComment: 'Advance terms confirmed. Collect the 90% before the NAFDAC permit is filed.', openedBy: 'u-fa', openedAt: '2026-11-04T13:10', used: true, mailedTo: FINANCE_MAIL },
-  'OP-26-11-033': { status: 'cleared', a: kycDone('adv'), sentBy: 'u-ka', sentAt: '2026-11-04T10:20', from: 'Prospect', terms: 'adv', docs: MANUCHAR_DOCS,
+  'OP-2026-017': { status: 'cleared', a: kycDone('adv'), sentBy: 'u-ka', sentAt: '2026-11-04T10:20', from: 'Prospect', terms: 'adv', docs: MANUCHAR_DOCS,
     reviewedBy: 'u-fa', reviewedAt: '2026-11-04T14:55', openedBy: 'u-fa', openedAt: '2026-11-04T12:30', used: true, mailedTo: FINANCE_MAIL },
-  'OP-26-10-014': { status: 'pending', sentBy: 'u-go', sentAt: '2026-11-11T09:05', from: 'Contacted', terms: 'credit', termsNote: '30 days from invoice', docs: CHEVRON_DOCS, mailedTo: FINANCE_MAIL,
+  'OP-2026-011': { status: 'pending', sentBy: 'u-go', sentAt: '2026-11-11T09:05', from: 'Contacted', terms: 'credit', termsNote: '30 days from invoice', docs: CHEVRON_DOCS, mailedTo: FINANCE_MAIL,
     note: 'Customer procurement policy only allows 30-day credit. Needs Internal Control credit assessment.', openedBy: 'u-to', openedAt: '2026-11-12T10:20' },
-  'OP-26-11-020': { status: 'pending', sentBy: 'u-ku', sentAt: '2026-11-27T15:40', from: 'Prospect', terms: 'new', docs: BRIAN_DOCS, mailedTo: FINANCE_MAIL, note: 'First haulage job for this customer. Happy to pay upfront.' },
-  'OP-26-11-028': { status: 'cleared', a: kycDone('new'), sentBy: 'u-ft', sentAt: '2026-11-27T14:10', from: 'Contacted', terms: 'new', docs: FUAD_DOCS, mailedTo: FINANCE_MAIL,
+  'OP-2026-018': { status: 'pending', sentBy: 'u-ku', sentAt: '2026-11-27T15:40', from: 'Prospect', terms: 'new', docs: BRIAN_DOCS, mailedTo: FINANCE_MAIL, note: 'First haulage job for this customer. Happy to pay upfront.' },
+  'OP-2026-028': { status: 'cleared', a: kycDone('new'), sentBy: 'u-ft', sentAt: '2026-11-27T14:10', from: 'Contacted', terms: 'new', docs: FUAD_DOCS, mailedTo: FINANCE_MAIL,
     reviewedBy: 'u-fa', reviewedAt: '2026-11-28T09:00', openedBy: 'u-fa', openedAt: '2026-11-28T08:40', used: false, finComment: 'Cash Before Service. Invoice in full before the booking is confirmed.' },
-  'OP-26-11-027': { status: 'cleared', a: kycDone('adv'), sentBy: 'u-ku', sentAt: '2026-11-21T10:00', from: 'Contacted', terms: 'adv', docs: UGWU_DOCS, mailedTo: FINANCE_MAIL,
+  'OP-2026-026': { status: 'cleared', a: kycDone('adv'), sentBy: 'u-ku', sentAt: '2026-11-21T10:00', from: 'Contacted', terms: 'adv', docs: UGWU_DOCS, mailedTo: FINANCE_MAIL,
     reviewedBy: 'u-to', reviewedAt: '2026-11-22T12:30', openedBy: 'u-to', openedAt: '2026-11-22T11:05', used: false },
-  'OP-26-11-022': { status: 'returned', sentBy: 'u-se', sentAt: '2026-11-07T09:30', from: 'Contacted', terms: 'adv', docs: FT_DOCS, mailedTo: FINANCE_MAIL,
+  'OP-2026-019': { status: 'returned', sentBy: 'u-se', sentAt: '2026-11-07T09:30', from: 'Contacted', terms: 'adv', docs: FT_DOCS, mailedTo: FINANCE_MAIL,
     openedBy: 'u-fa', openedAt: '2026-11-07T13:00', reviewedBy: 'u-fa', reviewedAt: '2026-11-07T15:20', comment: 'The tax clearance certificate is from 2025. Upload the 2026 TCC and send again.' },
 };
 const REV = D.financeReviews;
 
 D.dealHistory = D.dealHistory || {
-  'OP-26-10-014': [
+  'OP-2026-011': [
     { t: 'Finance opened the customer profile for review', by: 'u-to', at: '2026-11-12T10:20', tag: 'Under review' },
     { t: 'Customer profile emailed to Finance for review', by: 'u-go', at: '2026-11-11T09:05', tag: 'Finance review', comment: 'Requested: Credit terms · 30 days from invoice' },
     { t: 'Moved deal from Prospect to Contacted', by: 'u-go', at: '2026-10-09T10:00', tag: 'Contacted' },
   ],
-  'OP-26-11-023': [
+  'OP-2026-016': [
     { t: 'RFQ-26-11-015 generated from this deal', by: 'u-ka', at: '2026-11-05T11:20', tag: 'RFQ', tagCls: 'link', comment: 'Ocean Freight FCL · Aarhus → Apapa' },
     { t: 'Moved deal from Contacted to Qualified', by: 'u-ka', at: '2026-11-04T16:10', tag: 'Qualified' },
     { t: 'Finance cleared the payment terms checklist', by: 'u-fa', at: '2026-11-04T16:05', tag: 'Cleared', tagCls: 'won', comment: 'Existing Advance Payment customer: minimum 90% upfront. Sales notified: ready to move to Qualified.' },
     { t: 'Customer profile emailed to Finance for review', by: 'u-ka', at: '2026-11-04T11:40', tag: 'Finance review' },
     { t: 'Moved deal from Prospect to Contacted', by: 'u-ka', at: '2026-11-03T12:30', tag: 'Contacted' },
   ],
-  'OP-26-11-033': [
+  'OP-2026-017': [
     { t: 'Moved deal from Qualified to Quote Issued', by: 'u-ka', at: '2026-11-06T10:12', tag: 'Quote Issued', comment: 'Quote sent to Ekene. Valid for 7 days.' },
     { t: 'Moved deal from Prospect to Qualified', by: 'u-ka', at: '2026-11-04T15:00', tag: 'Qualified' },
     { t: 'Finance cleared the payment terms checklist', by: 'u-fa', at: '2026-11-04T14:55', tag: 'Cleared', tagCls: 'won', comment: 'Existing Advance Payment customer: minimum 90% upfront. Sales notified: ready to move to Qualified.' },
     { t: 'Customer profile emailed to Finance for review', by: 'u-ka', at: '2026-11-04T10:20', tag: 'Finance review' },
   ],
-  'OP-26-11-028': [
+  'OP-2026-028': [
     { t: 'Finance cleared the payment terms checklist', by: 'u-fa', at: '2026-11-28T09:00', tag: 'Cleared', tagCls: 'won', comment: 'Cash Before Service. Invoice in full before the booking is confirmed.' },
     { t: 'Finance opened the customer profile for review', by: 'u-fa', at: '2026-11-28T08:40', tag: 'Under review' },
     { t: 'Customer profile emailed to Finance for review', by: 'u-ft', at: '2026-11-27T14:10', tag: 'Finance review', comment: 'Classification: New customer · Cash Before Service · 3 documents' },
     { t: 'Moved deal from Prospect to Contacted', by: 'u-ft', at: '2026-11-27T11:00', tag: 'Contacted' },
   ],
-  'OP-26-11-022': [
+  'OP-2026-019': [
     { t: 'Finance sent the profile back to sales', by: 'u-fa', at: '2026-11-07T15:20', tag: 'Sent back', tagCls: 'bad', comment: 'The tax clearance certificate is from 2025. Upload the 2026 TCC and send again.' },
     { t: 'Customer profile emailed to Finance for review', by: 'u-se', at: '2026-11-07T09:30', tag: 'Finance review' },
   ],
@@ -142,23 +142,23 @@ const A = (id, dealId, meetingType, status, date, time, subject, description, ex
     subject, description, product: extra.product || (d && d.product) || '', note: extra.note || '', duration: extra.duration || '', location: extra.location || '', priority: extra.priority || 'medium' };
 };
 D.activities = D.activities || [
-  A('act-1', 'OP-26-11-023', 'Call', 'completed', '2026-11-03', '10:00', 'Call with Ekene Abiaziem', 'Discussed the Aarhus → Apapa chemical import and the NAFDAC permit timeline.', { duration: 25, note: 'Customer wants the permit cleared before the vessel sails.' }),
-  A('act-2', 'OP-26-11-023', 'In-Person Meeting', 'scheduled', '2026-12-02', '11:30', 'Meeting with Ekene Abiaziem', 'Walk through the draft quote and the advance payment schedule.', { location: 'Manuchar office, Isolo', priority: 'high' }),
-  A('act-3', 'OP-26-11-028', 'Email', 'completed', '2026-11-27', '', 'Email to Fuad Bello', 'Received the last three supplier invoices and confirmed 2 × 40 HC a month from Ningbo.'),
-  A('act-4', 'OP-26-11-028', 'Call', 'scheduled', '2026-11-30', '14:00', 'Call with Fuad Bello', 'Confirm cargo ready date and payment before booking.', { duration: 20 }),
-  A('act-5', 'OP-26-10-014', 'In-Person Meeting', 'completed', '2026-10-20', '10:00', 'Meeting with Daniel Ekong', 'Site visit at Onne to inspect the breakbulk lots and lifting points.', { location: 'Onne port, Rivers', note: 'Needs a heavy-lift survey before quoting.' }),
-  A('act-6', 'OP-26-10-014', 'Call', 'scheduled', '2026-12-01', '09:00', 'Call with Daniel Ekong', 'Update on the credit assessment with Finance.', { priority: 'high', duration: 15 }),
-  A('act-7', 'OP-26-11-022', 'Email', 'completed', '2026-11-07', '', 'Email to Grace Kelmo', 'Asked for the 2026 tax clearance certificate Finance needs.'),
-  A('act-8', 'OP-26-11-031', 'Call', 'scheduled', '2026-11-29', '10:30', 'Call with Tobi Ajayi', 'Qualify volumes and lanes for the new ocean freight enquiry.', { duration: 30 }),
-  A('act-9', 'OP-26-11-025', 'TBD', 'scheduled', '2026-12-03', '', 'Note — Mufc', 'Waiting on the customer to share haulage destinations.'),
-  A('act-10', 'OP-26-11-021', 'Call', 'completed', '2026-11-25', '16:30', 'Call with Kimberly Eze', 'Customer confirmed they went with a cheaper NVOCC.', { note: 'Asked to stay in touch for Q1 shipments.' }),
-  A('act-11', 'OP-26-11-019', 'Email', 'completed', '2026-11-24', '', 'Email to Bill Ahmed', 'Sent the signed haulage order and the first truck schedule.'),
-  A('act-12', 'OP-26-11-018', 'Call', 'completed', '2026-11-18', '11:15', 'Call with Brian Okafor', 'Walked through the customs clearance quote line by line.', { duration: 15 }),
-  A('act-13', 'OP-26-09-008', 'Call', 'cancelled', '2026-11-10', '15:00', 'Call with Kunle Adebayo', 'Follow-up on the Antwerp quote.', { note: 'No answer. Try again next week.' }),
-  A('act-14', 'OP-26-11-030', 'In-Person Meeting', 'completed', '2026-11-26', '13:00', 'Meeting with Nnenna Ugwu', 'Agreed the London → Lagos air freight scope: 14 cartons, 410 kg.', { location: 'Customer showroom, Enugu' }),
-  A('act-15', 'OP-26-07-002', 'In-Person Meeting', 'completed', '2026-11-12', '10:00', 'Meeting with Adaeze Nwankwo', 'Quarterly business review. Discussed adding a second lane from Ningbo.', { location: 'Unilever, Oregun' }),
+  A('act-1', 'OP-2026-016', 'Call', 'completed', '2026-11-03', '10:00', 'Call with Ekene Abiaziem', 'Discussed the Aarhus → Apapa chemical import and the NAFDAC permit timeline.', { duration: 25, note: 'Customer wants the permit cleared before the vessel sails.' }),
+  A('act-2', 'OP-2026-016', 'In-Person Meeting', 'scheduled', '2026-12-02', '11:30', 'Meeting with Ekene Abiaziem', 'Walk through the draft quote and the advance payment schedule.', { location: 'Manuchar office, Isolo', priority: 'high' }),
+  A('act-3', 'OP-2026-028', 'Email', 'completed', '2026-11-27', '', 'Email to Fuad Bello', 'Received the last three supplier invoices and confirmed 2 × 40 HC a month from Ningbo.'),
+  A('act-4', 'OP-2026-028', 'Call', 'scheduled', '2026-11-30', '14:00', 'Call with Fuad Bello', 'Confirm cargo ready date and payment before booking.', { duration: 20 }),
+  A('act-5', 'OP-2026-011', 'In-Person Meeting', 'completed', '2026-10-20', '10:00', 'Meeting with Daniel Ekong', 'Site visit at Onne to inspect the breakbulk lots and lifting points.', { location: 'Onne port, Rivers', note: 'Needs a heavy-lift survey before quoting.' }),
+  A('act-6', 'OP-2026-011', 'Call', 'scheduled', '2026-12-01', '09:00', 'Call with Daniel Ekong', 'Update on the credit assessment with Finance.', { priority: 'high', duration: 15 }),
+  A('act-7', 'OP-2026-019', 'Email', 'completed', '2026-11-07', '', 'Email to Grace Kelmo', 'Asked for the 2026 tax clearance certificate Finance needs.'),
+  A('act-8', 'OP-2026-029', 'Call', 'scheduled', '2026-11-29', '10:30', 'Call with Tobi Ajayi', 'Qualify volumes and lanes for the new ocean freight enquiry.', { duration: 30 }),
+  A('act-9', 'OP-2026-024', 'TBD', 'scheduled', '2026-12-03', '', 'Note — Mufc', 'Waiting on the customer to share haulage destinations.'),
+  A('act-10', 'OP-2026-022', 'Call', 'completed', '2026-11-25', '16:30', 'Call with Kimberly Eze', 'Customer confirmed they went with a cheaper NVOCC.', { note: 'Asked to stay in touch for Q1 shipments.' }),
+  A('act-11', 'OP-2026-021', 'Email', 'completed', '2026-11-24', '', 'Email to Bill Ahmed', 'Sent the signed haulage order and the first truck schedule.'),
+  A('act-12', 'OP-2026-020', 'Call', 'completed', '2026-11-18', '11:15', 'Call with Brian Okafor', 'Walked through the customs clearance quote line by line.', { duration: 15 }),
+  A('act-13', 'OP-2026-007', 'Call', 'cancelled', '2026-11-10', '15:00', 'Call with Kunle Adebayo', 'Follow-up on the Antwerp quote.', { note: 'No answer. Try again next week.' }),
+  A('act-14', 'OP-2026-027', 'In-Person Meeting', 'completed', '2026-11-26', '13:00', 'Meeting with Nnenna Ugwu', 'Agreed the London → Lagos air freight scope: 14 cartons, 410 kg.', { location: 'Customer showroom, Enugu' }),
+  A('act-15', 'OP-2026-001', 'In-Person Meeting', 'completed', '2026-11-12', '10:00', 'Meeting with Adaeze Nwankwo', 'Quarterly business review. Discussed adding a second lane from Ningbo.', { location: 'Unilever, Oregun' }),
   A('act-16', null, 'Call', 'scheduled', '2026-12-04', '09:30', 'Call with Chinedu Okafor', 'Introduce air freight for urgent plant spares.', { companyId: 'c-dangote', ownerId: 'u-ka', product: 'Air freight' }),
-  A('act-17', 'OP-26-10-017', 'Call', 'cancelled', '2026-11-02', '12:00', 'Call with Sani Musa', 'Rate follow-up for the Jebel Ali sesame programme.', { note: 'RFQ expired. Customer paused the programme.' }),
+  A('act-17', 'OP-2026-014', 'Call', 'cancelled', '2026-11-02', '12:00', 'Call with Sani Musa', 'Rate follow-up for the Jebel Ali sesame programme.', { note: 'RFQ expired. Customer paused the programme.' }),
 ];
 
 /* ======================= helpers ======================= */
