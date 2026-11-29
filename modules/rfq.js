@@ -497,88 +497,76 @@ function renderDetail(el, r){
   OP.setCrumbs([{label:'RFQ', href:OP.link('rfq')}, {label:r.id}]);
   document.title = r.id + ' · RFQ · OnePort 365 Backoffice';
   const deal = OP.deal(r.dealId), k = svcKind(r.service);
-  const kv = (label, val) => `<div><div class="k">${label}</div><div class="v">${val || '—'}</div></div>`;
-  const quotes = (r.quoteIds||[]).map(OP.quote).filter(Boolean);
+  const f = (label, val, cls='') => `<div class="${cls}"><div class="rq-k">${label}</div><div class="rq-v">${val || '—'}</div></div>`;
+  const quotes = (r.quoteIds||[]).map(OP.quote).filter(Boolean).sort((a,b) => String(b.issued).localeCompare(String(a.issued)));
   const closed = r.status === 'Cancelled';
-  const qChip = s => OP.chip(s === 'Ready' ? 'Ready to send' : s === 'Sent' ? 'Awaiting customer' : s, {Draft:'grey',Ready:'lime',Sent:'gold',Accepted:'green',Declined:'red',Expired:'red'}[s]||'grey');
-  const cargo = () => {
-    if (k === 'fcl' || k === 'customs' || k === 'roro') return r.containers.length ? r.containers.map((c,i) => `<details class="rq-acc" open><summary>${I('container',16)}<span>${c.count} × ${esc(c.size)} ${esc(c.type)}</span><span class="muted small">${esc(c.commodity)}</span>${I('chevDown',16)}</summary>
-      <div class="kv">${kv('Class', esc(c.cls))}${kv('Commodity description', esc(c.commodity))}${kv(k==='roro'?'Unit size':'Container size', esc(c.size))}${kv('Container type', esc(c.type))}${kv('Count', c.count)}${kv('Weight', `${OP.fmt.num(c.weight, c.weight%1?2:0)} t`)}${c.hs?kv('HS code', esc(c.hs)):''}</div></details>`).join('')
-      : `<div class="rq-none">No container lines recorded for this request.</div>`;
-    if (k === 'lcl' && r.lcl) { const l = r.lcl; return `<div class="kv">${kv('Class',esc(l.cls))}${kv('Commodity',esc(l.commodity))}${kv('Packages',l.packages)}${kv('Gross weight',OP.fmt.num(l.weight)+' kg')}${kv('Volume',OP.fmt.num(l.cbm,2)+' CBM')}${kv('HS code',esc(l.hs))}</div>`; }
-    if (k === 'air' && r.air) { const a = r.air, c = chargeable(a); return `<div class="kv">${kv('Class',esc(a.cls||'FAK'))}${kv('Commodity',esc(a.commodity||r.commodity))}${kv('Pieces',a.pieces)}${kv('Gross weight',OP.fmt.num(a.weight)+' kg')}${kv('Dimensions per piece',a.l?`${a.l} × ${a.w} × ${a.h} cm`:'—')}${kv('Chargeable weight', c?`<b>${OP.fmt.num(c.chargeable,1)} kg</b>`:'—')}</div>`; }
-    if (k === 'haul' && r.haulage) { const h = r.haulage; return `<div class="kv">${kv('Truck type',esc(h.truck))}${kv('Container size',esc(h.size))}${kv('Trucks',h.count)}${kv('Weight per truck',h.weight+' t')}${kv('Class',esc(h.cls))}${kv('Commodity',esc(r.commodity))}</div>`; }
-    return `<div class="kv">${kv('Commodity', esc(r.commodity))}</div>`;
-  };
+  const QL = { Draft:['Draft','grey'], Ready:['Ready','lime'], Sent:['Sent','gold'], Accepted:['Accepted','green'], Declined:['Declined','red'], Expired:['Expired','red'] };
+  const qChip = s => OP.chip((QL[s]||[s])[0], (QL[s]||[0,'grey'])[1]);
+  const latest = quotes[0];
+  const panel = (title, body, open=true) => `<details class="rq-acc" ${open?'open':''}><summary>${title}${I('chevDown',16)}</summary><div class="rq-acc-b">${body}</div></details>`;
+  const grid = items => `<div class="rq-f3">${items.join('')}</div>`;
+  let cargo = '';
+  if (k === 'fcl' || k === 'customs' || k === 'roro') cargo = r.containers.length ? r.containers.map((c,i) => panel(r.containers.length > 1 ? `Container Details · line ${i+1}` : 'Container Details', grid([f('Class', esc(c.cls)), f('Commodity description', esc(c.commodity)), f(k==='roro'?'Unit size':'Container size', esc(c.size)), f('Container type', esc(c.type)), f('Count', c.count), f('Weight (kg)', OP.fmt.num(Math.round((+c.weight||0)*1000))), ...(c.hs?[f('HS code', esc(c.hs))]:[])]))).join('')
+    : `<div class="rq-none">No container lines recorded for this request.</div>`;
+  else if (k === 'lcl' && r.lcl) cargo = panel('Cargo Details', grid([f('Class',esc(r.lcl.cls)), f('Commodity description',esc(r.lcl.commodity)), f('Packages',r.lcl.packages), f('Gross weight (kg)',OP.fmt.num(r.lcl.weight)), f('Volume (CBM)',OP.fmt.num(r.lcl.cbm,2)), f('HS code',esc(r.lcl.hs))]));
+  else if (k === 'air' && r.air) { const c = chargeable(r.air); cargo = panel('Cargo Details', grid([f('Class',esc(r.air.cls||'FAK')), f('Commodity description',esc(r.air.commodity||r.commodity)), f('Pieces',r.air.pieces), f('Gross weight (kg)',OP.fmt.num(r.air.weight)), f('Dimensions (cm)', r.air.l?`${r.air.l} × ${r.air.w} × ${r.air.h}`:''), f('Chargeable weight (kg)', c?OP.fmt.num(c.chargeable,1):'')])); }
+  else if (k === 'haul' && r.haulage) cargo = panel('Truck & Cargo Details', grid([f('Truck type',esc(r.haulage.truck)), f('Container size',esc(r.haulage.size)), f('Trucks',r.haulage.count), f('Weight per truck (t)',r.haulage.weight), f('Class',esc(r.haulage.cls)), f('Commodity description',esc(r.commodity))]));
+  else cargo = panel('Cargo Details', grid([f('Commodity description', esc(r.commodity))]));
+  const RQB = { New:'info', Pricing:'gold', Quoted:'dark', Expired:'bad', Cancelled:'grey' };
   el.innerHTML = `<div class="rq rq-detail">
-    <a class="back" href="${OP.link('rfq')}">${I('arrowLeft',16)} Back to RFQs</a>
-    <div class="rq-cols">
-      <section class="card rq-main">
-        <div class="rq-hd">
-          <div><div class="rq-title"><h2>${r.id}</h2>${chip(r.status)}</div><div class="muted small">${esc(r.service)} · ${esc(r.shipmentType)} · created ${OP.fmt.dateTime(r.created)} via ${esc(r.source)}</div></div>
-          <div class="row-tight">
-            <a class="btn btn-outline btn-sm" ${canEdit() && !closed ? `href="${OP.link('rfq',r.id,'edit')}"` : `aria-disabled="true" title="${esc(closed?'Reopen the RFQ to edit it':no('edit RFQs'))}"`}>${I('edit',15)}Edit RFQ</a>
-            <button class="btn btn-outline btn-sm btn-icon" id="rq-more" aria-label="More actions" ${dis(canEdit(),'change RFQ status')}>${I('moreV',18)}</button>
-            <button class="btn btn-primary btn-sm" id="rq-build" ${closed ? 'disabled title="Reopen the RFQ to build a quote"' : dis(OP.can('quotes.create'),'build quotes')}>${I('quote',16)}Build quote</button>
-          </div>
+    <a class="rq-goback" href="${OP.link('rfq')}">${I('chevLeft',14)} Go Back</a>
+    <section class="card rq-card">
+      <div class="rq-hd">
+        <div><div class="rq-title"><h2>${r.id}</h2><span class="rq-badge ${RQB[r.status]||'grey'}">${esc(STATUS_LABEL[r.status]||r.status)}</span></div><div class="rq-subt">Request Details</div></div>
+        <div class="row-tight">
+          <a class="btn btn-outline btn-xs" ${canEdit() && !closed ? `href="${OP.link('rfq',r.id,'edit')}"` : `aria-disabled="true" title="${esc(closed?'Reopen the RFQ to edit it':no('edit RFQs'))}"`}>${I('edit',13)}Edit RFQ</a>
+          <button class="btn btn-outline btn-xs btn-icon" id="rq-more" aria-label="More actions">${I('moreV',16)}</button>
         </div>
-        <div class="card-pad">
-          ${r.status === 'Cancelled' && r.cancelReason ? `<div class="rq-strip bad">${I('x',16,2.2)}<span><b>Cancelled:</b> ${esc(r.cancelReason)}${r.cancelNote?` · ${esc(r.cancelNote)}`:''}</span></div>` : ''}
-          <div class="rq-route">
-            <div class="rq-pt"><small>${k==='haul'?'Pickup':k==='air'?'Departure':'Loading'}</small><b>${esc(short(r.origin))}</b><span class="muted small">${esc(r.origin||'')}</span></div>
-            <div class="rq-arrow">${I(k==='air'?'plane':k==='haul'?'truck':'ship',18)}</div>
-            <div class="rq-pt"><small>${k==='haul'?'Delivery':'Destination'}</small><b>${esc(short(r.destination))}</b><span class="muted small">${esc(r.destination||'')}</span></div>
-          </div>
-          <div class="kv">
-            ${kv('Company name', `<a class="link" href="${OP.link('crm','company',r.companyId)}">${esc(companyName(r.companyId))}</a>`)}
-            ${kv('Contact', esc(OP.contact(r.contactId)?.name))}${kv('Email', esc(r.email))}
-            ${kv('Incoterms', esc(r.incoterm))}${kv('Total value of goods', esc(r.goodsValue))}${kv('Cargo ready', r.cargoReady ? OP.fmt.dateLong(r.cargoReady) : '')}
-            ${kv('Branch', esc(r.branch))}${kv('B/L number', esc(r.bl))}${kv('Sales owner', OP.who(r.ownerId))}
-          </div>
-          <h4 class="rq-h4">${k==='fcl'||k==='customs'?'Container details':k==='roro'?'Units':'Cargo details'}</h4>
-          ${cargo()}
-          <h4 class="rq-h4">Additional services</h4>
-          <div class="row-tight" style="flex-wrap:wrap">${(r.services||[]).length ? r.services.map(s => OP.chip(s,'lime','check')).join('') : '<span class="muted">None requested</span>'}</div>
-          <h4 class="rq-h4">Documents</h4>
-          ${(r.documents||[]).length ? `<div class="rq-doclist">${r.documents.map((d,i) => `<button class="rq-doc" data-doc="${i}">${I('paperclip',15)}<span class="rq-doc-n">${esc(d.name)}</span><span class="muted small">${d.size?Math.max(1,Math.round(d.size/1024))+' KB':''}</span>${I('eye',15)}</button>`).join('')}</div>` : '<span class="muted">No documents attached</span>'}
-          <h4 class="rq-h4">Notes</h4>
-          <p class="rq-notes">${esc(r.notes) || '<span class="muted">No notes</span>'}</p>
-        </div>
-      </section>
-      <aside class="stack rq-side">
-        <div class="card card-pad">
-          <div class="card-title">Linked deal</div>
-          ${deal ? `<a class="rq-link" href="${OP.link('crm','deal',deal.id)}">${OP.avatar(deal.ownerId,'av-md')}<span class="rq-link-tx"><small><span class="link">${deal.id}</span> · ${stageLabel(deal.stage)}${deal.outcome?` (${deal.outcome})`:''}</small><b>${esc(deal.name)}</b></span><span class="gold strong tnum">${OP.fmt.money(deal.amount)}</span>${I('chevRight',16)}</a>` : '<div class="rq-none">No deal linked.</div>'}
-        </div>
-        <div class="card card-pad">
-          <div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="card-title" style="margin:0">Pricing owner</div>
-            <button class="btn btn-outline btn-xs" id="rq-assign" ${closed?'disabled title="Reopen the RFQ to assign it"':dis(canAssign(),'assign pricing owners')}>${r.pricingOwnerId?'Change':'Assign'}</button></div>
-          ${r.pricingOwnerId ? `${OP.who(r.pricingOwnerId,'av-md')}<div class="muted small" style="margin-top:6px">${esc(OP.user(r.pricingOwnerId)?.role||'')} · ${esc(OP.user(r.pricingOwnerId)?.branch||'')}</div>`
-            : `<div class="rq-none warn">${I('alert',15)}No one is pricing this RFQ yet.</div>`}
-        </div>
-        <div class="card card-pad">
-          <div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="card-title" style="margin:0">Quotes on this RFQ</div><span class="count-badge">${quotes.length}</span></div>
-          ${quotes.length ? `<div class="rq-qlist">${quotes.map(q => `<a class="rq-q" href="${OP.link('quotes',q.id)}"><span class="rq-q-ic">${I('quote',16)}</span><span class="rq-link-tx"><b>${q.id}</b><small>${q.status==='Draft'?'Created':'Issued'} ${OP.fmt.dateLong(q.issued)}${q.carrier?` · ${esc(q.carrier)}`:''}</small></span><span class="rq-q-r"><span class="gold strong tnum">${qMoney(q)}</span>${qChip(q.status)}</span></a>`).join('')}</div>`
-            : `<div class="rq-none">No quotes yet. ${r.pricingOwnerId ? `${esc(userName(r.pricingOwnerId))} is working on this request.` : 'Assign a pricing owner to get it priced.'}</div>`}
-        </div>
-        <div class="card card-pad">
-          <div class="card-title">Activity</div>
-          <ol class="rq-tl">${[...(r.history||[])].reverse().map(h => `<li><span class="rq-dot"></span><div><div>${esc(h.text)}</div><div class="muted xs">${h.by?esc(userName(h.by))+' · ':''}${OP.fmt.dateTime(h.at)}</div></div></li>`).join('')}</ol>
-        </div>
-      </aside>
-    </div></div>`;
+      </div>
+      <div class="rq-bd">
+        ${closed && r.cancelReason ? `<div class="rq-strip bad">${I('x',16,2.2)}<span><b>Cancelled:</b> ${esc(r.cancelReason)}${r.cancelNote?` · ${esc(r.cancelNote)}`:''}</span></div>` : ''}
+        ${!r.pricingOwnerId && !closed ? `<div class="rq-strip warn">${I('alert',16)}<span>No one is pricing this RFQ yet. <button class="link" id="rq-assign2" ${dis(canAssign(),'assign pricing owners')}>Assign a pricing owner</button></span></div>` : ''}
+        ${grid([
+          f('Service type', esc(r.service)),
+          f('Company name', `<a class="link" href="${OP.link('crm','company',r.companyId)}">${esc(companyName(r.companyId))}</a>`),
+          f('Contact', esc(OP.contact(r.contactId)?.name)),
+          f(k==='haul'?'Pickup address':k==='air'?'Airport of departure':'Port of loading', esc(r.origin)),
+          f(k==='haul'?'Delivery address':k==='air'?'Airport of destination':'Port of destination', esc(r.destination)),
+          f('Total value of goods', esc(r.goodsValue)),
+          f('BL number', esc(r.bl)), f('Branch', esc(r.branch)), f('Source', esc(r.source)),
+          f('Incoterms', esc(r.incoterm)), f('Owner', esc(userName(r.ownerId))),
+          f('Quote status', latest ? qChip(latest.status) : OP.chip('Not started','grey')),
+          f('Deal', deal ? `<a class="link" href="${OP.link('crm','deal',deal.id)}">${deal.id}</a>` : ''),
+          f('Pricing owner', r.pricingOwnerId ? esc(userName(r.pricingOwnerId)) : 'Unassigned'),
+          f('Cargo ready', r.cargoReady ? OP.fmt.dateLong(r.cargoReady) : ''),
+          f('Documents', (r.documents||[]).length ? r.documents.map((d,i) => `<button class="link rq-docl" data-doc="${i}">${esc(d.name)}</button>`).join('<br>') : ''),
+          f('Additional services', (r.services||[]).map(esc).join(', ')),
+          f('Notes', esc(r.notes), 'rq-span2'),
+        ])}
+        <p class="rq-h">${k==='fcl'||k==='customs'?'Container Details':'Cargo Details'}</p>
+        ${cargo}
+        <div class="rq-qh"><p class="rq-h">Quotes</p><button class="btn btn-primary btn-xs" id="rq-build" ${closed ? 'disabled title="Reopen the RFQ to build a quote"' : dis(OP.can('quotes.create'),'build quotes')}>${I('plus',13)}Build quote</button></div>
+        ${quotes.length ? `<div class="rq-qlist">${quotes.map(q => `<a class="rq-q" href="${OP.link('quotes',q.id)}"><b>${q.id}</b><span class="muted small">${q.status==='Draft'?'Created':'Issued'} ${OP.fmt.date(q.issued)}${q.carrier?` · ${esc(q.carrier)}`:''}</span><span class="spacer"></span><span class="gold strong tnum">${qMoney(q)}</span>${qChip(q.status)}</a>`).join('')}</div>`
+          : `<div class="rq-none">No quotes yet.${r.pricingOwnerId ? ` ${esc(userName(r.pricingOwnerId))} is pricing this request.` : ''}</div>`}
+        ${panel('Activity', `<ol class="rq-tl">${[...(r.history||[])].reverse().map(h => `<li><span class="rq-dot"></span><div><div>${esc(h.text)}</div><div class="muted xs">${h.by?esc(userName(h.by))+' · ':''}${OP.fmt.dateTime(h.at)}</div></div></li>`).join('')}</ol>`, false)}
+      </div>
+    </section></div>`;
   const $ = s => el.querySelector(s);
   $('#rq-build').onclick = () => OP.go('quotes','new',r.id);
-  $('#rq-assign').onclick = () => assignModal(r);
+  const a2 = $('#rq-assign2'); if (a2) a2.onclick = () => assignModal(r);
   OP.qsa('[data-doc]', el).forEach(b => b.onclick = () => { const d = r.documents[+b.dataset.doc]; OP.modal({ title:d.name, sub:`Uploaded ${d.at?OP.fmt.dateTime(d.at):''}${d.by?' by '+userName(d.by):''}`, body:`<div class="empty"><div class="e-ico">${I('doc',24)}</div><p>Document preview: ${esc(d.name)} (${d.size?Math.max(1,Math.round(d.size/1024))+' KB':'size unknown'}).</p></div>`, actions:[{label:'Close'}] }); });
   $('#rq-more').onclick = e => {
     const items = [];
-    if (r.status !== 'Cancelled') items.push({ label: r.pricingOwnerId ? 'Change pricing owner' : 'Assign pricing owner', icon:'user', onClick: () => assignModal(r) });
-    if (r.status === 'New') items.push({ label:'Mark as in pricing', icon:'charges', onClick: () => setStatus(r,'Pricing') });
-    if (r.status === 'New' || r.status === 'Pricing') items.push({ label:'Mark as quoted', icon:'quote', onClick: () => setStatus(r,'Quoted') });
-    if (r.status !== 'Expired' && r.status !== 'Cancelled') items.push({ label:'Mark as expired', icon:'clock', onClick: () => OP.confirm({ title:`Expire ${r.id}?`, message:'The RFQ moves to Expired. You can reopen it later if the customer comes back.', confirmLabel:'Mark as expired', onConfirm: () => setStatus(r,'Expired') }) });
-    if (r.status === 'Expired' || r.status === 'Cancelled') items.push({ label:'Reopen RFQ', icon:'refresh', onClick: () => setStatus(r, r.pricingOwnerId ? 'Pricing' : 'New', 'RFQ reopened') });
-    if (r.status !== 'Cancelled') items.push('-', { label:'Cancel RFQ', icon:'x', danger:true, onClick: () => cancelModal(r) });
+    const gate = (ok, what, fn) => ok ? fn : () => OP.toast(no(what), 'error');
+    if (!closed) items.push({ label:'Build quote', icon:'quote', onClick: gate(OP.can('quotes.create'), 'build quotes', () => OP.go('quotes','new',r.id)) });
+    if (!closed) items.push({ label: r.pricingOwnerId ? 'Change pricing owner' : 'Assign pricing owner', icon:'user', onClick: () => assignModal(r) });
+    if (deal) items.push({ label:`Open deal ${deal.id}`, icon:'crm', onClick: () => OP.go('crm','deal',deal.id) });
+    items.push('-');
+    if (r.status === 'New') items.push({ label:'Mark as in pricing', icon:'charges', onClick: gate(canEdit(),'change RFQ status', () => setStatus(r,'Pricing')) });
+    if (r.status === 'New' || r.status === 'Pricing') items.push({ label:'Mark as quoted', icon:'quote', onClick: gate(canEdit(),'change RFQ status', () => setStatus(r,'Quoted')) });
+    if (r.status !== 'Expired' && r.status !== 'Cancelled') items.push({ label:'Mark as expired', icon:'clock', onClick: gate(canEdit(),'change RFQ status', () => OP.confirm({ title:`Expire ${r.id}?`, message:'The RFQ moves to Expired. You can reopen it later if the customer comes back.', confirmLabel:'Mark as expired', onConfirm: () => setStatus(r,'Expired') })) });
+    if (r.status === 'Expired' || r.status === 'Cancelled') items.push({ label:'Reopen RFQ', icon:'refresh', onClick: gate(canEdit(),'change RFQ status', () => setStatus(r, r.pricingOwnerId ? 'Pricing' : 'New', 'RFQ reopened')) });
+    if (r.status !== 'Cancelled') items.push({ label:'Cancel RFQ', icon:'x', danger:true, onClick: gate(canEdit(),'cancel RFQs', () => cancelModal(r)) });
     OP.menu(e.currentTarget, items);
   };
 }

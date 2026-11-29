@@ -393,12 +393,7 @@ function buildDetail(s, cfg, seed){
 }
 
 /* ---------------- map source shipments onto shared OP.data.shipments ---------------- */
-/* Live job-number format: Z + I/E + branch (LOS/PHC/ABV/KAN) + YYMM + 4-digit seq.
-   data.js renamed ZELO000001.. to these; LEGACY maps old ids so either data version works. */
-const LEGACY = { ZELO000001:'ZILOS26070001', ZELO000002:'ZILOS26070002', ZELO000003:'ZILOS26090001', ZELO000004:'ZEPHC26080001', ZELO000005:'ZELOS26080001',
-  ZELO000006:'ZILOS26070003', ZELO000007:'ZELOS26090001', ZELO000008:'ZELOS26100001', ZELO000009:'ZELOS26100002', ZELO000010:'ZELOS26100003' };
-const curId = old => { const n = LEGACY[old]; return n && OP.shipment(n) ? n : OP.shipment(old) ? old : (n || old); };
-SH.legacyId = curId;
+/* Live job-number format: Z + I/E + branch (LOS/PHC/ABV/KAN) + YYMM + 4-digit seq. */
 const BRANCH_OF = loc => /Port Harcourt|Onne/i.test(loc) ? 'PHC' : /Abuja/i.test(loc) ? 'ABV' : /Kano/i.test(loc) ? 'KAN' : 'LOS';
 function branchFor(mode, origin, destination){ return BRANCH_OF(/Import/.test(mode) ? destination : origin); }
 function newShipmentId(mode, branch, date){
@@ -411,16 +406,16 @@ function newShipmentId(mode, branch, date){
 SH.newShipmentId = newShipmentId;
 const SRC_USER = { u1:'u-ce', u2:'u-sa', u3:'u-mi', u4:'u-ao', u5:'u-td', u6:'u-mi' };
 const CORE_MAP = {
-  ZELO000001:{ serviceId:'OI-HCBT', done:9, lead:0.6, origin:'Shanghai, China', destination:'Lagos, Nigeria', pol:'Shanghai Yangshan Port', pod:'Apapa Port, Lagos', incoterm:'FOB' },
-  ZELO000002:{ serviceId:'OI-CBT', done:6, lead:-2.5, origin:'Hamburg, Germany', destination:'Lagos, Nigeria', pol:'Port of Hamburg', pod:'Apapa Port, Lagos', incoterm:'FOB', openFlag:'Examination stalled: Customs raised a query on the HS code.' },
-  ZELO000003:{ serviceId:'AI-OF-AUTO', done:7, lead:0.4, origin:'Baltimore, USA', destination:'Lagos, Nigeria', pol:'Port of Baltimore', pod:'Tin Can Island Port, Lagos', incoterm:'FOB' },
-  ZELO000004:{ serviceId:'VA-HCBT-EXPORT', done:5, lead:1, origin:'Port Harcourt, Nigeria', destination:'Aberdeen, United Kingdom', pol:'Port Harcourt International Airport', pod:'Aberdeen Airport', incoterm:'DAP' },
-  ZELO000005:{ serviceId:'VA-AFCBT-EXPORT', done:6, lead:2.5, origin:'Lagos, Nigeria', destination:'Paris, France', pol:'Murtala Muhammed Airport', pod:'Paris Charles de Gaulle Airport', incoterm:'DAP' },
-  ZELO000006:{ serviceId:'OI-H', done:99, lead:-20, origin:'Shanghai, China', destination:'Lagos, Nigeria', pol:'Shanghai Yangshan Port', pod:'Apapa Port, Lagos', incoterm:'FOB' },
-  ZELO000007:{ serviceId:'VA-FULL-EXPORT', done:6, lead:3, origin:'Lagos, Nigeria', destination:'Amsterdam, Netherlands', pol:'Murtala Muhammed Airport', pod:'Amsterdam Schiphol Airport', incoterm:'FCA' },
-  ZELO000008:{ serviceId:'OE-OFCBT', done:10, lead:-1.5, origin:'Lagos, Nigeria', destination:'Rotterdam, Netherlands', pol:'Apapa Port, Lagos', pod:'Port of Rotterdam', incoterm:'FOB' },
-  ZELO000009:{ serviceId:'VA-OTHER', done:3, lead:1.2, origin:'Lomé, Togo', destination:'Cotonou, Benin', pol:'Port of Lomé', pod:'Port of Cotonou', incoterm:'DAP' },
-  ZELO000010:{ serviceId:'OE-OF', done:4, lead:3.5, origin:'Lagos, Nigeria', destination:'Antwerp, Belgium', pol:'Apapa Port, Lagos', pod:'Port of Antwerp', incoterm:'FOB' },
+  ZILOS26070001:{ serviceId:'OI-HCBT', done:9, lead:0.6, origin:'Shanghai, China', destination:'Lagos, Nigeria', pol:'Shanghai Yangshan Port', pod:'Apapa Port, Lagos', incoterm:'FOB' },
+  ZILOS26070002:{ serviceId:'OI-CBT', done:6, lead:-2.5, origin:'Hamburg, Germany', destination:'Lagos, Nigeria', pol:'Port of Hamburg', pod:'Apapa Port, Lagos', incoterm:'FOB', openFlag:'Examination stalled: Customs raised a query on the HS code.' },
+  ZILOS26090001:{ serviceId:'AI-OF-AUTO', done:7, lead:0.4, origin:'Baltimore, USA', destination:'Lagos, Nigeria', pol:'Port of Baltimore', pod:'Tin Can Island Port, Lagos', incoterm:'FOB' },
+  ZEPHC26080001:{ serviceId:'VA-HCBT-EXPORT', done:5, lead:1, origin:'Port Harcourt, Nigeria', destination:'Aberdeen, United Kingdom', pol:'Port Harcourt International Airport', pod:'Aberdeen Airport', incoterm:'DAP' },
+  ZELOS26080001:{ serviceId:'VA-AFCBT-EXPORT', done:6, lead:2.5, origin:'Lagos, Nigeria', destination:'Paris, France', pol:'Murtala Muhammed Airport', pod:'Paris Charles de Gaulle Airport', incoterm:'DAP' },
+  ZILOS26070003:{ serviceId:'OI-H', done:99, lead:-20, origin:'Shanghai, China', destination:'Lagos, Nigeria', pol:'Shanghai Yangshan Port', pod:'Apapa Port, Lagos', incoterm:'FOB' },
+  ZELOS26090001:{ serviceId:'VA-FULL-EXPORT', done:6, lead:3, origin:'Lagos, Nigeria', destination:'Amsterdam, Netherlands', pol:'Murtala Muhammed Airport', pod:'Amsterdam Schiphol Airport', incoterm:'FCA' },
+  ZELOS26100001:{ serviceId:'OE-OFCBT', done:10, lead:-1.5, origin:'Lagos, Nigeria', destination:'Rotterdam, Netherlands', pol:'Apapa Port, Lagos', pod:'Port of Rotterdam', incoterm:'FOB' },
+  ZELOS26100002:{ serviceId:'VA-OTHER', done:3, lead:1.2, origin:'Lomé, Togo', destination:'Cotonou, Benin', pol:'Port of Lomé', pod:'Port of Cotonou', incoterm:'DAP' },
+  ZELOS26100003:{ serviceId:'OE-OF', done:4, lead:3.5, origin:'Lagos, Nigeria', destination:'Antwerp, Belgium', pol:'Apapa Port, Lagos', pod:'Port of Antwerp', incoterm:'FOB' },
 };
 // Remaining source jobs, re-pointed at existing customers (dealId null)
 const EXTRA = [
@@ -443,8 +438,7 @@ const EXTRA = [
   ['c-unilever','VA-AFH-EXPORT','Lagos → London','Air Export','Air Freight','Active','u2',['u5','u6'],5,1,'MAWB-125-903311','FCA','Lagos, Nigeria','London, United Kingdom','Murtala Muhammed Airport','London Heathrow Airport','British Airways World Cargo','1,480 kg',9800,'Airline offloaded the cargo to the next flight for lack of space.'],
 ];
 const SEED_CFG = {};
-const NEW2OLD = Object.fromEntries(Object.entries(LEGACY).map(([o, n]) => [n, o]));
-D.shipments.forEach(s => { const m = CORE_MAP[s.id] || CORE_MAP[NEW2OLD[s.id]]; if (m){ Object.assign(s, { serviceId:m.serviceId, incoterm:m.incoterm, origin:m.origin, destination:m.destination, pol:m.pol, pod:m.pod }); SEED_CFG[s.id] = m; } });
+D.shipments.forEach(s => { const m = CORE_MAP[s.id]; if (m){ Object.assign(s, { serviceId:m.serviceId, incoterm:m.incoterm, origin:m.origin, destination:m.destination, pol:m.pol, pod:m.pod }); SEED_CFG[s.id] = m; } });
 EXTRA.forEach((r, i) => {
   const [companyId, serviceId, route, mode, serviceType, status, owner, supp, done, lead, bl, incoterm, origin, destination, pol, pod, carrier, containers, sell, openFlag] = r;
   const co = OP.company(companyId);
@@ -544,42 +538,42 @@ function ingest(c){
 }
 const T = (m, d, h, mi) => new Date(2026, m, d, h, mi);
 [
-  { id:'c1', source:'OUTLOOK', sender:'ops@msccargo.example', recipients:['sarah.adeyemi@oneport365.com','ops@oneport365.com'], subject:'RE: ZELO000001 — Vessel Departure Confirmation',
-    content:'Dear Team,\n\nPlease find attached the vessel departure confirmation for shipment ZELO000001. MSC Aurora sailed on schedule from Shanghai Yangshan Port.\n\nRegards,\nMSC Cargo Ops', timestamp:T(10,3,9,20), sourceThreadId:'THREAD-OUT-771', attachments:[{ name:'Vessel_Departure_Confirmation.pdf', sizeBytes:184320 }] },
-  { id:'c1b', source:'OUTLOOK', sender:'sarah.adeyemi@oneport365.com', recipients:['ops@msccargo.example'], subject:'RE: ZELO000001 — Vessel Departure Confirmation',
+  { id:'c1', source:'OUTLOOK', sender:'ops@msccargo.example', recipients:['sarah.adeyemi@oneport365.com','ops@oneport365.com'], subject:'RE: ZILOS26070001 — Vessel Departure Confirmation',
+    content:'Dear Team,\n\nPlease find attached the vessel departure confirmation for shipment ZILOS26070001. MSC Aurora sailed on schedule from Shanghai Yangshan Port.\n\nRegards,\nMSC Cargo Ops', timestamp:T(10,3,9,20), sourceThreadId:'THREAD-OUT-771', attachments:[{ name:'Vessel_Departure_Confirmation.pdf', sizeBytes:184320 }] },
+  { id:'c1b', source:'OUTLOOK', sender:'sarah.adeyemi@oneport365.com', recipients:['ops@msccargo.example'], subject:'RE: ZILOS26070001 — Vessel Departure Confirmation',
     content:'Thanks for confirming the departure. Could you also share the estimated transit time to Lagos?', timestamp:T(10,3,15,10), sourceThreadId:'THREAD-OUT-771', attachments:[] },
-  { id:'c1c', source:'OUTLOOK', sender:'ops@msccargo.example', recipients:['sarah.adeyemi@oneport365.com','ops@oneport365.com'], subject:'RE: ZELO000001 — Vessel Departure Confirmation',
+  { id:'c1c', source:'OUTLOOK', sender:'ops@msccargo.example', recipients:['sarah.adeyemi@oneport365.com','ops@oneport365.com'], subject:'RE: ZILOS26070001 — Vessel Departure Confirmation',
     content:'Estimated transit time is 36 days, so arrival in Apapa around 9 December is expected, weather permitting.', timestamp:T(10,4,8,30), sourceThreadId:'THREAD-OUT-771', attachments:[] },
   { id:'c2', source:'WATI', sender:'Adaeze Nwankwo', groupName:'OnePort Ops — Unilever Team', recipients:['Ops Desk'], phone:'+2348020001122',
-    content:'Good morning, kindly confirm ETA for ZELO000001. Our warehouse team is planning receiving slots.', timestamp:T(10,24,11,5), sourceThreadId:'WATI-CONV-4471', attachments:[] },
+    content:'Good morning, kindly confirm ETA for ZILOS26070001. Our warehouse team is planning receiving slots.', timestamp:T(10,24,11,5), sourceThreadId:'WATI-CONV-4471', attachments:[] },
   { id:'c3', source:'OUTLOOK', sender:'documentation@hapag-lloyd.example', recipients:['michael.ibe@oneport365.com'], subject:'Original Bill of Lading — HLCUHAM774410',
     content:'Hello,\n\nAttached is the original Bill of Lading (HLCUHAM774410) for your records ahead of vessel arrival.\n\nBest,\nHapag-Lloyd Documentation', timestamp:T(10,18,14,40), sourceThreadId:'THREAD-OUT-812', attachments:[{ name:'Original_BL_HLCUHAM774410.pdf', sizeBytes:97280 }] },
   { id:'c4', source:'WATI', sender:'+234 805 120 3344', recipients:['Amaka Okoro'],
-    content:'Hello, following up on ZELO000005 — has the cargo reached the airport export warehouse yet?', timestamp:T(10,26,9,50), sourceThreadId:'WATI-CONV-4488', attachments:[] },
+    content:'Hello, following up on ZELOS26080001 — has the cargo reached the airport export warehouse yet?', timestamp:T(10,26,9,50), sourceThreadId:'WATI-CONV-4488', attachments:[] },
   { id:'c4b', source:'WATI', sender:'Amaka Okoro', recipients:['+234 805 120 3344'],
     content:"Good morning — yes, it was received this morning. I'll share the warehouse receipt shortly.", timestamp:T(10,26,10,15), sourceThreadId:'WATI-CONV-4488', attachments:[] },
   { id:'c4c', source:'WATI', sender:'+234 805 120 3344', recipients:['Amaka Okoro'], content:'Perfect, thank you for the quick update!', timestamp:T(10,26,10,20), sourceThreadId:'WATI-CONV-4488', attachments:[] },
-  { id:'c5', source:'OUTLOOK', sender:'customs.desk@oneport365.com', recipients:['ops@oneport365.com','finance@oneport365.com'], subject:'Consolidated Customs Update — ZELO000001 & ZELO000005',
-    content:'Hi team,\n\nSharing a consolidated customs status update covering ZELO000001 and ZELO000005. Both shipments have cleared the first inspection stage.\n\nThanks,\nCustoms Desk', timestamp:T(10,21,16,5), sourceThreadId:'THREAD-OUT-845', attachments:[{ name:'Customs_Status_Update.pdf', sizeBytes:152064 }] },
+  { id:'c5', source:'OUTLOOK', sender:'customs.desk@oneport365.com', recipients:['ops@oneport365.com','finance@oneport365.com'], subject:'Consolidated Customs Update — ZILOS26070001 & ZELOS26080001',
+    content:'Hi team,\n\nSharing a consolidated customs status update covering ZILOS26070001 and ZELOS26080001. Both shipments have cleared the first inspection stage.\n\nThanks,\nCustoms Desk', timestamp:T(10,21,16,5), sourceThreadId:'THREAD-OUT-845', attachments:[{ name:'Customs_Status_Update.pdf', sizeBytes:152064 }] },
   { id:'c6', source:'WATI', sender:'Kunle Adebayo', groupName:'Eunisell — Export Updates', recipients:['Sarah Adeyemi'], phone:'+2348020001122',
-    content:'Hi team, noting that ZELO000010 has been cancelled on our end per our last call. Please confirm no further action is needed.', timestamp:T(10,22,13,30), sourceThreadId:'WATI-CONV-4520', attachments:[] },
+    content:'Hi team, noting that ZELOS26100003 has been cancelled on our end per our last call. Please confirm no further action is needed.', timestamp:T(10,22,13,30), sourceThreadId:'WATI-CONV-4520', attachments:[] },
   { id:'c6b', source:'WATI', sender:'Sarah Adeyemi', groupName:'Eunisell — Export Updates', recipients:['Kunle Adebayo'], phone:'+2348020001122',
     content:"Confirmed — we've closed this out on our end as well, no further action needed.", timestamp:T(10,22,14,0), sourceThreadId:'WATI-CONV-4523', attachments:[] },
   { id:'c6c', source:'WATI', sender:'Bisi (Eunisell)', groupName:'Eunisell — Export Updates', recipients:['Sarah Adeyemi'], phone:'+2348020001122',
     content:'Thank you for confirming, appreciate the quick turnaround.', timestamp:T(10,22,14,20), sourceThreadId:'WATI-CONV-4524', attachments:[] },
-  { id:'c7', source:'OUTLOOK', sender:'random-vendor@example.com', recipients:['ops@oneport365.com'], subject:'Regarding ZELO000099',
-    content:'Hello, following up on ZELO000099 shipment status please.', timestamp:T(10,23,10,0), sourceThreadId:'THREAD-OUT-861', attachments:[] },
-  { id:'c8', source:'OUTLOOK', sender:'agent@freightpartner.example', recipients:['ops@oneport365.com'], subject:'ZELO000001 documents — BL HLCUHAM774410 attached',
-    content:'Hi, please find attached documents referencing ZELO000001. Note the B/L number is HLCUHAM774410.', timestamp:T(10,24,12,15), sourceThreadId:'THREAD-OUT-878', attachments:[{ name:'Conflicting_Reference_Docs.pdf', sizeBytes:63488 }] },
+  { id:'c7', source:'OUTLOOK', sender:'random-vendor@example.com', recipients:['ops@oneport365.com'], subject:'Regarding ZILOS26079999',
+    content:'Hello, following up on ZILOS26079999 shipment status please.', timestamp:T(10,23,10,0), sourceThreadId:'THREAD-OUT-861', attachments:[] },
+  { id:'c8', source:'OUTLOOK', sender:'agent@freightpartner.example', recipients:['ops@oneport365.com'], subject:'ZILOS26070001 documents — BL HLCUHAM774410 attached',
+    content:'Hi, please find attached documents referencing ZILOS26070001. Note the B/L number is HLCUHAM774410.', timestamp:T(10,24,12,15), sourceThreadId:'THREAD-OUT-878', attachments:[{ name:'Conflicting_Reference_Docs.pdf', sizeBytes:63488 }] },
   { id:'c9', source:'WATI', sender:'Sarah Adeyemi', recipients:['Ops Group'], phone:'+2348020001122', content:'Good morning everyone, hope you all have a great week ahead!', timestamp:T(10,25,9,0), sourceThreadId:'WATI-CONV-4531', attachments:[] },
-  { id:'c10', source:'OUTLOOK', sender:'export.docs@oneport365.com', recipients:['sarah.adeyemi@oneport365.com','folake.adebayo@oneport365.com'], subject:'Export Docs Pack — ZELO000005',
-    content:'Hi team,\n\nAttached is the full export documentation pack for ZELO000005 ahead of the flight.\n\nRegards,\nExport Docs', timestamp:T(10,26,15,45), sourceThreadId:'THREAD-OUT-902', attachments:[{ name:'Packing_List_Export.xlsx', sizeBytes:45056 },{ name:'Certificate_of_Origin_Export.pdf', sizeBytes:71680 }] },
-  { id:'c11', source:'WATI', sender:'Folake Adebayo', recipients:['Finance Desk'], phone:'+2348020001122', content:'Hi, can we get confirmation that the final invoice for ZELO000006 has been settled?', timestamp:T(8,15,10,0), sourceThreadId:'WATI-CONV-4200', attachments:[] },
-  { id:'c12', source:'WATI', sender:'Unilever Finance', recipients:['Folake Adebayo'], phone:'+2348020001122', content:'Confirmed — payment for ZELO000006 was settled this morning. Thank you.', timestamp:T(8,15,14,30), sourceThreadId:'WATI-CONV-4200', attachments:[] },
+  { id:'c10', source:'OUTLOOK', sender:'export.docs@oneport365.com', recipients:['sarah.adeyemi@oneport365.com','folake.adebayo@oneport365.com'], subject:'Export Docs Pack — ZELOS26080001',
+    content:'Hi team,\n\nAttached is the full export documentation pack for ZELOS26080001 ahead of the flight.\n\nRegards,\nExport Docs', timestamp:T(10,26,15,45), sourceThreadId:'THREAD-OUT-902', attachments:[{ name:'Packing_List_Export.xlsx', sizeBytes:45056 },{ name:'Certificate_of_Origin_Export.pdf', sizeBytes:71680 }] },
+  { id:'c11', source:'WATI', sender:'Folake Adebayo', recipients:['Finance Desk'], phone:'+2348020001122', content:'Hi, can we get confirmation that the final invoice for ZILOS26070003 has been settled?', timestamp:T(8,15,10,0), sourceThreadId:'WATI-CONV-4200', attachments:[] },
+  { id:'c12', source:'WATI', sender:'Unilever Finance', recipients:['Folake Adebayo'], phone:'+2348020001122', content:'Confirmed — payment for ZILOS26070003 was settled this morning. Thank you.', timestamp:T(8,15,14,30), sourceThreadId:'WATI-CONV-4200', attachments:[] },
   { id:'c12b', source:'WATI', sender:'Folake Adebayo', recipients:['Unilever Finance'], phone:'+2348020001122', content:'Perfect, thank you for confirming so quickly!', timestamp:T(8,15,14,45), sourceThreadId:'WATI-CONV-4200', attachments:[] },
-  { id:'c13', source:'OUTLOOK', sender:'newsletter@shippingweekly.example', recipients:['distribution@shippingweekly-subscribers.example'], subject:'Industry News feat. ZELO000001',
-    content:'This week in shipping news, we highlight ZELO000001 as an example of efficient customs clearance...', timestamp:T(10,27,8,0), sourceThreadId:'THREAD-OUT-915', attachments:[] },
-].map(c => { const fix = v => typeof v === 'string' ? v.replace(/ZELO0000(\d\d)/g, (m, n) => n === '99' ? 'ZILOS26079999' : curId(m)) : v; c.subject = fix(c.subject); c.content = fix(c.content); return c; }).forEach(ingest);
+  { id:'c13', source:'OUTLOOK', sender:'newsletter@shippingweekly.example', recipients:['distribution@shippingweekly-subscribers.example'], subject:'Industry News feat. ZILOS26070001',
+    content:'This week in shipping news, we highlight ZILOS26070001 as an example of efficient customs clearance...', timestamp:T(10,27,8,0), sourceThreadId:'THREAD-OUT-915', attachments:[] },
+].forEach(ingest);
 
 function groupThreads(comms){
   const order = [], by = {};

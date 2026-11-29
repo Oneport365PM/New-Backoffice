@@ -108,3 +108,34 @@ button.rq-doc:hover{border-color:var(--rail)}
   .rq-acts .btn{flex:1}
 }
 .rq-form .input[readonly]{background:var(--surface-2);color:var(--ink-2)}
+
+/* ---- RFQ detail: compact card (matches live "Request Details") ---- */
+.rq-goback{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:500;color:var(--ok);text-decoration:none;margin-bottom:14px}
+.rq-goback:hover{color:var(--rail)}
+.rq-card{max-width:640px}
+.rq-card .rq-hd{padding:16px 18px 14px}
+.rq-card .rq-title h2{font-size:16px;font-weight:600;color:var(--rail);letter-spacing:.2px}
+.rq-subt{font-size:12px;color:var(--ok);margin-top:2px}
+.rq-badge{display:inline-flex;align-items:center;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.rq-badge.dark{background:var(--rail);color:#fff}
+.rq-badge.info{background:var(--info);color:#fff}
+.rq-badge.gold{background:var(--gold);color:var(--rail)}
+.rq-badge.bad{background:var(--bad);color:#fff}
+.rq-badge.grey{background:var(--grey-chip);color:var(--ink-2);border:1px solid var(--grey-chip-line)}
+.rq-bd{padding:18px}
+.rq-f3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 20px}
+.rq-f3 .rq-span2{grid-column:span 2}
+.rq-k{font-size:10px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--ink);margin-bottom:3px}
+.rq-v{font-size:12.5px;color:var(--ink-2);overflow-wrap:anywhere}
+.rq-v .chip{font-size:10.5px;padding:1px 8px}
+.rq-h{font-size:13px;font-weight:600;color:var(--ink);margin:22px 0 10px}
+.rq-card .rq-acc{margin-top:8px}
+.rq-card .rq-acc summary{font-size:13px;color:var(--ink);padding:11px 14px}
+.rq-acc-b{padding:14px}
+.rq-qh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:22px;margin-bottom:10px}
+.rq-qh .rq-h{margin:0}
+.rq-card .rq-qlist{margin-bottom:8px}
+.rq-card .rq-q{flex-wrap:wrap;gap:8px;padding:9px 12px;font-size:13px}
+.rq-card .rq-strip{font-size:12.5px}
+.rq-docl{font-size:12.5px;font-weight:500;text-align:left}
+@media (max-width:560px){.rq-f3{grid-template-columns:repeat(2,minmax(0,1fr))}.rq-card .rq-hd{padding:14px}.rq-bd{padding:14px}}

@@ -1,15 +1,17 @@
 /* ==========================================================================
-   Expense & Payables (ProPay) — module key: expenses, prefix: ex-
+   Finance (Propay + Customer Profiles) — module key: finance, prefix: ex-
    Routes:
-     #expenses                  register (payables / receivables)
-     #expenses--<shipmentId>    shipment cost page (cost overview, payable/receivable lines)
+     #finance, #finance--propay       Propay register (payables / receivables)
+     #finance--customers[--...]       Customer Profiles (rendered by OP.crm.renderCustomerProfiles)
+     #expenses[--<id>]                legacy alias → #finance / #shipments--<id>--propay
+   API: OP.finance.renderShipmentPropay(el, shipmentId) — the shipment page's Propay tab
    Data added: OP.data.payables, OP.data.receivables, OP.data.fxNGNperUSD
    ========================================================================== */
 (function(){
 const D = OP.data;
 const FX = D.fxNGNperUSD = D.fxNGNperUSD || 1550;           // ₦ per US$1 (prototype rate)
 const STATUSES = ['Awaiting approval','Approved','Part paid','Paid','Rejected'];
-const ST_CHIP = { 'Awaiting approval':'gold', 'Approved':'green', 'Part paid':'blue', 'Paid':'lime', 'Rejected':'red' };
+const ST_CHIP = { 'Awaiting approval':'gold', 'Approved':'green', 'Part paid':'blue', 'Paid':'dark', 'Rejected':'red' };
 const RC_CHIP = { 'Outstanding':'gold', 'Overdue':'red', 'Part received':'blue', 'Received':'lime' };
 const FINANCE_ROLES = ['Finance','Super Admin'];
 
@@ -132,11 +134,13 @@ const nowStamp = () => { const d = new Date(); return OP.fmt.iso(OP.TODAY) + 'T'
 const dLong = d => d ? OP.fmt.dateLong(String(d).slice(0,10)) : '—';
 const dTime = d => { if (!d) return '—'; const [day, t] = String(d).split('T'); return OP.fmt.dateLong(day).replace(/, \d{4}$/, '') + (t ? ', ' + t.slice(0,5) : ''); };
 const doaLevel = p => { const ngn = p.currency === 'NGN' ? p.amount : p.amount * FX; return ngn <= 500000 ? 'Ops lead (≤ ₦500k)' : ngn <= 2000000 ? 'Commercial manager (₦500k–₦2M)' : 'Finance director (> ₦2M)'; };
-const statusChip = s => `<span class="chip chip-${ST_CHIP[s]||'grey'}">${esc(s)}</span>`;
+const ST_LABEL = { 'Awaiting approval':'Awaiting Approval', 'Approved':'Approved', 'Part paid':'Part Paid', 'Paid':'Paid', 'Rejected':'Rejected' };
+const statusChip = s => `<span class="chip chip-${ST_CHIP[s]||'grey'}">${esc(ST_LABEL[s]||s)}</span>`;
+const shipLink = id => OP.link('shipments', id, 'propay');
 const rcStatus = r => { const paid = paidOf(r); if (paid >= r.amount) return 'Received'; if (OP.fmt.daysFromToday(r.dueAt) < 0) return 'Overdue'; return paid > 0 ? 'Part received' : 'Outstanding'; };
 const budgetChip = p => {
-  if (p.budget == null) return '<span class="muted">—</span>';
-  return isOver(p) ? `<span class="chip chip-red">${OP.icon('alert',12)}Exceeds by ${money(overBy(p), p.currency)}</span>` : `<span class="chip chip-green">${OP.icon('check',12)}Within budget</span>`;
+  if (p.budget == null) return '<span class="chip chip-grey chip-sq">No Budget</span>';
+  return isOver(p) ? `<span class="chip chip-red chip-sq">${OP.icon('alert',12)}Exceeds by ${money(overBy(p), p.currency, { decimals:2 })}</span>` : `<span class="chip chip-green chip-sq">${OP.icon('check',12)}Within Budget</span>`;
 };
 const can = perm => OP.can(perm);
 const gate = (perm, msg) => can(perm) ? '' : `disabled aria-disabled="true" title="${esc(msg)}"`;
@@ -148,192 +152,166 @@ function shipTotals(id){
   const actual = live.reduce((t,p) => t + toUSD(p.amount, p.currency), 0);
   const paid = live.reduce((t,p) => t + toUSD(paidOf(p), p.currency), 0);
   const pending = live.filter(p => p.status === 'Awaiting approval');
-  return { sell: s.sell || 0, budget: s.budget || 0, actual, paid, pending: pending.length, pendingValue: pending.reduce((t,p)=>t+toUSD(p.amount,p.currency),0), lines: live.length };
+  return { sell: toUSD(s.sell || 0, s.currency), budget: toUSD(s.budget || 0, s.currency), actual, paid, pending: pending.length, pendingValue: pending.reduce((t,p)=>t+toUSD(p.amount,p.currency),0), lines: live.length };
 }
 const shipOver = id => { const t = shipTotals(id); return t.budget > 0 && t.actual > t.budget; };
 
 /* ---------- module state ---------- */
-const st = { view:'payables', tab:'pending', q:'', ship:'', cat:'', budget:'', sort:null, dir:-1, rtab:'open', currency:'USD', sub:'payable', sq:'', sstatus:'' };
-let drawerCtx = null;   // { id, kind:'payable'|'receivable', root, close }
-let lastShip = null;
+const st = { ledger:'payables', q:'', status:'', page:1, size:10, sort:null, dir:-1, currency:'NGN' };
+const embeds = new Map();   // shipment Propay tabs mounted by the Shipments module: el -> view state
+let drawerCtx = null;       // { id, kind:'payable'|'receivable', root, close }
 
 function changed(type, id){
   OP.emit('data', { type, id });
-  OP._renderRail?.();
+  (OP.refreshRail || OP._renderRail)?.();
   rerender();
   if (drawerCtx) renderDrawer();
 }
 function rerender(){
-  if (OP.current?.mod !== 'expenses') return;
-  const el = OP.qs('#content'); const y = window.scrollY;
-  render(el, OP.current.parts);
-  window.scrollTo(0, y);
+  for (const [el, e] of embeds) { if (el.isConnected) drawEmbed(el, e); else embeds.delete(el); }
+  if (OP.current?.mod !== 'finance') return;
+  const c = OP.qs('#content'); if (!c) return;
+  const y = window.scrollY; render(c, OP.current.parts); window.scrollTo(0, y);
 }
 
 /* ---------- cost chart (inline SVG, token colours) ---------- */
 function costChart(sellUSD, budgetUSD, actualUSD, opts={}){
-  const cur = st.currency, f = n => { const v = Math.round(fromUSD(n, cur)); return Math.abs(v) >= 1e7 ? (v < 0 ? '-' : '') + OP.fmt.compact(Math.abs(v), cur) : money(v, cur); };
+  const cur = st.currency;
+  const f = n => { const v = fromUSD(n, cur); return Math.abs(v) >= 1e8 ? (v < 0 ? '-' : '') + OP.fmt.compact(Math.abs(v), cur) : money(v, cur, { decimals:2 }); };
   const hasBudget = budgetUSD != null && budgetUSD > 0;
   const max = Math.max(sellUSD||0, budgetUSD||0, actualUSD||0) || 1;
   const pos = v => Math.max(0, Math.round(v / max * 1000) / 10);
-  const H = 40, GAP = 14;
-  const rows = [['sell','Sell price', sellUSD]].concat(hasBudget ? [['budget','Budgeted cost', budgetUSD]] : []).concat([['actual','Actual cost', actualUSD]]);
+  const H = opts.compact ? 26 : 28, GAP = 12;
+  const rows = [['sell','Sell price', sellUSD], ['budget','Budget', hasBudget ? budgetUSD : 0], ['actual','Actual spent', actualUSD]];
   const over = hasBudget && actualUSD > budgetUSD;
   const svgH = rows.length * (H + GAP) - GAP;
   const bars = rows.map(([k, label, v], i) => {
     const y = i * (H + GAP);
-    let rect;
-    if (k === 'actual' && over) rect = `<rect class="ex-b-actual" x="0" y="${y}" width="${Math.min(100,pos(budgetUSD)+1)}%" height="${H}" rx="8"><title>${label} ${f(v)}</title></rect><rect class="ex-b-over" x="${pos(budgetUSD)}%" y="${y}" width="${pos(v)-pos(budgetUSD)}%" height="${H}"><title>Over budget by ${f(v-budgetUSD)}</title></rect>`;
-    else rect = `<rect class="ex-b-${k}" x="0" y="${y}" width="${Math.max(0.6,pos(v))}%" height="${H}" rx="8"><title>${label} ${f(v)}</title></rect>`;
-    return rect + `<text class="ex-bt ex-bt-${k}" x="12" y="${y + H/2 + 4.5}">${label}</text>`;
+    const track = `<rect class="ex-b-track" x="0" y="${y}" width="100%" height="${H}" rx="6"/>`;
+    if (k === 'actual' && over) return track + `<rect class="ex-b-actual" x="0" y="${y}" width="${Math.min(100,pos(budgetUSD)+1)}%" height="${H}" rx="6"><title>${label} ${f(v)}</title></rect><rect class="ex-b-over" x="${pos(budgetUSD)}%" y="${y}" width="${pos(v)-pos(budgetUSD)}%" height="${H}"><title>Over budget by ${f(v-budgetUSD)}</title></rect>`;
+    return track + (v > 0 ? `<rect class="ex-b-${k}" x="0" y="${y}" width="${Math.max(0.6,pos(v))}%" height="${H}" rx="6"><title>${label} ${f(v)}</title></rect>` : '');
   }).join('');
-  const thr = hasBudget ? `<line class="ex-thr" x1="${pos(budgetUSD)}%" x2="${pos(budgetUSD)}%" y1="0" y2="${svgH}"/>` : '';
-  const thrLabel = hasBudget ? `<div class="ex-thr-label" style="left:${Math.min(88, Math.max(12, pos(budgetUSD)))}%">Variance threshold</div>` : '';
-  let stats = `<div class="ex-stat"><span class="ex-key"><i class="ex-k-sell"></i>Sell price</span><strong>${f(sellUSD)}</strong></div>`
-    + (hasBudget ? `<div class="ex-stat"><span class="ex-key"><i class="ex-k-budget"></i>Budgeted cost</span><strong>${f(budgetUSD)}</strong></div>` : '')
-    + `<div class="ex-stat"><span class="ex-key"><i class="ex-k-actual"></i>Actual cost</span><strong>${f(actualUSD)}</strong></div>`;
-  if (hasBudget) {
-    const margin = sellUSD - actualUSD, variance = actualUSD - budgetUSD;
-    stats += `<div class="ex-stat"><span class="ex-key">Margin</span><strong class="${margin<0?'red':''}">${sellUSD ? Math.round(margin/sellUSD*100) : 0}%</strong><small>${f(margin)} of sell price</small></div>`
-      + `<div class="ex-stat"><span class="ex-key">Variance</span><strong class="${variance>0?'red':''}">${variance>0?'+':variance<0?'−':''}${Math.abs(Math.round(variance/budgetUSD*100))}%</strong><small>${f(Math.abs(variance))} ${variance>0?'over budget':variance<0?'under budget':'on budget'}</small></div>`;
-  }
-  const picker = `<select class="select ex-cur" data-ex-cur aria-label="Chart currency">${OP.options(['USD','NGN'], cur)}</select>`;
+  const thr = `<line class="ex-thr" x1="${hasBudget ? pos(budgetUSD) : 0}%" x2="${hasBudget ? pos(budgetUSD) : 0}%" y1="-6" y2="${svgH + 6}"><title>Variance threshold (budget)</title></line>`;
+  const margin = sellUSD - actualUSD, variance = actualUSD - (budgetUSD || 0);
+  let stats = `<div class="ex-stat"><span class="ex-key"><i class="ex-k-sell"></i>Sell Price</span><strong>${f(sellUSD)}</strong></div>
+    <div class="ex-stat"><span class="ex-key"><i class="ex-k-budget"></i>Budget</span><strong>${hasBudget ? f(budgetUSD) : '—'}</strong></div>
+    <div class="ex-stat"><span class="ex-key"><i class="ex-k-actual"></i>Actual Spent</span><strong>${f(actualUSD)}</strong></div>
+    <div class="ex-stat"><span class="ex-key">Margin</span><strong class="${margin<0?'red':''}">${sellUSD ? (Math.round(margin/sellUSD*1000)/10) : 0}%</strong><small>${f(margin)}</small></div>
+    <div class="ex-stat"><span class="ex-key">Variance</span><strong class="${variance>0?'red':''}">${hasBudget ? Math.abs(Math.round(variance/budgetUSD*1000)/10) + '%' : '—'}</strong><small>${hasBudget ? (variance>0?'over budget':variance<0?'under budget':'on budget') : 'no budget'}</small></div>`;
+  if (opts.open != null) stats += `<div class="ex-stat"><span class="ex-key">Open payables</span><strong>${opts.open}</strong>${opts.openNote?`<small>${opts.openNote}</small>`:''}</div>`;
+  const picker = `<select class="select ex-cur" data-ex-cur aria-label="Figures currency">${OP.options(['NGN','USD'], cur)}</select>`;
   return `<div class="ex-chart ${opts.compact?'compact':''}">
-    <div class="ex-chart-top">${opts.title?`<div><h3>${esc(opts.title)}</h3>${opts.sub?`<p class="muted small" style="margin:2px 0 0">${esc(opts.sub)}</p>`:''}</div>`:'<span></span>'}${picker}</div>
-    <div class="ex-plot">${thrLabel}<svg class="ex-svg" width="100%" height="${svgH}" role="img" aria-label="Sell ${f(sellUSD)}, budget ${hasBudget?f(budgetUSD):'none'}, actual ${f(actualUSD)}">${bars}${thr}</svg></div>
-    <div class="ex-stats">${stats}</div>
+    <div class="ex-chart-top"><span class="ex-eyebrow">${esc(opts.label || 'Figures in ' + cur)}</span>${picker}</div>
+    <div class="ex-plot"><svg class="ex-svg" width="100%" height="${svgH}" role="img" aria-label="Sell ${f(sellUSD)}, budget ${hasBudget?f(budgetUSD):'none'}, actual ${f(actualUSD)}">${bars}${thr}</svg></div>
+    <div class="ex-stats ${opts.open!=null?'six':''}">${stats}</div>
     ${opts.note ? `<p class="muted xs" style="margin:12px 0 0">${opts.note}</p>` : ''}
   </div>`;
 }
 function bindCur(root){ OP.qsa('[data-ex-cur]', root).forEach(s => s.onchange = () => { st.currency = s.value; rerender(); if (drawerCtx) renderDrawer(); }); }
 
-/* ==========================================================================
-   REGISTER
-   ========================================================================== */
-const TABS = [['pending','Pending approval', p => p.status === 'Awaiting approval'], ['approved','Approved', p => p.status === 'Approved' || p.status === 'Part paid'], ['paid','Paid', p => p.status === 'Paid'], ['rejected','Rejected', p => p.status === 'Rejected'], ['all','All', () => true]];
-const RTABS = [['open','Outstanding', r => rcStatus(r) !== 'Received'], ['overdue','Overdue', r => rcStatus(r) === 'Overdue'], ['received','Received', r => rcStatus(r) === 'Received'], ['all','All', () => true]];
-
-function filteredPayables(){
-  const tab = TABS.find(t => t[0] === st.tab) || TABS[0];
-  const q = st.q.trim().toLowerCase();
-  let rows = D.payables.filter(p => tab[2](p)
-    && (!st.ship || p.shipmentId === st.ship) && (!st.cat || p.category === st.cat)
-    && (!st.budget || (st.budget === 'over' ? isOver(p) : !isOver(p)))
-    && (!q || [p.id, p.vendor, p.category, p.shipmentId, OP.shipment(p.shipmentId)?.customer, userName(p.raisedBy)].join(' ').toLowerCase().includes(q)));
-  if (st.sort === 'amount') rows.sort((a,b) => (toUSD(a.amount,a.currency) - toUSD(b.amount,b.currency)) * st.dir);
-  else rows.sort((a,b) => (b.raisedAt + b.id).localeCompare(a.raisedAt + a.id));
-  return rows;
+/* ---------- pagination footer ---------- */
+function pagerHtml(total, v){
+  const pages = Math.max(1, Math.ceil(total / v.size)); if (v.page > pages) v.page = pages;
+  return `<div class="ex-pager"><div class="ex-pg">Showing <select class="select ex-psel" data-psize aria-label="Items per page">${OP.options([10,20,50], v.size)}</select> items per page</div>
+    <div class="ex-pg"><select class="select ex-psel" data-page aria-label="Page">${OP.options(Array.from({length:pages}, (_, i) => i + 1), v.page)}</select> of ${pages} page${pages>1?'s':''}
+    <button class="ex-pbtn" data-prev ${v.page<=1?'disabled':''} aria-label="Previous page">${OP.icon('chevLeft',14)}</button><button class="ex-pbtn" data-next ${v.page>=pages?'disabled':''} aria-label="Next page">${OP.icon('chevRight',14)}</button></div></div>`;
 }
-function filteredReceivables(){
-  const tab = RTABS.find(t => t[0] === st.rtab) || RTABS[0];
-  const q = st.q.trim().toLowerCase();
-  return D.receivables.filter(r => tab[2](r) && (!st.ship || r.shipmentId === st.ship) && (!q || [r.id, r.customer, r.shipmentId].join(' ').toLowerCase().includes(q)))
+function bindPager(root, v, redraw){
+  const q = s => OP.qs(s, root);
+  q('[data-psize]').onchange = e => { v.size = +e.target.value; v.page = 1; redraw(); };
+  q('[data-page]').onchange = e => { v.page = +e.target.value; redraw(); };
+  q('[data-prev]').onclick = () => { v.page--; redraw(); };
+  q('[data-next]').onclick = () => { v.page++; redraw(); };
+}
+const pageSlice = (rows, v) => rows.slice((v.page - 1) * v.size, v.page * v.size);
+
+/* ==========================================================================
+   FINANCE › PROPAY REGISTER
+   ========================================================================== */
+const RC_STATUSES = ['Outstanding','Overdue','Part received','Received'];
+function matchQ(q, parts){ q = q.trim().toLowerCase(); return !q || parts.join(' ').toLowerCase().includes(q); }
+function sortRows(rows, v){
+  if (v.sort === 'amount') return rows.sort((a,b) => (toUSD(a.amount,a.currency) - toUSD(b.amount,b.currency)) * v.dir);
+  return rows.sort((a,b) => (b.raisedAt + b.id).localeCompare(a.raisedAt + a.id));
+}
+function filteredPayables(v = st, shipmentId){
+  return sortRows(D.payables.filter(p => (!shipmentId || p.shipmentId === shipmentId) && (!v.status || p.status === v.status)
+    && matchQ(v.q, [p.id, p.vendor, p.category, p.shipmentId||'', OP.shipment(p.shipmentId)?.customer||''])), v);
+}
+function filteredReceivables(v = st, shipmentId){
+  return D.receivables.filter(r => (!shipmentId || r.shipmentId === shipmentId) && (!v.status || rcStatus(r) === v.status) && matchQ(v.q, [r.id, r.customer, r.shipmentId]))
     .sort((a,b) => b.issuedAt.localeCompare(a.issuedAt));
 }
+const statusOptions = ledger => ledger === 'payables' ? STATUSES.map(s => ({ value:s, label:ST_LABEL[s] })) : RC_STATUSES;
 
-function kpis(){
-  const pend = D.payables.filter(p => p.status === 'Awaiting approval');
-  const pendOver = pend.filter(isOver).length;
-  const appr = D.payables.filter(p => p.status === 'Approved' || p.status === 'Part paid');
-  const apprOut = appr.reduce((t,p) => t + toUSD(outstanding(p), p.currency), 0);
-  const month = OP.fmt.iso(OP.TODAY).slice(0,7);
-  const payNov = D.payables.flatMap(p => p.payments.filter(x => x.at.startsWith(month)).map(x => toUSD(x.amount, p.currency)));
-  const overShips = D.shipments.filter(s => s.status !== 'Cancelled' && shipOver(s.id));
-  const k = (key, label, value, meta, ico, cls='') => `<button class="kpi ex-kpi ${key===st._kpi?'tint':''}" data-kpi="${key}"><div class="k-label">${label}</div><div class="k-value ${cls}">${value}</div><div class="k-meta">${meta}</div><span class="k-ico">${OP.icon(ico,18)}</span></button>`;
-  return `<div class="kpis k4">
-    ${k('pending','Pending approval', pend.length, `${OP.fmt.compact(pend.reduce((t,p)=>t+toUSD(p.amount,p.currency),0))} · ${pendOver} over budget`, 'clock')}
-    ${k('approved','Approved, unpaid', OP.fmt.compact(apprOut), `${appr.length} requests to pay`, 'wallet', 'gold')}
-    ${k('paid','Paid this month', OP.fmt.compact(payNov.reduce((a,b)=>a+b,0)), `${payNov.length} payments in Nov 2026`, 'bank')}
-    ${k('over','Over-budget shipments', overShips.length, overShips.length ? overShips.map(s=>s.id).join(', ') : 'All shipments within budget', 'alert', overShips.length?'red':'')}
-  </div>`;
-}
-
-function renderRegister(el){
-  OP.setCrumbs([{ label:'Expense & Payables' }]);
-  const shipOpts = D.shipments.map(s => ({ value:s.id, label:`${s.id} · ${s.customer}` }));
-  const isP = st.view === 'payables';
-  el.innerHTML = `<div class="ex">
-    <div class="ex-top">
-      <p class="muted small ex-lead">Payment requests and customer invoices for every shipment. Amounts in US$ equivalents use ₦${OP.fmt.num(FX)} = $1.</p>
-      <div class="row">
-        <button class="btn btn-outline" id="ex-export">${OP.icon('download',18)}Export CSV</button>
-        <button class="btn btn-primary" id="ex-raise" ${gate('expenses.request', NO.request)}>${OP.icon('plus',18)}Raise payment request</button>
-      </div>
+function renderPropay(host){
+  const isP = st.ledger === 'payables';
+  const pend = D.payables.filter(p => p.status === 'Awaiting approval').length;
+  host.innerHTML = `
+    <div class="ex-toolbar">
+      <label class="search ex-search">${OP.icon('search',16)}<input class="input" id="ex-q" placeholder="${isP ? 'Search PO or Job number' : 'Search invoice, customer or job number'}" value="${esc(st.q)}" aria-label="Search"></label>
+      <select class="select ex-status" id="ex-status" aria-label="Status">${OP.options(statusOptions(st.ledger), st.status, 'All Statuses')}</select>
+      <span class="spacer"></span>
+      <button class="btn btn-outline btn-sm" id="ex-export">${OP.icon('download',16)}Export</button>
+      <button class="btn btn-primary btn-sm" id="ex-raise" ${gate('expenses.request', NO.request)}>${OP.icon('plus',16)}Raise payment request</button>
     </div>
-    ${kpis()}
-    <div class="tabs-card"><div class="tabs" id="ex-tabs"></div></div>
-    <div class="toolbar">
-      <div class="seg" role="tablist" aria-label="Ledger"><button class="${isP?'on':''}" data-view="payables">Payables</button><button class="${!isP?'on':''}" data-view="receivables">Receivables</button></div>
-      <label class="search">${OP.icon('search',18)}<input class="input" id="ex-q" placeholder="${isP?'Search PO #, vendor or shipment…':'Search invoice #, customer or shipment…'}" value="${esc(st.q)}" aria-label="Search"></label>
-      <select class="select" id="ex-ship" aria-label="Shipment">${OP.options(shipOpts, st.ship, 'All shipments')}</select>
-      ${isP ? `<select class="select" id="ex-cat" aria-label="Category">${OP.options(CATEGORIES, st.cat, 'All categories')}</select>
-      <select class="select" id="ex-budget" aria-label="Budget check">${OP.options([{value:'over',label:'Over budget'},{value:'within',label:'Within budget'}], st.budget, 'Any budget check')}</select>` : ''}
-    </div>
-    <div class="table-wrap"><table class="tbl ex-tbl" id="ex-table"></table><div class="tbl-foot" id="ex-foot"></div></div>
-  </div>`;
-  OP.qs('#ex-export', el).onclick = exportCsv;
-  OP.qs('#ex-raise', el).onclick = () => openRaise();
-  OP.qsa('[data-view]', el).forEach(b => b.onclick = () => { st.view = b.dataset.view; st._kpi = null; rerender(); });
-  OP.qsa('[data-kpi]', el).forEach(b => b.onclick = () => {
-    const k = b.dataset.kpi; st.view = 'payables'; st._kpi = k;
-    if (k === 'over') { st.tab = 'all'; st.budget = ''; st.ship = ''; const first = D.shipments.find(s => s.status !== 'Cancelled' && shipOver(s.id)); if (first) return OP.go('expenses', first.id); }
-    else st.tab = k;
-    rerender();
-  });
-  const q = OP.qs('#ex-q', el);
-  q.oninput = () => { st.q = q.value; drawTable(el); };
-  OP.qs('#ex-ship', el).onchange = e => { st.ship = e.target.value; drawTable(el); };
-  if (isP) { OP.qs('#ex-cat', el).onchange = e => { st.cat = e.target.value; drawTable(el); }; OP.qs('#ex-budget', el).onchange = e => { st.budget = e.target.value; drawTable(el); }; }
-  drawTable(el);
+    <section class="card ex-card">
+      <div class="ex-card-head"><div class="tabs ex-ctabs">
+        <button class="tab ${isP?'on':''}" data-ledger="payables">Payables${pend?`<span class="ex-tab-badge" title="${pend} awaiting approval">${pend}</span>`:''}</button>
+        <button class="tab ${!isP?'on':''}" data-ledger="receivables">Receivables</button>
+      </div></div>
+      <div class="ex-twrap"><table class="tbl ex-tbl" id="ex-table"></table></div>
+      <div id="ex-foot"></div>
+    </section>`;
+  OP.qs('#ex-export', host).onclick = exportCsv;
+  OP.qs('#ex-raise', host).onclick = () => openRaise();
+  OP.qsa('[data-ledger]', host).forEach(b => b.onclick = () => { if (st.ledger === b.dataset.ledger) return; st.ledger = b.dataset.ledger; st.status = ''; st.page = 1; renderPropay(host); });
+  const q = OP.qs('#ex-q', host);
+  q.oninput = () => { st.q = q.value; st.page = 1; drawRegisterTable(host); };
+  OP.qs('#ex-status', host).onchange = e => { st.status = e.target.value; st.page = 1; drawRegisterTable(host); };
+  drawRegisterTable(host);
 }
-
-function drawTable(el){
-  const isP = st.view === 'payables';
-  const tabsEl = OP.qs('#ex-tabs', el), tbl = OP.qs('#ex-table', el), foot = OP.qs('#ex-foot', el);
+function drawRegisterTable(host){
+  const tbl = OP.qs('#ex-table', host), foot = OP.qs('#ex-foot', host);
+  const isP = st.ledger === 'payables';
+  const rows = isP ? filteredPayables() : filteredReceivables();
+  const redraw = () => drawRegisterTable(host);
+  foot.innerHTML = pagerHtml(rows.length, st);
+  const page = pageSlice(rows, st);
   if (isP) {
-    tabsEl.innerHTML = TABS.map(([k,l,f]) => `<button class="tab ${st.tab===k?'on':''}" data-tab="${k}">${l} <span class="count">(${D.payables.filter(f).length})</span></button>`).join('');
-    OP.qsa('[data-tab]', tabsEl).forEach(b => b.onclick = () => { st.tab = b.dataset.tab; st._kpi = null; drawTable(el); OP.qsa('.ex-kpi', el).forEach(k => k.classList.toggle('tint', false)); });
-    const rows = filteredPayables();
-    tbl.innerHTML = payablesHead(true) + `<tbody>${rows.map(p => payableRow(p, true)).join('')}</tbody>`;
-    if (!rows.length) tbl.querySelector('tbody').innerHTML = `<tr><td colspan="11"><div class="empty"><div class="e-ico">${OP.icon('receipt',24)}</div><h3>No payables here</h3><p>No records match your search or filters.</p></div></td></tr>`;
-    foot.innerHTML = `<span>Showing ${rows.length} of ${D.payables.length} payment requests</span><span>${OP.icon('alert',13)} Over-budget requests need a written reason before approval</span>`;
+    tbl.innerHTML = payablesHead(true) + `<tbody>${page.map(p => payableRow(p, true)).join('') || emptyRow(10, 'No records match your search or filters.')}</tbody>`;
     bindPayableRows(tbl);
-    const sortTh = OP.qs('[data-sort]', tbl); if (sortTh) sortTh.onclick = () => { st.dir = st.sort === 'amount' ? -st.dir : -1; st.sort = 'amount'; drawTable(el); };
+    const th = OP.qs('[data-sort]', tbl); if (th) th.onclick = () => { st.dir = st.sort === 'amount' ? -st.dir : -1; st.sort = 'amount'; redraw(); };
   } else {
-    tabsEl.innerHTML = RTABS.map(([k,l,f]) => `<button class="tab ${st.rtab===k?'on':''}" data-rtab="${k}">${l} <span class="count">(${D.receivables.filter(f).length})</span></button>`).join('');
-    OP.qsa('[data-rtab]', tabsEl).forEach(b => b.onclick = () => { st.rtab = b.dataset.rtab; drawTable(el); });
-    const rows = filteredReceivables();
-    tbl.innerHTML = receivablesHead(true) + `<tbody>${rows.map(r => receivableRow(r, true)).join('')}</tbody>`;
-    if (!rows.length) tbl.querySelector('tbody').innerHTML = `<tr><td colspan="9"><div class="empty"><div class="e-ico">${OP.icon('receipt',24)}</div><h3>No invoices here</h3><p>No records match your search or filters.</p></div></td></tr>`;
-    const out = D.receivables.reduce((t,r) => t + outstanding(r), 0);
-    foot.innerHTML = `<span>Showing ${rows.length} of ${D.receivables.length} customer invoices</span><span>Outstanding across all customers: <b class="gold">${money(out,'USD')}</b></span>`;
+    tbl.innerHTML = receivablesHead(true) + `<tbody>${page.map(r => receivableRow(r, true)).join('') || emptyRow(9, 'No invoices match your search or filters.')}</tbody>`;
     bindReceivableRows(tbl);
   }
+  bindPager(foot, st, redraw);
 }
+const emptyRow = (cols, text, extra='') => `<tr class="ex-empty-row"><td colspan="${cols}"><div class="ex-empty">${esc(text)}${extra}</div></td></tr>`;
 
-/* ---------- table rows (shared by register + shipment page) ---------- */
+/* ---------- table rows (shared by register + shipment Propay tab) ---------- */
 function payablesHead(full){
   const arrow = st.sort === 'amount' ? (st.dir === 1 ? ' ▲' : ' ▼') : '';
-  return `<thead><tr><th>PO #</th><th>Vendor</th><th>Category</th>${full?'<th>Shipment #</th>':''}<th class="num ex-sort" data-sort="amount" tabindex="0" aria-sort="${st.sort?(st.dir===1?'ascending':'descending'):'none'}">Amount${arrow}</th><th>Budget check</th>${full?'<th class="num">Sell price</th>':''}<th>Status</th><th>By</th><th><span class="ex-sr">Comments and attachment</span></th><th class="actions">Action</th></tr></thead>`;
+  return `<thead><tr><th>PO #</th><th>Vendor</th><th>Category</th>${full?'<th>Shipment #</th>':''}<th class="ex-sort" data-sort="amount" tabindex="0" aria-sort="${st.sort?(st.dir===1?'ascending':'descending'):'none'}">Amount${arrow}</th><th>Budget check</th><th>Sell price</th><th>Comment</th><th>Status</th><th>Action</th></tr></thead>`;
 }
 function payableRow(p, full){
-  const s = OP.shipment(p.shipmentId);
-  const n = p.comments.length, attn = needsNote(p);
+  const n = p.comments.length, attn = needsNote(p), ship = p.shipmentId && OP.shipment(p.shipmentId);
   let act = '';
-  if (p.status === 'Awaiting approval') act = `<button class="btn btn-xs btn-danger-outline ex-xbtn" data-reject="${p.id}" ${gate('expenses.approve', NO.approve)} aria-label="Reject ${p.id}" title="Reject">${OP.icon('x',14)}</button><button class="btn btn-xs btn-dark" data-approve="${p.id}" ${gate('expenses.approve', NO.approve)} aria-label="Approve ${p.id}">${OP.icon('check',13)}Approve</button>`;
-  else if ((p.status === 'Approved' || p.status === 'Part paid') && outstanding(p) > 0) act = `<button class="btn btn-xs btn-primary" data-pay="${p.id}" ${gate('expenses.pay', NO.pay)}>Record payment</button>`;
+  if ((p.status === 'Approved' || p.status === 'Part paid') && outstanding(p) > 0) act = `<button class="btn btn-xs btn-primary" data-pay="${p.id}" ${gate('expenses.pay', NO.pay)}>Record Payment</button>`;
+  else if (p.status === 'Paid') act = `<span class="ex-paid" title="Paid" aria-label="Paid">${OP.icon('check',18,2.4)}</span>`;
+  else if (p.status === 'Awaiting approval') act = `<button class="btn btn-xs btn-outline" data-more="${p.id}" title="${can('expenses.approve') ? 'Approve or reject' : 'View request'}">${can('expenses.approve') ? 'Review' : 'View'}</button>`;
   return `<tr class="click ${p.status==='Rejected'?'ex-dim':''}" data-open="${p.id}">
-    <td><div class="t-main nowrap">${esc(p.id)}</div><div class="t-sub">${dLong(p.raisedAt)}</div></td>
-    <td><div class="strong ex-vendor">${esc(p.vendor)}</div><div class="t-sub">${esc(p.vendorType)}</div></td>
-    <td><span class="chip chip-grey chip-sq">${esc(p.category)}</span></td>
-    ${full ? `<td><a class="link nowrap" href="${OP.link('expenses', p.shipmentId)}" data-stop>${esc(p.shipmentId)}</a><div class="t-sub ex-ellip">${esc(s?.customer||'')}</div></td>` : ''}
-    <td class="num"><div class="strong nowrap">${money(p.amount, p.currency)}</div><div class="t-sub nowrap">${p.budget!=null?'Budget '+money(p.budget, p.currency):'No budget line'}</div>${p.status==='Part paid'?`<div class="t-sub nowrap blue-t">${money(outstanding(p), p.currency)} due</div>`:''}</td>
+    <td class="t-main nowrap">${esc(p.id)}</td>
+    <td><span class="ex-cell-ellip" title="${esc(p.vendor)} · ${esc(p.vendorType)}">${esc(p.vendor)}</span></td>
+    <td><span class="ex-cell-ellip ex-cat" title="${esc(p.category)}">${esc(p.category)}</span></td>
+    ${full ? `<td>${ship ? `<a class="ex-ulink" href="${shipLink(p.shipmentId)}" data-stop title="${esc(ship.customer)}">${esc(p.shipmentId)}</a>` : `<a class="ex-ulink" href="${OP.link('shipments')}" data-stop>View shipment</a>`}</td>` : ''}
+    <td><div class="ex-amt">${money(p.amount, p.currency, { decimals:2 })}</div>${p.budget != null ? `<div class="ex-sub">Budget ${money(p.budget, p.currency)}</div>` : ''}</td>
     <td>${budgetChip(p)}</td>
-    ${full ? `<td class="num nowrap">${money(p.sell, p.currency)}</td>` : ''}
+    <td class="ex-sell">${p.sell != null ? money(p.sell, p.currency) : '-'}</td>
+    <td><button class="ex-ico-btn ${attn?'attn':''}" data-comments="${p.id}" aria-label="Comments on ${p.id} (${n})" title="${attn?'Over budget — add a finance note':'Add or view comments'}">${OP.icon('message',16)}${n?`<sup class="ex-count">${n}</sup>`:''}</button></td>
     <td>${statusChip(p.status)}</td>
-    <td>${OP.avatar(p.raisedBy)}</td>
-    <td class="nowrap"><button class="ex-ico-btn ${attn?'attn':''}" data-comments="${p.id}" aria-label="Comments on ${p.id} (${n})" title="${attn?'Over budget — add a finance note':'Add or view comments'}">${OP.icon('message',16)}${n?`<span class="ex-count">${n}</span>`:''}</button>${p.attachment?`<span class="ex-clip" title="${esc(p.attachment)}" aria-label="Attachment: ${esc(p.attachment)}">${OP.icon('paperclip',16)}</span>`:''}</td>
-    <td class="actions"><div class="ex-acts">${act}<button class="btn btn-xs btn-outline" data-more="${p.id}">View more</button></div></td>
+    <td class="nowrap">${act}</td>
   </tr>`;
 }
 function bindPayableRows(root){
@@ -343,8 +321,6 @@ function bindPayableRows(root){
     if (b) {
       e.stopPropagation();
       if (b.disabled) return;
-      if (b.dataset.approve) return approveFlow(byId(b.dataset.approve));
-      if (b.dataset.reject) return rejectFlow(byId(b.dataset.reject));
       if (b.dataset.pay) return payModal(byId(b.dataset.pay));
       if (b.dataset.comments) return openThread(byId(b.dataset.comments));
       if (b.dataset.more) return openDrawer(b.dataset.more, 'payable');
@@ -353,107 +329,86 @@ function bindPayableRows(root){
     openDrawer(tr.dataset.open, 'payable');
   });
 }
-function receivablesHead(full){ return `<thead><tr><th>Invoice #</th><th>Customer</th>${full?'<th>Shipment #</th>':''}<th class="num">Amount</th><th class="num">Received</th><th>Issued</th><th>Due</th><th>Status</th><th class="actions">Action</th></tr></thead>`; }
+function receivablesHead(full){ return `<thead><tr><th>Invoice #</th><th>Customer</th>${full?'<th>Shipment #</th>':''}<th>Amount</th><th>Received</th><th>Issued</th><th>Due</th><th>Status</th><th>Action</th></tr></thead>`; }
 function receivableRow(r, full){
   const s = rcStatus(r), due = OP.fmt.daysFromToday(r.dueAt);
-  return `<tr class="click ${s==='Overdue'?'expired':''}" data-ropen="${r.id}">
-    <td><div class="t-main nowrap">${esc(r.id)}</div><div class="t-sub">${OP.icon('paperclip',11)} ${esc(r.attachment)}</div></td>
+  return `<tr class="click" data-ropen="${r.id}">
+    <td class="t-main nowrap">${esc(r.id)}</td>
     <td><a class="link" href="${OP.link('crm','company',r.companyId)}" data-stop>${esc(r.customer)}</a></td>
-    ${full ? `<td><a class="link nowrap" href="${OP.link('expenses', r.shipmentId)}" data-stop>${esc(r.shipmentId)}</a></td>` : ''}
-    <td class="num strong nowrap">${money(r.amount, r.currency)}</td>
-    <td class="num nowrap">${money(paidOf(r), r.currency)}</td>
+    ${full ? `<td><a class="ex-ulink" href="${shipLink(r.shipmentId)}" data-stop>${esc(r.shipmentId)}</a></td>` : ''}
+    <td><div class="ex-amt">${money(r.amount, r.currency, { decimals:2 })}</div></td>
+    <td class="nowrap">${money(paidOf(r), r.currency)}</td>
     <td class="nowrap">${OP.fmt.date(r.issuedAt)}</td>
-    <td class="nowrap ${s==='Overdue'?'red strong':''}">${OP.fmt.date(r.dueAt)}<div class="t-sub">${s==='Received'?'Settled':due<0?`${-due}d overdue`:due===0?'Due today':`in ${due}d`}</div></td>
+    <td class="nowrap ${s==='Overdue'?'red strong':''}">${OP.fmt.date(r.dueAt)}<div class="ex-sub">${s==='Received'?'Settled':due<0?`${-due}d overdue`:due===0?'Due today':`in ${due}d`}</div></td>
     <td><span class="chip chip-${RC_CHIP[s]}">${s}</span></td>
-    <td class="actions"><div class="ex-acts">${s!=='Received'?`<button class="btn btn-xs btn-primary" data-receipt="${r.id}" ${gate('expenses.pay', NO.pay)}>Record receipt</button>`:''}<button class="btn btn-xs btn-outline" data-rmore="${r.id}">View more</button></div></td>
+    <td class="nowrap">${s!=='Received'?`<button class="btn btn-xs btn-primary" data-receipt="${r.id}" ${gate('expenses.pay', NO.pay)}>Record Receipt</button>`:`<span class="ex-paid" title="Received">${OP.icon('check',18,2.4)}</span>`}</td>
   </tr>`;
 }
 function bindReceivableRows(root){
   OP.qsa('tr[data-ropen]', root).forEach(tr => tr.onclick = e => {
     if (e.target.closest('[data-stop]')) return;
     const b = e.target.closest('button');
-    if (b) { e.stopPropagation(); if (b.disabled) return; if (b.dataset.receipt) return payModal(rcById(b.dataset.receipt)); if (b.dataset.rmore) return openDrawer(b.dataset.rmore, 'receivable'); return; }
+    if (b) { e.stopPropagation(); if (b.disabled) return; if (b.dataset.receipt) return payModal(rcById(b.dataset.receipt)); return; }
     openDrawer(tr.dataset.ropen, 'receivable');
   });
 }
 
 /* ==========================================================================
-   SHIPMENT COST PAGE  (#expenses--<shipmentId>)
+   SHIPMENT › PROPAY TAB  (OP.finance.renderShipmentPropay, mounted by Shipments)
    ========================================================================== */
-function renderShipment(el, id){
-  const s = OP.shipment(id);
-  OP.setCrumbs([{ label:'Expense & Payables', href:OP.link('expenses') }, { label:id }]);
-  const t = shipTotals(id);
-  const lines = shipPayables(id), recs = D.receivables.filter(r => r.shipmentId === id);
-  const util = t.budget ? t.actual / t.budget * 100 : 0;
-  const statusKind = { Active:'green', Completed:'grey', Cancelled:'red' }[s.status] || 'grey';
-  // budget lines by category
-  const cats = {};
-  lines.filter(p => p.status !== 'Rejected').forEach(p => { const c = cats[p.category] ||= { budget:0, actual:0, n:0 }; c.budget += toUSD(p.budget||0, p.currency); c.actual += toUSD(p.amount, p.currency); c.n++; });
-  const cur = st.currency, f = n => money(Math.round(fromUSD(n, cur)), cur);
-  const catRows = Object.entries(cats).sort((a,b) => b[1].actual - a[1].actual).map(([k,c]) => { const v = c.actual - c.budget; return `<tr><td>${esc(k)}</td><td class="num">${f(c.budget)}</td><td class="num">${f(c.actual)}</td><td class="num ${v>0?'red strong':v<0?'green':''}">${v>0?'+':v<0?'−':''}${f(Math.abs(v))}</td></tr>`; }).join('');
-  const sub = st.sub;
-  el.innerHTML = `<div class="ex">
-    <a class="back" href="${OP.link('expenses')}">${OP.icon('arrowLeft',16)}Back to Expense & Payables</a>
-    <section class="card card-pad ex-hero">
-      <div class="ex-hero-top">
-        <div class="row-tight" style="gap:12px;flex-wrap:wrap"><h2 class="ex-h">${esc(id)}</h2><span class="chip chip-${statusKind}">${esc(s.status)}</span>${shipOver(id)?`<span class="chip chip-red">${OP.icon('alert',12)}Over budget</span>`:t.lines?`<span class="chip chip-green">${OP.icon('check',12)}Within budget</span>`:''}</div>
-        <div class="row">
-          <a class="btn btn-outline" href="${OP.link('shipments', id)}">${OP.icon('ship',18)}Open shipment</a>
-          <button class="btn btn-primary" id="ex-raise" ${gate('expenses.request', NO.request)} ${s.status==='Cancelled'?'disabled title="This shipment is cancelled"':''}>${OP.icon('plus',18)}Raise payment request</button>
+function renderShipmentPropay(el, shipmentId){
+  const prev = embeds.get(el);
+  const v = prev && prev.id === shipmentId ? prev : { id: shipmentId, ledger:'payables', q:'', status:'', page:1, size:10, sort:null, dir:-1 };
+  embeds.set(el, v);
+  drawEmbed(el, v);
+}
+function drawEmbed(el, v){
+  const s = OP.shipment(v.id);
+  if (!s) { el.innerHTML = `<div class="ex"><div class="card"><div class="empty"><h3>Shipment not found</h3></div></div></div>`; return; }
+  const t = shipTotals(v.id), isP = v.ledger === 'payables';
+  const lines = shipPayables(v.id), recs = D.receivables.filter(r => r.shipmentId === v.id);
+  const closed = ['Cancelled','Completed'].includes(s.status);
+  el.innerHTML = `<div class="ex ex-embed">
+    <section class="card card-pad ex-figs">${costChart(t.sell, t.budget, t.actual, { label:`Shipment figures in ${st.currency}`, open:t.pending, openNote: t.pending ? `${money(Math.round(fromUSD(t.pendingValue, st.currency)), st.currency)} awaiting approval` : '' })}</section>
+    <section class="card ex-card">
+      <div class="ex-card-head">
+        <div class="tabs ex-ctabs"><button class="tab ${isP?'on':''}" data-eledger="payables">Payables${t.pending?`<span class="ex-tab-badge">${t.pending}</span>`:''}</button><button class="tab ${!isP?'on':''}" data-eledger="receivables">Receivables</button></div>
+        <div class="ex-card-tools">
+          <select class="select ex-status" data-estatus aria-label="Status">${OP.options(statusOptions(v.ledger), v.status, isP ? 'All payments' : 'All invoices')}</select>
+          <label class="search ex-search">${OP.icon('search',16)}<input class="input" data-eq placeholder="${isP ? 'Search PO number or vendor…' : 'Search invoice number…'}" value="${esc(v.q)}" aria-label="Search"></label>
+          ${isP && lines.length ? `<button class="btn btn-primary btn-sm" data-eraise ${gate('expenses.request', NO.request)} ${closed?`disabled title="This shipment is ${s.status.toLowerCase()}"`:''}>${OP.icon('plus',16)}Raise payment request</button>` : ''}
         </div>
       </div>
-      <div class="kv c4">
-        <div><div class="k">Customer</div><div class="v"><a class="link" href="${OP.link('crm','company',s.companyId)}">${esc(s.customer)}</a></div></div>
-        <div><div class="k">Route</div><div class="v">${esc(s.route)}</div></div>
-        <div><div class="k">Mode / service</div><div class="v">${esc(s.mode)} · ${esc(s.serviceType)}</div></div>
-        <div><div class="k">Carrier</div><div class="v">${esc(s.carrier||'—')}${s.vessel?' · '+esc(s.vessel):''}</div></div>
-        <div><div class="k">${s.mode.startsWith('Air')?'Air waybill':'Bill of lading'}</div><div class="v">${esc(s.bl||'—')}</div></div>
-        <div><div class="k">Load</div><div class="v">${esc(s.containers||'—')}</div></div>
-        <div><div class="k">ETD / ETA</div><div class="v">${OP.fmt.date(s.etd)} → ${OP.fmt.date(s.eta)}</div></div>
-        <div><div class="k">Shipment owner</div><div class="v">${OP.who(s.ownerId)}</div></div>
-      </div>
+      <div class="ex-twrap"><table class="tbl ex-tbl" data-etable></table></div>
+      <div data-efoot></div>
     </section>
-    <div class="ex-cost-grid">
-      <section class="card card-pad">${costChart(t.sell, t.budget, t.actual, { title:'Cost overview', sub:'Payables on this shipment against the accepted quote.', note:`Actual cost includes every request that is not rejected (${t.lines} lines). Paid to date: ${f(t.paid)}.` })}</section>
-      <section class="card ex-side">
-        <div class="ex-side-stats">
-          <div><div class="k">Budget utilised</div><div class="v ${util>100?'red':util>85?'gold':''}">${Math.round(util)}%</div><div class="ex-meter" role="img" aria-label="Budget utilised ${Math.round(util)}%"><span style="width:${Math.min(100,util)}%" class="${util>100?'over':util>85?'risk':''}"></span><i style="left:85%" title="Margin threshold 85%"></i></div><div class="xs muted">Margin at risk above 85%</div></div>
-          <div><div class="k">Open requests</div><div class="v">${t.pending}</div><div class="xs muted">${f(t.pendingValue)} awaiting approval</div></div>
-        </div>
-        <div class="ex-side-head">Budget lines</div>
-        ${catRows ? `<div class="ex-mini-wrap"><table class="ex-mini"><thead><tr><th>Category</th><th class="num">Budget</th><th class="num">Actual</th><th class="num">Variance</th></tr></thead><tbody>${catRows}</tbody></table></div>` : '<p class="muted small" style="padding:0 18px 18px">No cost lines yet.</p>'}
-      </section>
-    </div>
-    <div class="tabs-card"><div class="tabs">
-      <button class="tab ${sub==='payable'?'on':''}" data-sub="payable">${OP.icon('wallet',16)}Payable <span class="count">(${lines.length})</span>${t.pending?`<span class="ex-tab-badge">${t.pending}</span>`:''}</button>
-      <button class="tab ${sub==='receivable'?'on':''}" data-sub="receivable">${OP.icon('receipt',16)}Receivable <span class="count">(${recs.length})</span></button>
-    </div></div>
-    ${sub==='payable' ? `<div class="toolbar">
-      <label class="search">${OP.icon('search',18)}<input class="input" id="ex-sq" placeholder="Search PO number, vendor or category…" value="${esc(st.sq)}" aria-label="Search payables"></label>
-      <select class="select" id="ex-sst" aria-label="Status">${OP.options(STATUSES, st.sstatus, 'All statuses')}</select>
-    </div>` : `<p class="muted small" style="margin:-6px 0 14px">Customer invoices raised against this shipment's accepted quote${s.quoteId?` (<a class="link" href="${OP.link('quotes', s.quoteId)}">${esc(s.quoteId)}</a>)`:''}.</p>`}
-    <div class="table-wrap"><table class="tbl ex-tbl" id="ex-stbl"></table></div>
   </div>`;
   bindCur(el);
-  OP.qs('#ex-raise', el).onclick = () => openRaise(id);
-  OP.qsa('[data-sub]', el).forEach(b => b.onclick = () => { st.sub = b.dataset.sub; rerender(); });
-  const draw = () => {
-    const tb = OP.qs('#ex-stbl', el);
-    if (st.sub === 'payable') {
-      const q = st.sq.trim().toLowerCase();
-      let rows = lines.filter(p => (!st.sstatus || p.status === st.sstatus) && (!q || [p.id,p.vendor,p.category].join(' ').toLowerCase().includes(q)));
-      if (st.sort === 'amount') rows.sort((a,b) => (toUSD(a.amount,a.currency)-toUSD(b.amount,b.currency))*st.dir);
-      tb.innerHTML = payablesHead(false) + `<tbody>${rows.map(p => payableRow(p, false)).join('') || `<tr><td colspan="9"><div class="empty"><div class="e-ico">${OP.icon('wallet',24)}</div><h3>No payables on this shipment yet</h3><p>${lines.length?'No records match your search or filters.':'Operations raises payment requests here as vendor invoices arrive.'}</p></div></td></tr>`}</tbody>`;
-      bindPayableRows(tb);
-      const th = OP.qs('[data-sort]', tb); if (th) th.onclick = () => { st.dir = st.sort === 'amount' ? -st.dir : -1; st.sort = 'amount'; draw(); };
-    } else {
-      tb.innerHTML = receivablesHead(false) + `<tbody>${recs.map(r => receivableRow(r, false)).join('') || `<tr><td colspan="8"><div class="empty"><div class="e-ico">${OP.icon('receipt',24)}</div><h3>No receivables on this shipment yet</h3></div></td></tr>`}</tbody>`;
-      bindReceivableRows(tb);
-    }
-  };
-  if (st.sub === 'payable') { const q = OP.qs('#ex-sq', el); q.oninput = () => { st.sq = q.value; draw(); }; OP.qs('#ex-sst', el).onchange = e => { st.sstatus = e.target.value; draw(); }; }
-  draw();
+  OP.qsa('[data-eledger]', el).forEach(b => b.onclick = () => { if (v.ledger === b.dataset.eledger) return; v.ledger = b.dataset.eledger; v.status = ''; v.q = ''; v.page = 1; drawEmbed(el, v); });
+  const q = OP.qs('[data-eq]', el); q.oninput = () => { v.q = q.value; v.page = 1; drawEmbedTable(el, v); };
+  OP.qs('[data-estatus]', el).onchange = e => { v.status = e.target.value; v.page = 1; drawEmbedTable(el, v); };
+  OP.qs('[data-eraise]', el)?.addEventListener('click', () => openRaise(v.id));
+  drawEmbedTable(el, v, { lines, recs, closed, s });
+}
+function drawEmbedTable(el, v, ctx){
+  const s = OP.shipment(v.id), closed = ['Cancelled','Completed'].includes(s.status);
+  const tb = OP.qs('[data-etable]', el), foot = OP.qs('[data-efoot]', el), redraw = () => drawEmbedTable(el, v);
+  const any = v.ledger === 'payables' ? shipPayables(v.id).length : D.receivables.some(r => r.shipmentId === v.id);
+  if (v.ledger === 'payables') {
+    const rows = filteredPayables(v, v.id);
+    foot.innerHTML = pagerHtml(rows.length, v);
+    const raise = any ? '' : `<div style="margin-top:14px"><button class="btn btn-primary btn-sm" data-eraise2 ${gate('expenses.request', NO.request)} ${closed?`disabled title="This shipment is ${s.status.toLowerCase()}"`:''}>${OP.icon('plus',16)}Raise payment request</button></div>`;
+    tb.innerHTML = payablesHead(false) + `<tbody>${pageSlice(rows, v).map(p => payableRow(p, false)).join('') || emptyRow(9, any ? 'No payables match your search or filters.' : 'No payables on this shipment yet.', raise)}</tbody>`;
+    bindPayableRows(tb);
+    OP.qs('[data-eraise2]', tb)?.addEventListener('click', () => openRaise(v.id));
+    const th = OP.qs('[data-sort]', tb); if (th) th.onclick = () => { v.dir = v.sort === 'amount' ? -v.dir : -1; v.sort = 'amount'; const g = st.sort, gd = st.dir; st.sort = v.sort; st.dir = v.dir; redraw(); st.sort = g; st.dir = gd; };
+  } else {
+    const rows = filteredReceivables(v, v.id);
+    foot.innerHTML = pagerHtml(rows.length, v);
+    tb.innerHTML = receivablesHead(false) + `<tbody>${pageSlice(rows, v).map(r => receivableRow(r, false)).join('') || emptyRow(8, any ? 'No invoices match your search or filters.' : 'No receivables on this shipment yet.')}</tbody>`;
+    bindReceivableRows(tb);
+  }
+  bindPager(foot, v, redraw);
 }
 
 /* ==========================================================================
@@ -475,6 +430,7 @@ function field(label, value, cls=''){ return `<div class="${cls}"><div class="k"
 function approvalBanner(p){
   const nC = p.comments.length;
   if (p.status === 'Awaiting approval' && isOver(p)) return `<div class="ex-banner bad">${OP.icon('alert',18)}<div><b>Over budget by ${money(overBy(p), p.currency)} (${Math.round(overBy(p)/p.budget*100)}%)</b><span>${nC ? `Operations left ${nC} comment${nC>1?'s':''} explaining the overrun. Read them before you approve.` : 'No justification yet. Ask Operations for one before you approve.'}</span></div></div>`;
+  if (p.status === 'Awaiting approval' && p.budget == null) return `<div class="ex-banner warn">${OP.icon('info',18)}<div><b>No budget line</b><span>This cost isn't in the shipment budget. Check it against the quote before you approve. Approver level: ${doaLevel(p)}.</span></div></div>`;
   if (p.status === 'Awaiting approval') return `<div class="ex-banner ok">${OP.icon('check',18)}<div><b>Within budget</b><span>No comment needed. Approve when the invoice checks out. Approver level: ${doaLevel(p)}.</span></div></div>`;
   if (p.status === 'Rejected') return `<div class="ex-banner bad">${OP.icon('x',18)}<div><b>Rejected by ${esc(userName(p.rejectedBy))} on ${dLong(p.rejectedAt)}</b><span>${esc(p.rejectReason||'')}</span></div></div>`;
   return `<div class="ex-banner ${needsNote(p)?'warn':'done'}">${OP.icon(needsNote(p)?'alert':'shield',18)}<div><b>Approved by ${esc(userName(p.approvedBy))} on ${dLong(p.approvedAt)}</b><span>${needsNote(p) ? `Approved ${money(overBy(p), p.currency)} over budget. Add a comment with the reason.` : p.status === 'Paid' ? 'Fully paid.' : `${money(outstanding(p), p.currency)} left to pay.`}</span></div></div>`;
@@ -499,7 +455,7 @@ function renderDrawer(){
         ${field('Vendor', esc(p.vendor) + `<div class="xs muted">${esc(p.vendorType)}</div>`)}
         ${field('Category', esc(p.category))}
         ${field('Amount', `<span class="ex-money">${money(p.amount, p.currency)}</span>${p.currency==='USD'?'':`<div class="xs muted">≈ ${money(Math.round(toUSD(p.amount,'NGN')),'USD')}</div>`}`)}
-        ${field('Shipment #', `<a class="link" href="${OP.link('expenses', p.shipmentId)}">${esc(p.shipmentId)}</a><div class="xs muted">${esc(s?.customer||'')}</div>`)}
+        ${field('Shipment #', `<a class="link" href="${shipLink(p.shipmentId)}">${esc(p.shipmentId)}</a><div class="xs muted">${esc(s?.customer||'')}</div>`)}
         ${field('Quantity', OP.fmt.num(p.qty))}
         ${field('Raised by', esc(userName(p.raisedBy)))}
         ${field('Date submitted', dLong(p.raisedAt))}
@@ -555,7 +511,7 @@ function renderRcDrawer(r, body, foot){
   body.innerHTML = `
     <section class="card card-pad ex-dsec"><div class="kv">
       ${field('Customer', `<a class="link" href="${OP.link('crm','company',r.companyId)}">${esc(r.customer)}</a>`)}
-      ${field('Shipment #', `<a class="link" href="${OP.link('expenses', r.shipmentId)}">${esc(r.shipmentId)}</a>`)}
+      ${field('Shipment #', `<a class="link" href="${shipLink(r.shipmentId)}">${esc(r.shipmentId)}</a>`)}
       ${field('Credit terms', esc(OP.company(r.companyId)?.creditTerms || '—'))}
       ${field('Amount', `<span class="ex-money">${money(r.amount, r.currency)}</span>`)}
       ${field('Received', money(paidOf(r), r.currency))}
@@ -621,7 +577,7 @@ function approveFlow(p){
     p.status = 'Approved'; p.approvedBy = me.id; p.approvedAt = OP.fmt.iso(OP.TODAY);
     p.history.push({ at: nowStamp(), by: me.id, text: isOver(p) ? `Approved ${money(overBy(p), p.currency)} above budget` : 'Approved' });
     if (note) addComment(p, note);
-    OP.notify({ text:`${p.id} (${p.vendor}, ${money(p.amount, p.currency)}) approved by ${me.name}. Ready to pay.`, href: OP.link('expenses', p.shipmentId) });
+    OP.notify({ text:`${p.id} (${p.vendor}, ${money(p.amount, p.currency)}) approved by ${me.name}. Ready to pay.`, href: shipLink(p.shipmentId) });
     OP.toast(`${p.id} approved — ready to pay`);
     changed('payable', p.id);
   };
@@ -645,7 +601,7 @@ function rejectFlow(p){
       p.history.push({ at: nowStamp(), by: me.id, text:`Rejected: ${reason}` });
       addComment(p, `Rejected: ${reason}`);
       close();
-      OP.notify({ text:`${p.id} (${p.vendor}) was rejected by ${me.name}: ${reason}`, href: OP.link('expenses', p.shipmentId) });
+      OP.notify({ text:`${p.id} (${p.vendor}) was rejected by ${me.name}: ${reason}`, href: shipLink(p.shipmentId) });
       OP.toast(`${p.id} rejected`);
       changed('payable', p.id);
     } }] });
@@ -705,7 +661,7 @@ function payModal(rec){
 /* ---------- raise payment request (Operations) ---------- */
 function openRaise(shipmentId){
   if (!can('expenses.request')) return OP.toast(NO.request, 'error');
-  const ships = D.shipments.filter(s => s.status === 'Active');
+  const ships = D.shipments.filter(s => !['Cancelled','Completed'].includes(s.status) || s.id === shipmentId);
   const m = OP.modal({ title:'Raise payment request', sub:'Finance approves it before anyone pays the vendor.', size:'wide', sticky:true, body:`
     <form class="form-grid ex-raise" novalidate>
       <div class="field"><label for="ex-r-ship">Shipment <span class="req">*</span></label><select class="select" id="ex-r-ship" name="shipmentId" required>${OP.options(ships.map(s=>({value:s.id,label:`${s.id} · ${s.customer}`})), shipmentId || '', 'Select shipment')}</select><span class="hint">A payable can't exist without a shipment.</span></div>
@@ -714,7 +670,7 @@ function openRaise(shipmentId){
       <div class="field"><label for="ex-r-qty">Quantity</label><input class="input" type="number" min="1" id="ex-r-qty" name="qty" value="1"></div>
       <div class="field"><label for="ex-r-cur">Currency</label><select class="select" id="ex-r-cur" name="currency">${OP.options(['NGN','USD'], 'NGN')}</select></div>
       <div class="field"><label for="ex-r-amt">Invoice amount <span class="req">*</span></label><input class="input" type="number" min="1" step="any" id="ex-r-amt" name="amount" required placeholder="0"></div>
-      <div class="field"><label for="ex-r-bud">Budgeted amount <span class="req">*</span></label><input class="input" type="number" min="0" step="any" id="ex-r-bud" name="budget" required placeholder="From the cost of job"><span class="hint">Budget line for this cost on the shipment.</span></div>
+      <div class="field"><label for="ex-r-bud">Budgeted amount</label><input class="input" type="number" min="0" step="any" id="ex-r-bud" name="budget" placeholder="From the cost of job"><span class="hint">Budget line for this cost. Leave blank if there is none.</span></div>
       <div class="field"><label for="ex-r-sell">Sell price</label><input class="input" type="number" min="0" step="any" id="ex-r-sell" name="sell" placeholder="What the customer is charged"></div>
       <div class="full ex-r-check" id="ex-r-check"></div>
       <div class="field full"><label for="ex-r-purpose">Purpose <span class="req">*</span></label><textarea class="textarea" id="ex-r-purpose" name="purpose" required placeholder="What is this payment for?"></textarea></div>
@@ -739,21 +695,21 @@ function openRaise(shipmentId){
     const n = D.payables.filter(p => p.id.startsWith('PO-' + yymm)).reduce((mx,p) => Math.max(mx, +p.id.slice(-3)), 0) + 1;
     const file = $('#ex-r-file').files?.[0]?.name || null;
     const p = { id:`PO-${yymm}-${String(n).padStart(3,'0')}`, shipmentId: fd.shipmentId, vendor: fd.vendor, vendorType: vendorType(fd.vendor), category: fd.category, currency: fd.currency,
-      amount: Number(fd.amount), budget: Number(fd.budget), sell: fd.sell === '' ? Number(fd.amount) : Number(fd.sell), status:'Awaiting approval', raisedBy: me.id, raisedAt: OP.fmt.iso(OP.TODAY),
+      amount: Number(fd.amount), budget: fd.budget === '' ? null : Number(fd.budget), sell: fd.sell === '' ? Number(fd.amount) : Number(fd.sell), status:'Awaiting approval', raisedBy: me.id, raisedAt: OP.fmt.iso(OP.TODAY),
       qty: Number(fd.qty) || 1, purpose: fd.purpose, attachment: file, approvedBy:null, approvedAt:null, rejectedBy:null, rejectedAt:null, rejectReason:null, payments:[], comments:[], history:[{ at: nowStamp(), by: me.id, text:'Raised by ' + me.role }] };
     if (isOver(p)) addComment(p, fd.justification);
     D.payables.unshift(p);
     close();
-    OP.notify({ text:`${p.id} (${p.vendor}, ${money(p.amount, p.currency)}) needs approval${isOver(p) ? ` — ${money(overBy(p), p.currency)} over budget` : ''}.`, href: OP.link('expenses', p.shipmentId) });
+    OP.notify({ text:`${p.id} (${p.vendor}, ${money(p.amount, p.currency)}) needs approval${isOver(p) ? ` — ${money(overBy(p), p.currency)} over budget` : ''}.`, href: shipLink(p.shipmentId) });
     OP.toast(`${p.id} sent to Finance for approval`);
-    st.tab = 'pending';
+    st.ledger = 'payables';
     changed('payable', p.id);
   }
 }
 
 /* ---------- CSV export ---------- */
 function exportCsv(){
-  const isP = st.view === 'payables';
+  const isP = st.ledger === 'payables';
   const rows = isP ? [['PO #','Vendor','Vendor type','Category','Shipment #','Customer','Currency','Amount','Budget','Sell price','Status','Paid','Outstanding','Raised by','Raised on']]
     .concat(filteredPayables().map(p => [p.id,p.vendor,p.vendorType,p.category,p.shipmentId,OP.shipment(p.shipmentId)?.customer,p.currency,p.amount,p.budget,p.sell,p.status,paidOf(p),outstanding(p),userName(p.raisedBy),p.raisedAt]))
     : [['Invoice #','Customer','Shipment #','Currency','Amount','Received','Issued','Due','Status']].concat(filteredReceivables().map(r => [r.id,r.customer,r.shipmentId,r.currency,r.amount,paidOf(r),r.issuedAt,r.dueAt,rcStatus(r)]));
@@ -765,20 +721,36 @@ function exportCsv(){
   } catch(e) { OP.toast('Export is not available in this browser', 'error'); }
 }
 
-/* ---------- register module ---------- */
+/* ---------- Finance module: Propay | Customer Profiles ---------- */
 function render(el, parts){
-  const id = parts && parts[0];
-  if (id && OP.shipment(id)) {
-    if (lastShip !== id) { st.sq = ''; st.sstatus = ''; st.sub = 'payable'; lastShip = id; }
-    return renderShipment(el, id);
+  parts = parts || [];
+  const sec = parts[0] === 'customers' ? 'customers' : 'propay';
+  OP.setCrumbs([{ label:'Finance' }]);
+  el.innerHTML = `<div class="ex">
+    <div class="seg ex-seg" role="tablist" aria-label="Finance sections">
+      <button role="tab" class="${sec==='propay'?'on':''}" aria-selected="${sec==='propay'}" data-sec="propay">Propay</button>
+      <button role="tab" class="${sec==='customers'?'on':''}" aria-selected="${sec==='customers'}" data-sec="customers">Customer Profiles</button>
+    </div>
+    <div class="ex-sec"></div>
+  </div>`;
+  OP.qsa('[data-sec]', el).forEach(b => b.onclick = () => { if (b.dataset.sec !== sec) OP.go('finance', b.dataset.sec); });
+  const host = OP.qs('.ex-sec', el);
+  if (sec === 'propay') return renderPropay(host);
+  if (typeof OP.crm?.renderCustomerProfiles === 'function') {
+    try { OP.crm.renderCustomerProfiles(host, parts.slice(1)); }
+    catch (e) { console.error(e); host.innerHTML = `<div class="card"><div class="empty"><h3>Customer Profiles couldn't load</h3><p>${esc(e.message)}</p></div></div>`; }
+  } else {
+    host.innerHTML = `<div class="card"><div class="empty"><div class="e-ico">${OP.icon('building',24)}</div><h3>No customer profiles to review</h3><p>Customers sent for finance review from the CRM will appear here.</p></div></div>`;
   }
-  lastShip = null;
-  renderRegister(el);
 }
-OP.register('expenses', {
-  title: 'Expense & Payables', icon: 'money',
-  badge: () => D.payables.filter(p => p.status === 'Awaiting approval').length || null,
-  render,
-});
-OP.on('user', () => OP._renderRail?.());
+const pendingCount = () => D.payables.filter(p => p.status === 'Awaiting approval').length + (Number(OP.crm?.pendingReviewCount?.()) || 0);
+OP.register('finance', { title:'Finance', icon:'money', badge: () => pendingCount() || null, render });
+// old links: #expenses → #finance, #expenses--<id> → #shipments--<id>--propay
+OP.register('expenses', { title:'Finance', icon:'money', render(el, parts){
+  const id = parts && parts[0];
+  location.replace(id && id !== 'propay' ? OP.link('shipments', id, 'propay') : OP.link('finance'));
+} });
+OP.finance = { renderShipmentPropay, pendingCount, shipTotals };
+OP.on('user', () => (OP.refreshRail || OP._renderRail)?.());
+OP.on('data', e => { if (e && e.type !== 'payable' && e.type !== 'receivable') (OP.refreshRail || OP._renderRail)?.(); });
 })();
