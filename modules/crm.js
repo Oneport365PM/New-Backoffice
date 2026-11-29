@@ -177,9 +177,11 @@ const hist = id => (HIST[id] = HIST[id] || []);
 function addHistory(id, ev) { hist(id).unshift(Object.assign({ at: nowIso(), by: D.currentUserId }, ev)); }
 const readyForQ = id => { const r = REV[id]; return !!r && r.status === 'cleared' && !r.used; };
 const LATER = ['qualified', 'quote', 'won'];
+/* Finance gate: only a forward move from Prospect/Contacted to Qualified or beyond, and only if Finance has never cleared this deal */
 function needsKyc(x, target) {
-  if (target === 'qualified') return (x.stage !== 'qualified') && !readyForQ(x.id);
-  return LATER.includes(target) && (REV[x.id] || {}).status !== 'cleared' && ['prospect', 'contacted'].includes(x.stage);
+  if (!['prospect', 'contacted'].includes(x.stage)) return false;
+  if ((REV[x.id] || {}).status === 'cleared') return false;
+  return LATER.includes(target);
 }
 const has = (a, id, v) => ((a || {})[id] || []).includes(v);
 const isCredit = a => has(a, 'cls', 'credit');
@@ -265,17 +267,29 @@ function applyStage(x, target, comment) {
   x.readyForQualified = readyForQ(x.id);
   emitDeal(x.id);
 }
+const fromTo = (x, toLabel) => `<div class="crm-fromto"><span class="crm-ft-lbl">From</span>${stageChip(x)}${OP.icon('arrowRight', 16)}<span class="crm-ft-lbl">To</span>${OP.chip(toLabel, toLabel === 'Lost' ? 'red' : toLabel === 'Won' ? 'green' : 'dark')}</div>`;
+/* Confirm every stage change before committing it. onConfirm(comment) applies it. Cancel changes nothing. */
+function confirmStage(x, target, onConfirm, preComment = '') {
+  OP.modal({
+    title: `Move ${x.id} to ${stageLabel(target)}?`, sub: x.name,
+    body: `${fromTo(x, stageLabel(target))}
+      <div class="field" style="margin-top:16px"><label for="cs-c">Comment (optional)</label><textarea class="textarea" id="cs-c" placeholder="Why is this deal moving?">${E(preComment)}</textarea></div>`,
+    actions: [{ label: 'Cancel' }, { label: 'Move deal', kind: 'primary', id: 'cs-go', onClick: (close, r) => {
+      const cm = r.querySelector('#cs-c').value.trim() || undefined;
+      close(); onConfirm(cm);
+    } }],
+  });
+}
 function moveDeal(id, target) {
   const x = OP.deal(id);
   if (!x || (target === x.stage && target !== 'closed') || (target === 'closed' && x.stage === 'closed')) return;
   if (!canEdit()) return OP.toast("Your role can't move deals", 'error');
   if (target === 'closed') return closeDealModal(id);
   if (needsKyc(x, target)) {
-    if ((REV[x.id] || {}).status === 'pending') return OP.toast(`${x.name} is with Finance. It can move to ${stageLabel(target)} once Finance clears it.`, 'error');
+    if ((REV[x.id] || {}).status === 'pending') return OP.toast(`${x.id} is with Finance. It can move to ${stageLabel(target)} once Finance clears it.`, 'error');
     return sendFinanceModal(id, { stage: target });
   }
-  applyStage(x, target);
-  OP.toast(`Deal moved to ${stageLabel(target)}`); OP.refresh();
+  confirmStage(x, target, cm => { applyStage(x, target, cm); OP.toast(`${x.id} moved to ${stageLabel(target)}`); OP.refresh(); });
 }
 
 /* ======================= module ======================= */
@@ -410,6 +424,7 @@ function cardHtml(x) {
   const note = x.outcome === 'lost' ? (x.lostNote || x.lostReason) : '';
   return `<article class="crm-card" tabindex="0" ${canEdit() ? 'draggable="true"' : ''} data-id="${x.id}" data-href="${OP.link('crm', 'deal', x.id)}" aria-label="${E(x.name)}, ${money(x.amount)}">
     <div class="crm-card-top">
+      <div class="crm-card-id tnum">${x.id}</div>
       <div class="crm-card-r1"><span class="crm-card-nm">${E(x.name)}</span><span class="crm-card-amt tnum">${x.amount ? money(x.amount) : '—'}</span></div>
       <div class="crm-card-r2">${OP.who(x.ownerId)}${clsChip(x.cls)}</div>
     </div>
@@ -490,7 +505,11 @@ function listHtml(list) {
 function newDealModal(pre = {}) {
   if (!canEdit()) return OP.toast("Your role can't create deals", 'error');
   const companies = () => D.companies.slice().sort((a, b) => a.name.localeCompare(b.name));
-  const nextId = () => { const n = Math.max(0, ...D.deals.map(d => +d.id.slice(-3) || 0)) + 1; return `OP-${String(OP.TODAY.getFullYear()).slice(2)}-${pad(OP.TODAY.getMonth() + 1)}-${String(n).padStart(3, '0')}`; };
+  const nextId = () => {
+    const yr = OP.TODAY.getFullYear(), re = new RegExp(`^OP-${yr}-(\\d+)$`);
+    const n = Math.max(0, ...D.deals.map(d => { const m = re.exec(d.id); return m ? +m[1] : 0; })) + 1;
+    return `OP-${yr}-${String(n).padStart(3, '0')}`;
+  };
   OP.modal({
     title: 'Create new deal', sub: `Add a new opportunity to the pipeline. It starts in Prospect as ${nextId()}.`,
     body: `<div class="form-grid crm-nd">
@@ -609,9 +628,10 @@ function dealPage(root, x) {
     <a class="back" href="#crm">${OP.icon('arrowLeft', 16)} Back to pipeline</a>
     <div class="card card-pad crm-deal-head">
       <div class="crm-dh-main">
+        <div class="crm-dh-id tnum">${OP.icon('link', 14)} Deal ID <b>${x.id}</b></div>
         <div class="crm-dh-title"><h1><a href="${OP.link('crm', 'company', x.companyId)}">${E(x.name)}</a></h1></div>
         <div class="crm-dh-sub">${[ct.name, co.address, co.email].filter(Boolean).map(E).join(' · ') || '&nbsp;'}</div>
-        <div class="crm-dh-chips"><span class="chip chip-grey chip-sq tnum">${x.id}</span>${stageChip(x)}${reviewPill(x.id)}${clsChip(x.cls)}${x.product ? OP.chip(x.product, 'grey') : ''}</div>
+        <div class="crm-dh-chips">${stageChip(x)}${reviewPill(x.id)}${clsChip(x.cls)}${x.product ? OP.chip(x.product, 'grey') : ''}</div>
       </div>
       <div class="crm-dh-side">
         <div class="crm-dh-amt tnum">${amtHtml(x.amount)}</div>
@@ -677,8 +697,9 @@ function historyHtml(x) {
     ${e.comment ? `<div class="crm-ev-cm">${linkify(e.comment)}</div>` : ''}</li>`).join('')}</ol>`;
 }
 function linkify(s) {
-  return E(s).replace(/\b(RFQ-\d{2}-\d{2}-\d{3}|Q-\d{2}-\d{2}-\d{3}|Z[A-Z]{2,5}\d{6,8})\b/g, m => {
-    const href = m.startsWith('RFQ') ? OP.link('rfq', m) : m.startsWith('Q-') ? OP.link('quotes', m) : OP.link('shipments', m);
+  return E(s).replace(/\b(RFQ-\d{2,4}-(?:\d{2}-)?\d{3}|Q-\d{2,4}-(?:\d{2}-)?\d{3}|OP-\d{4}-\d{3}|Z[A-Z]{2,5}\d{6,8})\b/g, m => {
+    if (m.startsWith('OP-') && !OP.deal(m)) return m;
+    const href = m.startsWith('RFQ') ? OP.link('rfq', m) : m.startsWith('Q-') ? OP.link('quotes', m) : m.startsWith('OP-') ? OP.link('crm', 'deal', m) : OP.link('shipments', m);
     return `<a class="link" href="${href}">${m}</a>`;
   });
 }
@@ -700,8 +721,9 @@ function linkedCard(x) {
   html += ships.filter(s => !usedS.has(s.id)).map(shipNode).join('');
   const canRfq = isOpen(x) && ['qualified', 'quote'].includes(x.stage);
   return `<div class="card card-pad">
-    <div class="crm-card-h"><div class="card-title">Linked RFQ → Quote → Shipment</div>${canRfq ? `<button class="btn btn-outline btn-sm" data-act="createRfq" data-id="${x.id}"${gate(OP.can('rfq.create'), "Your role can't create RFQs")}>${OP.icon('plus', 15)} Create RFQ</button>` : ''}</div>
-    ${html ? `<ul class="crm-tree crm-tree-root">${html}</ul>` : `<div class="crm-empty-box">${canRfq ? 'No RFQ yet. Create one to get this deal priced.' : isOpen(x) ? 'RFQs can be raised once the deal is Qualified.' : 'No RFQ, quote or shipment linked to this deal.'}</div>`}
+    <div class="crm-card-h"><div class="card-title">Linked records</div>${canRfq ? `<button class="btn btn-outline btn-sm" data-act="createRfq" data-id="${x.id}"${gate(OP.can('rfq.create'), "Your role can't create RFQs")}>${OP.icon('plus', 15)} Create RFQ</button>` : ''}</div>
+    <div class="crm-node-row crm-tree-top"><span class="crm-node-ico crm-ico-d">${OP.icon('crm', 15)}</span><div class="crm-node-tx"><b class="tnum">${x.id}</b> ${stageChip(x)}<small>Parent deal · ${E(x.name)} · RFQ → Quote → Shipment</small></div><span class="crm-node-amt tnum">${amtHtml(x.amount)}</span></div>
+    ${html ? `<ul class="crm-tree crm-tree-kids">${html}</ul>` : `<div class="crm-empty-box">${canRfq ? 'No RFQ yet. Create one to get this deal priced.' : isOpen(x) ? 'RFQs can be raised once the deal is Qualified.' : 'No RFQ, quote or shipment linked to this deal.'}</div>`}
   </div>`;
 }
 /* Payment terms checklist tracker (sent → under review → reviewed) */
@@ -760,7 +782,7 @@ ACT.editDeal = d => editDealModal(d.id);
 ACT.addActivity = d => activityModal({ dealId: d.id });
 ACT.editActivity = d => activityModal({ activityId: d.aid });
 ACT.sendFinance = d => { const r = REV[d.id]; if (r && r.status === 'pending') return OP.toast('This deal is already with Finance', 'error'); sendFinanceModal(d.id, { stage: 'qualified' }); };
-ACT.moveQualified = d => moveDeal(d.id, 'qualified');
+ACT.moveQualified = d => moveDeal(d.id, 'qualified'); /* cleared deal: not gated, so this opens the confirm modal */
 ACT.dealMenu = (d, el) => {
   const x = OP.deal(d.id), r = REV[x.id];
   OP.menu(el, [
@@ -792,37 +814,39 @@ function reassignModal(x) {
 }
 
 /* ---------- close deal (won / lost with reason) ---------- */
-function closeDealModal(id) {
+function closeDealModal(id, pre = {}) {
   const x = OP.deal(id);
   if (!canEdit()) return OP.toast("Your role can't close deals", 'error');
   OP.modal({
-    title: `Close ${x.name}`, sub: `${x.id} · How did this deal end?`,
-    body: `<div class="crm-opts">
-      <label class="crm-opt"><input type="radio" name="cl" value="won" checked><div><b>Won</b><span>The customer accepted and is shipping with us</span></div></label>
-      <label class="crm-opt"><input type="radio" name="cl" value="lost"><div><b>Lost</b><span>The customer went elsewhere or dropped the request</span></div></label></div>
+    title: `Move ${x.id} to Closed?`, sub: `${x.name} · How did this deal end?`,
+    body: `<div id="cl-ft"></div><div class="crm-opts" style="margin-top:14px">
+      <label class="crm-opt"><input type="radio" name="cl" value="won" ${pre.out !== 'lost' ? 'checked' : ''}><div><b>Won</b><span>The customer accepted and is shipping with us</span></div></label>
+      <label class="crm-opt"><input type="radio" name="cl" value="lost" ${pre.out === 'lost' ? 'checked' : ''}><div><b>Lost</b><span>The customer went elsewhere or dropped the request</span></div></label></div>
       <div class="field" id="cl-rf" hidden style="margin-top:16px"><label for="cl-r">Reason for loss <span class="req">*</span></label><select class="select" id="cl-r">${OP.options(LOST_REASONS, '', 'Select a reason')}</select></div>
-      <div class="field" style="margin-top:16px"><label for="cl-c" id="cl-cl">Comment <span class="req">*</span></label><textarea class="textarea" id="cl-c" required placeholder="e.g. Signed a 12-month contract for the Ningbo lane."></textarea></div>
+      <div class="field" style="margin-top:16px"><label for="cl-c" id="cl-cl">Comment (optional)</label><textarea class="textarea" id="cl-c" placeholder="e.g. Signed a 12-month contract for the Ningbo lane.">${E(pre.comment || '')}</textarea></div>
       <div id="cl-kyc"></div>`,
-    actions: [{ label: 'Cancel' }, { label: 'Close deal', kind: 'dark', id: 'cl-go', onClick: (close, r) => {
+    actions: [{ label: 'Cancel' }, { label: 'Move deal', kind: 'primary', id: 'cl-go', onClick: (close, r) => {
       const out = r.querySelector('input[name=cl]:checked').value;
       const rs = r.querySelector('#cl-r');
       rs.required = out === 'lost';
       if (!OP.validate(r)) return;
       const cm = r.querySelector('#cl-c').value.trim();
-      if (out === 'won' && needsKyc(x, 'won')) { close(); return sendFinanceModal(id, { stage: 'won', comment: cm }); }
-      applyStage(x, out, out === 'lost' ? `${rs.value} · ${cm}` : cm);
-      if (out === 'lost') { x.lostReason = rs.value; x.lostNote = cm; }
-      close(); OP.toast(`${x.name} marked ${out === 'won' ? 'Won' : 'Lost'}`); OP.refresh();
+      if (out === 'won' && needsKyc(x, 'won')) { close(); return sendFinanceModal(id, { stage: 'won', comment: cm, apply: pre.apply }); }
+      if (pre.apply) pre.apply();
+      applyStage(x, out, out === 'lost' ? [rs.value, cm].filter(Boolean).join(' · ') : (cm || undefined));
+      if (out === 'lost') { x.lostReason = rs.value; x.lostNote = cm || rs.value; }
+      close(); OP.toast(`${x.id} marked ${out === 'won' ? 'Won' : 'Lost'}`); OP.refresh();
     } }],
     onOpen(r) {
       const sync = () => {
         const lost = r.querySelector('input[name=cl]:checked').value === 'lost';
         r.querySelector('#cl-rf').hidden = !lost;
-        r.querySelector('#cl-cl').innerHTML = (lost ? 'Details' : 'Comment') + ' <span class="req">*</span>';
+        r.querySelector('#cl-cl').textContent = (lost ? 'Details' : 'Comment') + ' (optional)';
+        r.querySelector('#cl-ft').innerHTML = fromTo(x, lost ? 'Lost' : 'Won');
         r.querySelector('#cl-c').placeholder = lost ? 'e.g. Went with a competitor on price.' : 'e.g. Signed a 12-month contract for the Ningbo lane.';
         const kyc = !lost && needsKyc(x, 'won');
         r.querySelector('#cl-kyc').innerHTML = kyc ? `<div class="crm-callout crm-callout-ok" style="margin-top:14px">${OP.icon('info', 16)}<span>Finance hasn't cleared this customer's payment terms. Next you'll send the customer profile to Finance.</span></div>` : '';
-        r.querySelector('#cl-go').textContent = kyc ? 'Continue' : 'Close deal';
+        r.querySelector('#cl-go').textContent = kyc ? 'Continue' : 'Move deal';
       };
       OP.qsa('input[name=cl]', r).forEach(i => i.onchange = sync); sync();
     },
@@ -856,8 +880,7 @@ function editDealModal(id) {
     </div>`,
     actions: [{ label: 'Cancel' }, { label: 'Save changes', kind: 'dark', id: 'e-save', onClick: (close, r) => {
       const v = s => r.querySelector(s) ? r.querySelector(s).value.trim() : '';
-      const s = v('#e-s'), closing = (s === 'won' || s === 'lost') && s !== x.outcome;
-      r.querySelector('#e-why').required = closing;
+      const s = v('#e-s');
       if (!OP.validate(r)) return;
       const edits = { companyId: v('#e-co'), contactId: v('#e-ct') || null, amount: Math.max(0, +v('#e-a') || 0), cls: v('#e-c'), product: v('#e-p'), route: v('#e-r'), commodity: v('#e-cm'), volume: v('#e-v'), note: v('#e-n') };
       if (r.querySelector('#e-o')) edits.ownerId = v('#e-o');
@@ -872,9 +895,13 @@ function editDealModal(id) {
         else if (changed.length) addHistory(x.id, { t: 'Deal details updated', tag: 'Edited', comment: cm });
       };
       if (needsKyc(x, s)) { close(); return sendFinanceModal(x.id, { stage: s, comment: cm, apply }); }
+      const stageChange = (s === 'won' || s === 'lost') ? x.outcome !== s : (s !== x.stage || !!x.outcome);
+      if (stageChange) {
+        close();
+        if (s === 'won' || s === 'lost') return closeDealModal(x.id, { out: s, comment: cm, apply });
+        return confirmStage(x, s, c => { apply(); applyStage(x, s, c); OP.toast(`${x.id} moved to ${stageLabel(s)}`); OP.refresh(); }, cm || '');
+      }
       apply();
-      if (s === 'won' || s === 'lost') { if (x.outcome !== s) { if (s === 'lost') { x.lostReason = 'Other'; x.lostNote = cm; } applyStage(x, s, cm); } }
-      else if (s !== x.stage || x.outcome) applyStage(x, s, cm);
       emitDeal(x.id); close(); OP.toast('Deal updated'); OP.refresh();
     } }],
     onOpen(r) {
@@ -888,8 +915,7 @@ function editDealModal(id) {
         const closing = (s === 'won' || s === 'lost') && s !== x.outcome;
         r.querySelector('#e-msg').innerHTML = held ? `<div class="crm-callout">${OP.icon('alert', 16)}<span>This deal is with Finance for review. It moves to Qualified when Finance clears it.</span></div>`
           : kyc ? `<div class="crm-callout crm-callout-ok">${OP.icon('info', 16)}<span>Next you'll tick the customer classification and send the customer profile to Finance. Finance completes the rest of the checklist and notifies you when the deal is ready to move to Qualified.</span></div>` : '';
-        r.querySelector('#e-why-l').innerHTML = closing ? 'Comment <span class="req">*</span>' : 'Comment';
-        const b = r.querySelector('#e-save'); b.textContent = kyc ? 'Continue' : 'Save changes'; b.disabled = held;
+        const b = r.querySelector('#e-save'); b.textContent = kyc || closing || (s !== (x.outcome || x.stage)) ? 'Continue' : 'Save changes'; b.disabled = held;
       };
       r.querySelector('#e-s').onchange = chk; chk();
     },
