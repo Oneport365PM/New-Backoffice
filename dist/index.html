@@ -2210,9 +2210,9 @@ D.permissionGroups = [
   { module:'Rates', perms:[['rates.view','View rates'],['rates.upload','Upload & edit rates'],['rates.export','Export rates']] },
   { module:'User Management', perms:[['users.view','View users'],['users.manage','Invite, edit & deactivate users'],['roles.manage','Manage roles & permissions']] },
   { module:'RFQ', perms:[['rfq.view','View RFQs'],['rfq.create','Create & edit RFQs']] },
-  { module:'Quotes', perms:[['quotes.view','View quotes'],['quotes.create','Build & send quotes'],['quotes.approve','Approve below-margin quotes']] },
+  { module:'Quotes', perms:[['quotes.view','View quotes'],['quotes.create','Build & re-price quotes'],['quotes.approve','Approve quotes (Head of Commercial)'],['quotes.approveMargin','Override the margin check (CEO)'],['quotes.send','Send approved quotes to customers'],['quotes.respond','Record customer accept / decline']] },
   { module:'Shipments', perms:[['shipments.view','View shipments'],['shipments.edit','Update milestones, team & documents']] },
-  { module:'Expense & Payables', perms:[['expenses.view','View payables'],['expenses.request','Raise payment requests'],['expenses.approve','Approve / reject payables'],['expenses.pay','Record payments']] },
+  { module:'Expense & Payables', perms:[['expenses.view','View payables'],['expenses.request','Raise payment requests'],['expenses.approve','Approve / reject payables'],['expenses.pay','Record payments'],['finance.credit','Confirm credit & payment terms']] },
   { module:'Leadership View', perms:[['leadership.view','View leadership dashboards']] },
 ];
 D.roles = [
@@ -2455,7 +2455,7 @@ D.personas = [
     desc:'Takes over the job once credit is OK: tasks, SLAs, documents, carrier booking and payment requests.',
     permissions:['crm.view','rfq.view','quotes.view','shipments.view','shipments.edit','expenses.view','expenses.request'] },
   { id:'ceo', label:'CEO', userId:'u-hs', home:'leadership',
-    desc:'Full access. Approves quotes below the margin floor and receives escalations.',
+    desc:'Full access. Overrides the margin check on locked quotes and receives escalations.',
     permissions:['*'] },
   { id:'coo', label:'COO', userId:'u-ob', home:'leadership',
     desc:'Leadership tracker across every job, with read access to all modules.',
