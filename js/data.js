@@ -191,7 +191,7 @@ const Q = (id, rfqId, status, issued, cur, charges, extra={}) => {
   return { id, rfqId, dealId: r.dealId, companyId: r.companyId, ownerId: r.ownerId, preparedById: r.pricingOwnerId || 'u-ea', status, issued, validDays: extra.validDays || 7, currency: cur, charges,
     terms: extra.terms || 'Rates valid for cargo loaded within validity. Subject to space and equipment availability. Local charges at destination as per carrier tariff.', carrier: extra.carrier || null, transit: extra.transit || null, ...extra };
 };
-const ch = (desc, basis, qty, cost, margin, cur) => ({ desc, basis, qty, cost, margin, sell: Math.round(cost*(1+margin)), cur });
+const ch = (desc, basis, qty, cost, margin, cur) => ({ desc, basis, qty, cost, margin, sell: Math.round(cost/(1-margin)), cur }); // margin on sell, as in the live Backoffice (155 at 50% → 310)
 D.quotes = [
   Q('Q-26-11-017','RFQ-26-11-016','Ready','2026-11-06T10:05','NGN',[ch('NAFDAC permit','Per container',3,30000,.1667,'NGN')]),
   Q('Q-26-11-020','RFQ-26-11-018','Sent','2026-11-17T09:30','USD',[ch('Customs clearance','Per BL',1,120,.25,'USD'),ch('Terminal handling','Per container',1,40,.2,'USD')]),

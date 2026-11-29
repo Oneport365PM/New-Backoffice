@@ -321,3 +321,16 @@ table.tbl{width:100%;border-collapse:collapse}
 .sync-pill[data-state=saving] i,.sync-pill[data-state=connecting] i{background:var(--gold)}
 .sync-pill[data-state=offline] i,.sync-pill[data-state=readonly] i{background:var(--bad)}
 @media (max-width:760px){.sync-pill span{display:none}.sync-pill{padding:0 9px}}
+@media (max-width:760px){
+  .topbar{gap:8px}
+  .topbar .tb-actions{gap:8px;min-width:0}
+  .topbar .tb-title,.topbar .tb-crumbs{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto}
+  .topbar .tb-crumbs{flex-wrap:nowrap}
+  .wordmark{display:none}
+  .ps-btn{max-width:none}
+}
+@media (max-width:760px){
+  .topbar .tb-title,.topbar .tb-crumbs{flex:1 1 0}
+  .topbar .tb-actions{flex:none;margin-left:0}
+  .topbar .tb-crumbs > a, .topbar .tb-crumbs > span:not(.cur){display:none}
+}
