@@ -185,3 +185,6 @@ button.qt-ver:hover{border-color:var(--rail)}
 .qt-ctbl .qt-cursel{width:72px}
 .qt-ctbl .qt-n{width:88px}
 .qt-ctbl .qt-qty{width:64px}
+.qt-cc-tw{overflow-x:auto;max-width:100%}
+.qt-cc-tw .tbl{min-width:480px}
+.qt-wait{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600}

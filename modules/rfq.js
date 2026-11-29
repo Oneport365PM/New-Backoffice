@@ -38,6 +38,7 @@ const companyName = id => OP.company(id)?.name || '—';
 const salesUsers = () => D.users.filter(u => u.status === 'Active' && /Sales/.test(u.role));
 const pricingUsers = () => D.users.filter(u => u.status === 'Active' && (u.role === 'Pricing' || u.role === 'Sales Manager'));
 const canEdit = () => OP.can('rfq.create');
+const meId = () => OP.me()?.id || D.currentUserId;
 const canAssign = () => OP.can('rfq.create') || OP.can('quotes.create');
 const no = (what) => `Your role can't ${what}`;
 const dis = (ok, what) => ok ? '' : `disabled title="${esc(no(what))}" aria-disabled="true"`;
@@ -392,7 +393,7 @@ function renderForm(el, dealId, editRfq){
   paintDocs();
   $('#rq-file').onchange = e => {
     const files = Array.from(e.target.files||[]); const bad = files.filter(x => !DOC_OK.test(x.name));
-    files.filter(x => DOC_OK.test(x.name)).forEach(x => st.docs.push({ name:x.name, size:x.size, at:nowIso(), by:D.currentUserId }));
+    files.filter(x => DOC_OK.test(x.name)).forEach(x => st.docs.push({ name:x.name, size:x.size, at:nowIso(), by:meId() }));
     setErr('file', bad.length ? `${bad.map(b=>b.name).join(', ')} ${bad.length===1?'is':'are'} not allowed. Upload PDF, JPG, PNG, Word or Excel files.` : '');
     e.target.value = ''; paintDocs();
   };
@@ -475,14 +476,14 @@ function renderForm(el, dealId, editRfq){
     };
     if (editing) {
       Object.assign(src, rec);
-      src.history.push({ at: nowIso(), by: D.currentUserId, text: 'RFQ details updated' });
+      src.history.push({ at: nowIso(), by: meId(), text: 'RFQ details updated' });
       OP.emit('data', { type:'rfq', id:src.id });
       OP.toast(`${src.id} updated`);
       return OP.go('rfq', src.id);
     }
     const id = nextId();
     const r = Object.assign({ id, status:'New', created: nowIso(), pricingOwnerId:null, source:'Backoffice', quoteIds:[],
-      history:[{ at: nowIso(), by: D.currentUserId, text: entry || !dealId ? `${id} created in the RFQ module and linked to deal ${deal.id}` : `${id} generated from deal ${deal.id}` }] }, rec);
+      history:[{ at: nowIso(), by: meId(), text: entry || !dealId ? `${id} created in the RFQ module and linked to deal ${deal.id}` : `${id} generated from deal ${deal.id}` }] }, rec);
     D.rfqs.unshift(r);
     deal.rfqIds = deal.rfqIds || []; if (!deal.rfqIds.includes(id)) deal.rfqIds.push(id);
     ui.entry = null;

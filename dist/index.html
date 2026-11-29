@@ -1469,6 +1469,9 @@ button.qt-ver:hover{border-color:var(--rail)}
 .qt-ctbl .qt-cursel{width:72px}
 .qt-ctbl .qt-n{width:88px}
 .qt-ctbl .qt-qty{width:64px}
+.qt-cc-tw{overflow-x:auto;max-width:100%}
+.qt-cc-tw .tbl{min-width:480px}
+.qt-wait{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600}
 
 /* ===== module: finance ===== */
 /* Finance (Propay) — every selector scoped with ex- */
@@ -6718,6 +6721,7 @@ const companyName = id => OP.company(id)?.name || '—';
 const salesUsers = () => D.users.filter(u => u.status === 'Active' && /Sales/.test(u.role));
 const pricingUsers = () => D.users.filter(u => u.status === 'Active' && (u.role === 'Pricing' || u.role === 'Sales Manager'));
 const canEdit = () => OP.can('rfq.create');
+const meId = () => OP.me()?.id || D.currentUserId;
 const canAssign = () => OP.can('rfq.create') || OP.can('quotes.create');
 const no = (what) => `Your role can't ${what}`;
 const dis = (ok, what) => ok ? '' : `disabled title="${esc(no(what))}" aria-disabled="true"`;
@@ -7072,7 +7076,7 @@ function renderForm(el, dealId, editRfq){
   paintDocs();
   $('#rq-file').onchange = e => {
     const files = Array.from(e.target.files||[]); const bad = files.filter(x => !DOC_OK.test(x.name));
-    files.filter(x => DOC_OK.test(x.name)).forEach(x => st.docs.push({ name:x.name, size:x.size, at:nowIso(), by:D.currentUserId }));
+    files.filter(x => DOC_OK.test(x.name)).forEach(x => st.docs.push({ name:x.name, size:x.size, at:nowIso(), by:meId() }));
     setErr('file', bad.length ? `${bad.map(b=>b.name).join(', ')} ${bad.length===1?'is':'are'} not allowed. Upload PDF, JPG, PNG, Word or Excel files.` : '');
     e.target.value = ''; paintDocs();
   };
@@ -7155,14 +7159,14 @@ function renderForm(el, dealId, editRfq){
     };
     if (editing) {
       Object.assign(src, rec);
-      src.history.push({ at: nowIso(), by: D.currentUserId, text: 'RFQ details updated' });
+      src.history.push({ at: nowIso(), by: meId(), text: 'RFQ details updated' });
       OP.emit('data', { type:'rfq', id:src.id });
       OP.toast(`${src.id} updated`);
       return OP.go('rfq', src.id);
     }
     const id = nextId();
     const r = Object.assign({ id, status:'New', created: nowIso(), pricingOwnerId:null, source:'Backoffice', quoteIds:[],
-      history:[{ at: nowIso(), by: D.currentUserId, text: entry || !dealId ? `${id} created in the RFQ module and linked to deal ${deal.id}` : `${id} generated from deal ${deal.id}` }] }, rec);
+      history:[{ at: nowIso(), by: meId(), text: entry || !dealId ? `${id} created in the RFQ module and linked to deal ${deal.id}` : `${id} generated from deal ${deal.id}` }] }, rec);
     D.rfqs.unshift(r);
     deal.rfqIds = deal.rfqIds || []; if (!deal.rfqIds.includes(id)) deal.rfqIds.push(id);
     ui.entry = null;
@@ -7307,7 +7311,7 @@ const svcKind = s => /LCL/.test(s) ? 'lcl' : /Air/.test(s) ? 'air' : /Haulage/.t
 const short = p => String(p||'').replace(/\s*\(.*$/, '').trim() || '—';
 const code = p => (/\(([A-Z]{3,5})\)/.exec(p||'')||[])[1] || '';
 const nowIso = () => { const n = new Date(); return OP.fmt.iso(OP.TODAY) + 'T' + String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0'); };
-const userName = id => OP.user(id)?.name || '—';
+const userName = id => OP.user(id)?.name || (id && OP.persona?.()?.user?.id === id ? OP.persona().user.name : '—');
 const companyName = id => OP.company(id)?.name || '—';
 const fm = (n, cur) => OP.fmt.money(Math.round((+n||0)*100)/100, cur, { decimals:2 });
 const pct = m => m == null || !isFinite(m) ? '—' : (m*100).toFixed(1) + '%';
@@ -7317,6 +7321,12 @@ const no = what => `Your role can't ${what}`;
 const dis = (ok, what) => ok ? '' : `disabled title="${esc(no(what))}"`;
 const canBuild = () => OP.can('quotes.create');
 const canApprove = () => OP.can('quotes.approve');
+const meId = () => OP.me()?.id || D.currentUserId;
+const isCust = () => !!OP.isCustomer?.();
+const approvePerm = q => totals(q).below ? 'quotes.approveMargin' : 'quotes.approve';
+const canApproveQ = q => OP.can(approvePerm(q));
+const waitingOn = q => totals(q).below ? 'CEO' : 'Head of Commercial';
+const canExpire = () => OP.can('quotes.create') || OP.can('quotes.send');
 const routeOf = r => r ? (svcKind(r.service)==='haul' && r.haulage ? `${short(r.haulage.pickup)} → ${short(r.haulage.delivery)}` : `${short(r.origin)} → ${short(r.destination)}`) : '—';
 
 function rate(cur, q){ return cur === 'NGN' ? (+q.fx || DEFAULT_FX) : (FX[cur] || 1); }
@@ -7344,22 +7354,39 @@ function chip(q){
 }
 const statusLabel = q => q.status === 'Draft' && needsApproval(q) ? 'Pending approval' : (STATUS_CHIP[q.status]?.[0] || q.status);
 const sig = q => JSON.stringify((q.charges||[]).map(c => [c.desc,c.qty,c.cost,c.sell,c.cur])) + '|' + (q.discount||0) + '|' + q.currency;
-const hist = (q, text, by = D.currentUserId) => (q.history = q.history || []).push({ at: nowIso(), by, text });
+const hist = (q, text, by = meId()) => (q.history = q.history || []).push({ at: nowIso(), by, text });
+
+/* ---------- demo seed for the approval / customer flow ---------- */
+(function seedQuotes(){
+  const q17 = D.quotes.find(q => q.id === 'Q-26-11-017');   // Manuchar: out with the customer, so the customer persona can act on it
+  if (q17 && q17.status === 'Ready') Object.assign(q17, { status:'Sent', issued:'2026-11-27T10:00', sentAt:'2026-11-27T10:00', validUntil:'2026-12-05', validDays:8, followUp:'2026-12-01',
+    approval:{ status:'Approved', kind:'normal', by:'u-ka', decidedAt:'2026-11-27T09:40', requestedBy:'u-ea', at:'2026-11-27T09:10' } });
+  const r22 = D.rfqs.find(r => r.id === 'RFQ-26-11-022');
+  if (r22 && !D.quotes.some(q => q.id === 'Q-26-11-022')) {   // approved and ready for Sales to send
+    D.quotes.push({ id:'Q-26-11-022', rfqId:r22.id, dealId:r22.dealId, companyId:r22.companyId, ownerId:r22.ownerId, preparedById:'u-se', status:'Ready', issued:'2026-11-27T15:10', validDays:9, validUntil:'2026-12-06', currency:'USD',
+      charges:[{ desc:'Air freight', basis:'Per kg', qty:410, cost:3.4, margin:.16, sell:3.95, cur:'USD' }, { desc:'Screening & handling', basis:'Per shipment', qty:1, cost:150, margin:.2, sell:180, cur:'USD' }],
+      terms:'Rates valid for cargo loaded within validity. Subject to space and equipment availability. Local charges at destination as per carrier tariff.', carrier:'Air France Cargo', transit:'3 days',
+      approval:{ status:'Approved', kind:'normal', by:'u-ka', decidedAt:'2026-11-28T09:30', requestedBy:'u-se', at:'2026-11-27T15:12' } });
+    r22.quoteIds = r22.quoteIds || []; r22.quoteIds.push('Q-26-11-022');
+    const d = D.deals.find(x => x.id === r22.dealId); if (d) { d.quoteIds = d.quoteIds || []; d.quoteIds.push('Q-26-11-022'); }
+  }
+})();
 
 /* ---------- enrich shared records (runs before OP.boot) ---------- */
 D.quotes.forEach(q => {
   q.version = q.version || 1; q.fx = q.fx || DEFAULT_FX; q.discount = q.discount || 0; q.versions = q.versions || [];
   q.freeDays = q.freeDays ?? (q.carrier ? 7 : null);
   q.charges.forEach(c => { c.cur = c.cur || q.currency; });
-  if (q.belowMargin && !q.approval) q.approval = { status:'Pending', requestedBy: q.preparedById, at: q.issued };
+  if (q.belowMargin && !q.approval) q.approval = { status:'Pending', kind:'margin', requestedBy: q.preparedById, at: q.issued };
   if (!q.history) {
     q.history = [{ at:q.issued, by:q.preparedById, text:`Quote created from ${q.rfqId}` }];
-    if (q.approval) q.history.push({ at:q.issued, by:q.preparedById, text:`Below the ${FLOOR*100}% margin floor: approval requested` });
+    if (q.approval?.status === 'Pending') q.history.push({ at:q.issued, by:q.preparedById, text: q.approval.kind === 'margin' ? `Submitted for approval: below the ${FLOOR*100}% margin floor, locked for CEO approval or re-pricing` : 'Submitted for approval' });
+    if (q.approval?.status === 'Approved') q.history.push({ at:q.approval.decidedAt, by:q.approval.by, text:'Approved: ready to send' });
     if (['Sent','Accepted','Declined'].includes(q.status)) { q.sentAt = q.sentAt || q.issued; q.history.push({ at:q.issued, by:q.ownerId, text:`Sent to ${OP.contact(OP.rfq(q.rfqId)?.contactId)?.name || 'customer'}` }); }
-    if (q.status === 'Ready') q.history.push({ at:q.issued, by:q.preparedById, text:'Marked ready to send' });
     if (q.status === 'Accepted') q.history.push({ at:q.acceptedAt || q.issued, by:q.ownerId, text:'Customer accepted the quote' });
     if (q.status === 'Expired') q.history.push({ at:addDays(q.issued, q.validDays||7), by:null, text:'Quote expired without a response' });
   }
+  if (q.approval?.status === 'Approved' && !q.approvedSig) q.approvedSig = sig(q);
   if (q.status === 'Accepted' && !q.shipmentId) { const s = D.shipments.find(x => x.quoteId === q.id); if (s) q.shipmentId = s.id; }
 });
 
@@ -7388,11 +7415,14 @@ function notFound(el, id, what='Quote'){
    MASTER–DETAIL  (#quotes, #quotes--<id>, #quotes--new--<rfqId>)
    Left: ALL QUOTES list with status tabs. Right: the quote itself, edited in place.
    ====================================================================== */
+const CUST_TABS = [['all','All'],['Sent','Awaiting your decision'],['Accepted','Accepted'],['Declined','Declined']];
+const custVisible = q => q.companyId === OP.me()?.companyId && ['Sent','Accepted','Declined'].includes(q.status);
 const TABS = [['all','All'],['Draft','Draft'],['approval','Pending approval'],['Ready','Ready'],['Sent','Sent'],['Accepted','Accepted'],['Declined','Declined'],['Expired','Expired']];
 function matches(q, t){ if (!t || t === 'all') return true; if (t === 'approval') return q.status === 'Draft' && needsApproval(q); if (t === 'Draft') return q.status === 'Draft' && !needsApproval(q); return q.status === t; }
 function baseFiltered(){
   const s = ui.q.trim().toLowerCase();
   return D.quotes.filter(q => {
+    if (isCust() && !custVisible(q)) return false;
     if (ui.owner && q.preparedById !== ui.owner && q.ownerId !== ui.owner) return false;
     if (ui.cur && q.currency !== ui.cur) return false;
     if (!s) return true;
@@ -7437,6 +7467,8 @@ function filterModal(){
 
 function master(el, sel){
   if (!OP.can('quotes.view')) return denied(el);
+  if (isCust()) { if (!CUST_TABS.some(t => t[0] === ui.tab)) ui.tab = 'all'; ui.owner = ''; ui.cur = ''; if (sel?.rfq) sel = null; }
+  else if (!TABS.some(t => t[0] === ui.tab)) ui.tab = 'all';
   const explicit = !!sel;
   if (sel?.q) { OP.setCrumbs([{label:'Quotes', href:OP.link('quotes')}, {label:sel.q.id}]); document.title = sel.q.id + ' · Quotes · OnePort 365 Backoffice'; }
   if (sel?.rfq) OP.setCrumbs([{label:'Quotes', href:OP.link('quotes')}, {label:`New quote · ${sel.rfq.id}`}]);
@@ -7445,19 +7477,20 @@ function master(el, sel){
   const activeId = sel?.q?.id || (sel?.rfq ? null : filtered()[0]?.id);
   paintList(lp, activeId);
   if (sel?.rfq) return pane(rp, null, sel.rfq);
+  if (sel?.q && isCust() && !custVisible(sel.q)) { rp.innerHTML = `<div class="empty"><div class="e-ico">${I('lock',24)}</div><h3>This quote isn't available</h3><p>It may not have been sent to you yet. Ask your OnePort365 account manager for the quote link.</p></div>`; return; }
   const q = sel?.q || OP.quote(activeId);
   if (q) pane(rp, q, OP.rfq(q.rfqId) || {});
-  else rp.innerHTML = `<div class="empty"><div class="e-ico">${I('quote',24)}</div><h3>No quote selected</h3><p>Pick a quote from the list, or build a new one from an RFQ.</p></div>`;
+  else rp.innerHTML = `<div class="empty"><div class="e-ico">${I('quote',24)}</div><h3>No quote selected</h3><p>${isCust() ? 'Quotes sent to you appear here.' : 'Pick a quote from the list, or build a new one from an RFQ.'}</p></div>`;
 }
 
 function paintList(lp, activeId){
   const base = baseFiltered(), list = base.filter(q => matches(q, ui.tab)), nf = (ui.owner?1:0) + (ui.cur?1:0);
   lp.innerHTML = `<div class="qt-lh"><span class="qt-cap">All quotes</span>
       <button class="btn btn-outline btn-xs btn-icon ${ui.searchOpen||ui.q?'on':''}" id="qt-sbtn" aria-label="Search quotes">${I('search',14)}</button>
-      <button class="btn btn-outline btn-xs" id="qt-fbtn">${I('filter',13)}Filter${nf?` <span class="count-badge">${nf}</span>`:''}</button>
-      <button class="btn btn-primary btn-xs" id="qt-new" ${dis(canBuild(),'build quotes')}>${I('plus',13)}New</button></div>
+      ${isCust() ? '' : `<button class="btn btn-outline btn-xs" id="qt-fbtn">${I('filter',13)}Filter${nf?` <span class="count-badge">${nf}</span>`:''}</button>
+      <button class="btn btn-primary btn-xs" id="qt-new" ${dis(canBuild(),'build quotes')}>${I('plus',13)}New</button>`}</div>
     <div class="qt-ls" ${ui.searchOpen||ui.q?'':'hidden'}><label class="search">${I('search',15)}<input class="input" id="qt-q" placeholder="Quote, RFQ, customer, carrier…" value="${esc(ui.q)}" aria-label="Search quotes"></label></div>
-    <div class="qt-tabs" role="tablist">${TABS.map(([k,l]) => `<button class="qt-tab ${ui.tab===k?'on':''}" data-t="${k}" role="tab" aria-selected="${ui.tab===k}">${l} (${base.filter(q=>matches(q,k)).length})</button>`).join('')}</div>
+    <div class="qt-tabs" role="tablist">${(isCust() ? CUST_TABS : TABS).map(([k,l]) => `<button class="qt-tab ${ui.tab===k?'on':''}" data-t="${k}" role="tab" aria-selected="${ui.tab===k}">${l} (${base.filter(q=>matches(q,k)).length})</button>`).join('')}</div>
     <div class="qt-shw">Showing ${list.length} of ${D.quotes.length} quotes</div>
     <div class="qt-cards">${list.length ? list.map(q => { const r = OP.rfq(q.rfqId);
       return `<a class="qt-card ${q.id===activeId?'on':''}" href="${OP.link('quotes',q.id)}" data-id="${q.id}">
@@ -7474,26 +7507,28 @@ function paintList(lp, activeId){
   OP.qsa('.qt-card', lp).forEach(a => a.addEventListener('click', () => { ui.scroll = cards.scrollTop; }));
   $('#qt-sbtn').onclick = () => { ui.searchOpen = !ui.searchOpen; const box = $('.qt-ls'); box.hidden = !ui.searchOpen && !ui.q; if (!box.hidden) $('#qt-q').focus(); };
   $('#qt-q').addEventListener('input', OP.debounce(e => { ui.q = e.target.value; ui.searchOpen = true; ui.scroll = 0; paintList(lp, activeId); const i = lp.querySelector('#qt-q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 160));
-  $('#qt-fbtn').onclick = filterModal;
-  $('#qt-new').onclick = newQuoteModal;
+  if ($('#qt-fbtn')) { $('#qt-fbtn').onclick = filterModal; $('#qt-new').onclick = newQuoteModal; }
   OP.qsa('.qt-tab', lp).forEach(b => b.onclick = () => { ui.tab = b.dataset.t; ui.scroll = 0; paintList(lp, activeId); });
   const clr = $('#qt-clr'); if (clr) clr.onclick = () => { ui.q = ''; ui.owner = ''; ui.cur = ''; OP.refresh(); };
 }
 
 /* ---------- right pane ---------- */
-const STATUS_OPTS = [['Draft','Draft'],['approval','Pending approval'],['Ready','Ready'],['Sent','Sent · awaiting customer'],['Accepted','Accepted'],['Declined','Declined'],['Expired','Expired']];
+const STATUS_OPTS = [['Draft','Draft'],['approval','Pending approval'],['Ready','Ready · approved'],['Sent','Sent · awaiting customer'],['Accepted','Accepted'],['Declined','Declined'],['Expired','Expired']];
+const curOf = q => q.status === 'Draft' && needsApproval(q) ? 'approval' : q.status;
 function allowed(q, t){
-  if (!q) return false;
-  const cur = q.status === 'Draft' && needsApproval(q) ? 'approval' : q.status, below = totals(q).below, approved = q.approval?.status === 'Approved' && q.approvedSig === sig(q);
+  if (!q || isCust()) return false;
+  const cur = curOf(q);
   if (t === cur) return true;
-  if (cur === 'Draft') return t === 'Expired' || (t === 'Ready' && (!below || approved)) || (t === 'approval' && below && !approved);
-  if (cur === 'approval') return t === 'Expired';
-  if (cur === 'Ready') return ['Draft','Sent','Expired'].includes(t);
-  if (cur === 'Sent') return t === 'Draft' || t === 'Declined' || t === 'Expired' || (t === 'Accepted' && !lapsed(q));
+  const C = OP.can('quotes.create'), S = OP.can('quotes.send'), R = OP.can('quotes.respond'), X = t === 'Expired' && canExpire();
+  if (cur === 'Draft') return (t === 'approval' && C && q.charges.length > 0) || X;
+  if (cur === 'approval') return (t === 'Ready' && canApproveQ(q)) || (t === 'Draft' && C) || X;
+  if (cur === 'Ready') return (t === 'Draft' && C) || (t === 'Sent' && S && !lapsed(q)) || X;
+  if (cur === 'Sent') return (t === 'Draft' && C) || (t === 'Accepted' && R && !lapsed(q)) || (t === 'Declined' && R) || X;
   return false;
 }
 function pane(rp, q, r){
   const isNew = !q;
+  if (!isNew && isCust()) return customerPane(rp, q, r);
   const editable = canBuild() && (isNew || ['Draft','Ready'].includes(q.status));
   const k = svcKind(r.service||''), deal = OP.deal(isNew ? r.dealId : q.dealId), ship = q?.shipmentId && OP.shipment(q.shipmentId);
   const w = isNew ? { rfqId:r.id, currency: k === 'customs' ? 'NGN' : 'USD', fx: DEFAULT_FX, charges:[], sections: defaultSections(r), discount:0, carrier:'', transit:'', freeDays:'', terms: DEFAULT_TERMS, termsList: TERMS.slice(), notes:'', version:1, status:'Draft' }
@@ -7514,13 +7549,15 @@ function pane(rp, q, r){
     return '';
   };
   const callouts = isNew ? `<div class="qt-call info">${I('info',16)}<div>New quote for <a class="link" href="${OP.link('rfq',r.id)}">${r.id}</a>. Add charge sections below, then <b>Save Quote</b>. Use the status menu to mark it ready and send it.</div></div>` : [
-    pending ? `<div class="qt-call warn">${I('alert',16)}<div><b>Pending approval: below the ${FLOOR*100}% margin floor.</b> Overall margin ${pct(t0.margin)}${t0.low?`; lowest line ${esc(t0.low.desc)} at ${pct(t0.low.m)}`:''}. ${esc(userName(q.approval.requestedBy))} asked for approval ${OP.fmt.dateTime(q.approval.at)}.
-      <div class="row-tight qt-call-a">${B('qt-approve','Approve','dark','check', canApprove(), no('approve below-margin quotes'))}${B('qt-reject','Reject','danger-outline','x', canApprove(), no('approve below-margin quotes'))}</div></div></div>` : '',
-    q.approval?.status === 'Approved' ? `<div class="qt-call info">${I('shield',16)}<div>Approved below the floor by <b>${esc(userName(q.approval.by))}</b> on ${OP.fmt.dateTime(q.approval.decidedAt)}${q.approval.note?`: “${esc(q.approval.note)}”`:''}.</div></div>` : '',
-    q.approval?.status === 'Rejected' ? `<div class="qt-call bad">${I('x',16)}<div><b>Approval rejected</b> by ${esc(userName(q.approval.by))}: “${esc(q.approval.note)}”. Change the prices and save to ask again.</div></div>` : '',
+    pending ? (() => { const below = t0.below, can = canApproveQ(q);
+      return `<div class="qt-call ${below?'bad':'warn'}">${I(below?'lock':'clock',16)}<div><b>${below ? 'Margin check failed: quote locked.' : 'Pending approval.'}</b> ${below ? `Overall margin ${pct(t0.margin)}${t0.low?`; lowest line ${esc(t0.low.desc)} at ${pct(t0.low.m)}`:''}, below the ${FLOOR*100}% floor. Needs CEO approval or re-pricing.` : `Submitted by ${esc(userName(q.approval.requestedBy))} on ${OP.fmt.dateTime(q.approval.at)}. Every quote is approved before it goes to the customer.`}
+        <div class="row-tight qt-call-a">${can ? B('qt-approve', below ? 'Override & approve' : 'Approve', 'dark', 'check', true) + B('qt-reject','Reject','danger-outline','x', true) : `<span class="qt-wait">${I('user',14)}Waiting on ${waitingOn(q)}${below && canBuild() ? ' · re-price the lines below and save to resubmit' : ''}</span>`}</div></div></div>`; })() : '',
+    q.status === 'Draft' && !pending ? `<div class="qt-call ${q.approval?.status === 'Rejected' ? 'bad' : 'info'}">${I(q.approval?.status === 'Rejected' ? 'x' : 'edit',16)}<div>${q.approval?.status === 'Rejected' ? `<b>Approval rejected</b> by ${esc(userName(q.approval.by))}: “${esc(q.approval.note)}”. Change the prices, then submit it again.` : '<b>Draft.</b> Not yet submitted. Submit it for approval when pricing is done.'}
+        <div class="row-tight qt-call-a">${canBuild() ? B('qt-submit','Submit for approval','dark','send', q.charges.length > 0, 'Add charges first') : `<span class="qt-wait">${I('user',14)}Waiting on Pricing</span>`}</div></div></div>` : '',
+    q.approval?.status === 'Approved' && ['Ready','Sent','Accepted'].includes(q.status) ? `<div class="qt-call info">${I('shield',16)}<div>${q.approval.kind === 'margin' ? 'Margin check overridden and approved' : 'Approved'} by <b>${esc(userName(q.approval.by))}</b> on ${OP.fmt.dateTime(q.approval.decidedAt)}${q.approval.note?`: “${esc(q.approval.note)}”`:''}.${q.status === 'Ready' && !OP.can('quotes.send') ? ' Waiting on Sales to send it.' : ''}</div></div>` : '',
     q.status === 'Declined' ? `<div class="qt-call bad">${I('thumbDown',16)}<div><b>Declined${q.declineReason?`: ${esc(q.declineReason)}`:''}.</b> ${esc(q.declineNote||'')}</div></div>` : '',
     lp ? `<div class="qt-call bad">${I('clock',16)}<div><b>Validity ended ${OP.fmt.dateLong(validUntil(q))}.</b> The customer can no longer accept this quote.
-      <div class="row-tight qt-call-a">${B('qt-extend','Extend validity','dark','calendar', canBuild(), no('edit quotes'))}${B('qt-expire2','Mark expired','danger-outline','clock', canBuild(), no('edit quotes'))}</div></div></div>` : '',
+      <div class="row-tight qt-call-a">${B('qt-extend','Extend validity','dark','calendar', canExpire(), no('extend quote validity'))}${B('qt-expire2','Mark expired','danger-outline','clock', canExpire(), no('expire quotes'))}</div></div></div>` : '',
     q.status === 'Accepted' ? `<div class="qt-call ok">${I('check',16,2.2)}<div><b>Accepted${q.acceptedAt?` on ${OP.fmt.dateLong(q.acceptedAt)}`:''}.</b> ${ship ? `Shipment <a class="link" href="${OP.link('shipments',ship.id)}">${ship.id}</a> is ${esc(String(ship.status).toLowerCase())}.` : 'Hand it to Operations by creating the shipment.'}
       <div class="row-tight qt-call-a">${ship ? `<a class="btn btn-dark btn-xs" href="${OP.link('shipments',ship.id)}">${I('ship',14)}Open ${ship.id}</a>` : B('qt-ship','Create shipment','primary','ship', canBuild() || OP.can('shipments.edit'), no('create shipments'))}</div></div></div>` : '',
   ].join('');
@@ -7530,7 +7567,7 @@ function pane(rp, q, r){
       <a class="btn btn-ghost btn-xs qt-back" href="${OP.link('quotes')}">${I('chevLeft',14)}All quotes</a>
       <div class="qt-ph-t"><b>${isNew ? 'New quote' : q.id}</b>${!isNew && q.version>1?`<span class="chip chip-grey">v${q.version}</span>`:''}<span class="muted">${esc(companyName(isNew ? r.companyId : q.companyId))} · ${esc(routeLong(r))}</span></div>
       <div class="qt-ph-a">
-        <select class="select qt-stsel" id="qt-st" aria-label="Quote status" ${isNew || !canBuild() || !STATUS_OPTS.some(([v]) => v !== curSt && allowed(q, v)) ? `disabled ${!canBuild()?`title="${esc(no('change quote status'))}"`:''}` : ''}>${STATUS_OPTS.map(([v,l]) => `<option value="${v}" ${v===curSt?'selected':''} ${isNew||allowed(q,v)?'':'disabled'}>${l}</option>`).join('')}</select>
+        <select class="select qt-stsel" id="qt-st" aria-label="Quote status" ${isNew || !STATUS_OPTS.some(([v]) => v !== curSt && allowed(q, v)) ? `disabled ${!isNew?`title="${esc(no("change this quote's status"))}"`:''}` : ''}>${STATUS_OPTS.map(([v,l]) => `<option value="${v}" ${v===curSt?'selected':''} ${isNew||allowed(q,v)?'':'disabled'}>${l}</option>`).join('')}</select>
         <button class="btn btn-outline btn-sm" id="qt-pdf" ${isNew?'disabled title="Save the quote first"':''}>${I('doc',15)}PDF</button>
         <button class="btn btn-outline btn-sm btn-icon" id="qt-more" aria-label="More actions" ${isNew?'disabled':''}>${I('moreV',16)}</button>
       </div>
@@ -7557,7 +7594,7 @@ function pane(rp, q, r){
           ${inp('qt-transit','Transit time',`<input class="input qt-cell" id="qt-transit" placeholder="E.g. 21 days" value="${esc(w.transit||'')}">`)}
           ${inp('qt-free','Free days',`<input class="input qt-cell" id="qt-free" type="number" min="0" step="1" placeholder="E.g. 7" value="${esc(w.freeDays??'')}">`)}
           ${inp('qt-notes','Note to customer',`<input class="input qt-cell" id="qt-notes" placeholder="Optional, e.g. Rates exclude duty and VAT" value="${esc(w.notes||'')}">`,'qt-span2')}
-        </div>` : `<div class="qt-g4">${f('Currency', esc(w.currency))}${f('Valid until', `<span class="${lp?'red strong':'gold strong'}">${OP.fmt.dateLong(w.validUntil)}</span>`)}${f('Carrier', esc(w.carrier))}${f('Transit time', esc(w.transit))}${f('Free days', w.freeDays!=null?w.freeDays+' days':'')}${f('Prepared by', esc(userName(w.preparedById)))}${f(w.status==='Draft'||w.status==='Ready'?'Prepared':'Issued', OP.fmt.dateLong(w.sentAt||w.issued))}${f('Note to customer', esc(w.notes))}</div>`}
+        </div>` : `<div class="qt-g4">${f('Currency', esc(w.currency))}${f('Valid until', `<span class="${lp?'red strong':'gold strong'}">${OP.fmt.dateLong(w.validUntil)}</span>`)}${f('Carrier', esc(w.carrier))}${f('Transit time', esc(w.transit))}${f('Free days', w.freeDays!=null?w.freeDays+' days':'')}${f('Prepared by', esc(userName(w.preparedById)))}${f(w.status==='Draft'||w.status==='Ready'?'Prepared':'Issued', OP.fmt.dateLong(w.sentAt||w.issued))}${f('Follow-up', w.followUp ? OP.fmt.dateLong(w.followUp) : '')}${f('Note to customer', esc(w.notes))}</div>`}
       </div>
       <div id="qt-secs"></div>
       ${editable ? `<div class="qt-addsec"><span>Add new section:</span>${SECTIONS.map(s => `<button class="btn btn-outline btn-xs" data-addsec="${s}" ${w.sections.includes(s)?'disabled':''}>${I('plus',13)}${s}</button>`).join('')}</div>` : ''}
@@ -7567,7 +7604,7 @@ function pane(rp, q, r){
       <div class="qt-terms-h"><b>OnePort365 Terms and Conditions</b>${editable?`<button class="btn btn-outline btn-xs" id="qt-tedit">${I('edit',13)}Edit</button>`:''}</div>
       <div id="qt-terms"></div>
     </div>
-    ${editable ? `<div class="qt-pf"><span class="muted small qt-dirty" id="qt-dirty"></span><button class="btn btn-outline btn-sm" id="qt-cancel">Cancel</button><button class="btn btn-primary btn-sm" id="qt-save">Save Quote</button></div>`
+    ${editable ? `<div class="qt-pf"><span class="muted small qt-dirty" id="qt-dirty"></span><button class="btn btn-outline btn-sm" id="qt-cancel">Cancel</button>${!isNew && q.status === 'Draft' && !pending ? `<button class="btn btn-dark btn-sm" id="qt-submit2">Submit for approval</button>` : ''}<button class="btn btn-primary btn-sm" id="qt-save">Save Quote</button></div>`
       : !isNew ? `<div class="qt-pf"><span class="muted small">${I('lock',13)} ${esc(STATUS_CHIP[q.status]?.[0]||q.status)} quotes are locked.${canBuild()?(q.status==='Sent'?' Pick Draft in the status menu to revise it, or duplicate it.':' Duplicate it to change prices.'):''}</span>${canBuild()?`<button class="btn btn-outline btn-sm" id="qt-dup">${I('copy',14)}Duplicate</button>`:''}</div>` : ''}`;
   const $ = s => rp.querySelector(s), on = (s, fn) => { const n = $(s); if (n) n.onclick = fn; };
 
@@ -7697,33 +7734,25 @@ function pane(rp, q, r){
     const now = nowIso(), issuedDay = isNew ? OP.fmt.iso(OP.TODAY) : String(q.issued).slice(0,10);
     const fields = { currency:w.currency, fx:+w.fx, charges, sections: sectionsOf(w), discount:+w.discount||0, carrier:w.carrier||null, transit:w.transit||null, freeDays: w.freeDays===''||w.freeDays==null ? null : +w.freeDays,
       terms:w.terms, termsList:w.termsList, notes:w.notes, validUntil:w.validUntil, validDays: Math.max(1, Math.round((OP.fmt.toDate(w.validUntil) - OP.fmt.toDate(issuedDay))/864e5)) };
-    let rec = q;
+    let rec = q, changed = true; const wasPending = !isNew && needsApproval(q), wasReady = !isNew && q.status === 'Ready';
     if (isNew) {
-      rec = Object.assign({ id: nextQuoteId(), rfqId:r.id, dealId:r.dealId, companyId:r.companyId, ownerId:r.ownerId, preparedById:D.currentUserId, status:'Draft', issued:now, version:1, versions:[], history:[] }, fields);
+      rec = Object.assign({ id: nextQuoteId(), rfqId:r.id, dealId:r.dealId, companyId:r.companyId, ownerId:r.ownerId, preparedById:meId(), status:'Draft', issued:now, version:1, versions:[], history:[] }, fields);
       hist(rec, `Quote created from ${r.id}`);
       D.quotes.unshift(rec);
       r.quoteIds = r.quoteIds || []; if (!r.quoteIds.includes(rec.id)) r.quoteIds.push(rec.id);
       if (deal) { deal.quoteIds = deal.quoteIds || []; if (!deal.quoteIds.includes(rec.id)) deal.quoteIds.push(rec.id); }
       if (r.status === 'New') r.status = 'Pricing';
-      if (!r.pricingOwnerId) r.pricingOwnerId = D.currentUserId;
-      (r.history = r.history || []).push({ at:now, by:D.currentUserId, text:`Quote ${rec.id} prepared` });
+      if (!r.pricingOwnerId) r.pricingOwnerId = meId();
+      (r.history = r.history || []).push({ at:now, by:meId(), text:`Quote ${rec.id} prepared` });
     } else {
-      const changed = sig(q) !== sig({...q, ...fields});
+      changed = sig(q) !== sig({...q, ...fields});
       Object.assign(rec, fields); hist(rec, changed ? 'Charges updated' : 'Quote details updated');
     }
     rec.belowMargin = t.below;
-    const approvedStill = rec.approval?.status === 'Approved' && rec.approvedSig === sig(rec);
-    let msg;
-    if (t.below && !approvedStill) {
-      const was = needsApproval(rec);
-      rec.approval = { status:'Pending', requestedBy:D.currentUserId, at:now }; rec.status = 'Draft';
-      if (!was || !isNew) { hist(rec, `Below the ${FLOOR*100}% margin floor (${pct(t.margin)} overall): approval requested`);
-        OP.notify({ text:`Quote ${rec.id} for ${companyName(rec.companyId)} is below the ${FLOOR*100}% margin floor and needs approval.`, href:OP.link('quotes',rec.id), module:'quotes' }); }
-      msg = `${rec.id} saved. It is below the margin floor and waiting for approval.`;
-    } else {
-      if (!t.below) { rec.approval = null; rec.approvedSig = null; }
-      msg = `${rec.id} saved`;
-    }
+    let msg = `${rec.id} saved`;
+    if (isNew) msg = `${rec.id} saved as draft. Submit it for approval when pricing is done.`;
+    else if (changed && wasPending) { submitInternal(rec); msg = rec.approval.kind === 'margin' ? `${rec.id} re-priced but still below the margin floor: needs CEO approval` : `${rec.id} re-priced and resubmitted for approval`; }
+    else if (changed && (wasReady || rec.approval?.status === 'Approved')) { rec.status = 'Draft'; rec.approval = null; rec.approvedSig = null; hist(rec, 'Prices changed after approval: approval cleared'); msg = `${rec.id} saved. Prices changed, so submit it for approval again.`; }
     dirty = false;
     OP.emit('data', { type:'quote', id:rec.id }); OP.emit('data', { type:'rfq', id:r.id }); OP._renderRail?.();
     if (!opts.quiet) OP.toast(msg);
@@ -7734,6 +7763,8 @@ function pane(rp, q, r){
   on('#qt-cancel', () => { if (isNew) return OP.go('rfq', r.id); if (dirty) OP.toast('Changes discarded'); OP.refresh(); });
   on('#qt-dup', () => duplicate(q));
   if (isNew) return;
+  const submitFlow = () => { if (dirty && editable) { if (!save({ quiet:true, stay:true })) return; } submitApproval(q); };
+  on('#qt-submit', submitFlow); on('#qt-submit2', submitFlow);
 
   /* status dropdown: each change runs the real flow */
   const st = $('#qt-st');
@@ -7749,12 +7780,12 @@ function pane(rp, q, r){
   on('#qt-expire2', () => expire(q));
   on('#qt-ship', () => shipmentModal(q));
   on('#qt-more', e => {
-    const items = [];
-    if (pending && canApprove()) items.push({ label:'Approve below-margin quote', icon:'check', onClick: () => approvalModal(q, true) }, { label:'Reject approval', icon:'x', onClick: () => approvalModal(q, false) });
-    if (q.status === 'Draft' && !pending) items.push({ label:'Mark ready', icon:'check', onClick: () => transition(q, 'Ready') });
-    if (q.status === 'Ready') items.push({ label:'Send to customer', icon:'send', onClick: () => sendModal(q) });
-    if (q.status === 'Sent') items.push({ label:'Record accepted', icon:'thumbUp', onClick: () => acceptModal(q) }, { label:'Record declined', icon:'thumbDown', onClick: () => declineModal(q) }, { label:'Revise quote (new version)', icon:'edit', onClick: () => revise(q) });
-    if (['Draft','Ready','Sent'].includes(q.status)) items.push({ label:'Extend validity', icon:'calendar', onClick: () => extendModal(q) });
+    const items = [], cur = curOf(q);
+    if (cur === 'approval' && canApproveQ(q)) items.push({ label: t0.below ? 'Override margin & approve' : 'Approve quote', icon:'check', onClick: () => approvalModal(q, true) }, { label:'Reject approval', icon:'x', onClick: () => approvalModal(q, false) });
+    if (cur === 'Draft') items.push({ label:'Submit for approval', icon:'send', onClick: submitFlow });
+    if (cur === 'Ready') items.push({ label:'Send to customer', icon:'send', onClick: () => sendModal(q) });
+    if (cur === 'Sent') items.push({ label:'Record accepted', icon:'thumbUp', onClick: () => acceptModal(q) }, { label:'Record declined', icon:'thumbDown', onClick: () => declineModal(q) }, { label:'Set follow-up', icon:'calendar', onClick: () => followUpModal(q) }, { label:'Revise quote (new version)', icon:'edit', onClick: () => revise(q) });
+    if (['Draft','Ready','Sent'].includes(q.status)) items.push({ label:'Extend validity', icon:'clock', onClick: () => extendModal(q) });
     if (q.status === 'Accepted') items.push(ship ? { label:`Open shipment ${ship.id}`, icon:'ship', onClick: () => OP.go('shipments', ship.id) } : { label:'Create shipment', icon:'ship', onClick: () => shipmentModal(q) });
     if (items.length) items.push('-');
     items.push({ label:'Preview customer copy (PDF)', icon:'eye', onClick: () => previewModal(q) });
@@ -7765,23 +7796,76 @@ function pane(rp, q, r){
     OP.menu(e.currentTarget, items);
   });
 }
+/* ---------- customer persona: the quote link view ---------- */
+function customerPane(rp, q, r){
+  const lp = lapsed(q), t = totals(q), me = OP.me();
+  const banner = q.status === 'Accepted' ? `<div class="qt-call ok">${I('check',16,2.2)}<div><b>You accepted this quote${q.acceptedAt?` on ${OP.fmt.dateLong(q.acceptedAt)}`:''}.</b> Our team will contact you to book the shipment.</div></div>`
+    : q.status === 'Declined' ? `<div class="qt-call bad">${I('thumbDown',16)}<div><b>You declined this quote${q.declineReason?`: ${esc(q.declineReason)}`:''}.</b> ${esc(q.declineNote||'')} Thank you for letting us know.</div></div>`
+    : lp ? `<div class="qt-call bad">${I('clock',16)}<div><b>This quote expired on ${OP.fmt.dateLong(validUntil(q))}.</b> Contact your account manager for an updated quote.</div></div>`
+    : `<div class="qt-call info">${I('info',16)}<div>Please review the quote and accept or decline it by <b>${OP.fmt.dateLong(validUntil(q))}</b>.</div></div>`;
+  rp.innerHTML = `
+    <div class="qt-ph">
+      <a class="btn btn-ghost btn-xs qt-back" href="${OP.link('quotes')}">${I('chevLeft',14)}All quotes</a>
+      <div class="qt-ph-t"><b>${q.id}</b><span class="muted">${esc(companyName(q.companyId))} · ${esc(routeLong(r))}</span></div>
+      <div class="qt-ph-a">${chip(q)}<button class="btn btn-outline btn-sm" id="qt-pdf">${I('doc',15)}PDF</button></div>
+    </div>
+    <div class="qt-pb">${banner}${customerHtml(q, r, true)}</div>
+    ${q.status === 'Sent' && !lp ? `<div class="qt-pf"><span class="muted small">Total <b class="gold">${fm(t.total, q.currency)}</b> · valid until ${OP.fmt.dateLong(validUntil(q))}</span><button class="btn btn-outline btn-sm" id="qc-dec">Decline</button><button class="btn btn-primary btn-sm" id="qc-acc">${I('check',15)}Accept quote</button></div>` : ''}`;
+  const on = (sel, fn) => { const n = rp.querySelector(sel); if (n) n.onclick = fn; };
+  on('#qt-pdf', () => previewModal(q));
+  on('#qc-acc', () => {
+    if (!guard('quotes.customer','accept quotes')) return;
+    OP.confirm({ title:`Accept ${q.id}?`, message:`You accept ${esc(fm(t.total, q.currency))} for ${esc(routeLong(r))}, valid until ${OP.fmt.dateLong(validUntil(q))}. OnePort365 will contact you to book the shipment.`, confirmLabel:'Accept quote',
+      onConfirm: () => {
+        q.status = 'Accepted'; q.acceptedAt = OP.fmt.iso(OP.TODAY); q.acceptedVia = 'quote link'; q.acceptedBy = me?.name;
+        hist(q, `Accepted by ${me?.name || 'customer'} (customer) via quote link`, null);
+        OP.notify({ text:`${companyName(q.companyId)} accepted ${q.id} (${fm(t.total, q.currency)}) via the quote link. Create the shipment.`, href:OP.link('quotes',q.id), module:'quotes' });
+        if (q.dealId) OP.emit('data', { type:'deal', id:q.dealId, quoteAccepted:q.id });
+        done(q, `Thank you. You accepted ${q.id}.`);
+      } });
+  });
+  on('#qc-dec', () => {
+    if (!guard('quotes.customer','decline quotes')) return;
+    OP.modal({ title:`Decline ${q.id}`, sub:'Tell us why, so our commercial team can follow up.',
+      body:`<div class="stack"><div class="field"><label for="cd-r">Reason <span class="req">*</span></label><select class="select" id="cd-r">${OP.options(DECLINE_REASONS,'','Select a reason')}</select><span class="err-msg" hidden>Select a reason.</span></div>
+        <div class="field"><label for="cd-n">Additional note</label><textarea class="textarea" id="cd-n" placeholder="Optional"></textarea></div></div>`,
+      actions:[{label:'Cancel'},{label:'Decline quote', kind:'danger', onClick:(close, root) => {
+        const reason = root.querySelector('#cd-r').value, f = root.querySelector('#cd-r').closest('.field');
+        if (!reason) { f.classList.add('err'); f.querySelector('.err-msg').hidden = false; return false; }
+        q.status = 'Declined'; q.declineReason = reason; q.declineNote = root.querySelector('#cd-n').value.trim(); q.declinedAt = nowIso(); q.declinedVia = 'quote link';
+        hist(q, `Declined by ${me?.name || 'customer'} (customer) via quote link: ${reason}${q.declineNote?` · ${q.declineNote}`:''}`, null);
+        OP.notify({ text:`${companyName(q.companyId)} declined ${q.id}: ${reason}.`, href:OP.link('quotes',q.id), module:'quotes' });
+        close(); done(q, `You declined ${q.id}. Thank you for letting us know.`);
+      }}]});
+  });
+}
 function transition(q, t){
-  if (!guard('quotes.create','change quote status')) return;
-  if (!allowed(q, t)) return OP.toast(t === 'Ready' && needsApproval(q) ? 'This quote needs approval before it can be marked ready' : t === 'Accepted' && lapsed(q) ? 'Validity has lapsed. Extend it before recording acceptance.' : `A ${statusLabel(q).toLowerCase()} quote can't move to ${t === 'approval' ? 'pending approval' : t}`, 'error');
-  if (t === 'approval') return requestApproval(q);
-  if (t === 'Ready') return markReady(q);
-  if (t === 'Draft') { if (q.status === 'Sent') return revise(q); q.status = 'Draft'; hist(q, 'Moved back to draft'); return done(q, `${q.id} moved back to draft`); }
+  const cur = curOf(q), lbl = (STATUS_OPTS.find(o => o[0] === t)||[t,t])[1];
+  if (!allowed(q, t)) return OP.toast((t === 'Sent' || t === 'Accepted') && lapsed(q) ? 'Validity has lapsed. Extend it first.' : t === 'approval' && !q.charges.length ? 'Add charges before submitting for approval' : cur === 'approval' && t === 'Ready' ? `Your role can't approve this quote. Waiting on ${waitingOn(q)}.` : `Your role can't move this quote to ${lbl.toLowerCase()}`, 'error');
+  if (t === 'approval') return submitApproval(q);
+  if (t === 'Ready') return approvalModal(q, true);
+  if (t === 'Draft') {
+    if (cur === 'Sent') return revise(q);
+    if (cur === 'approval') { q.approval = null; hist(q, 'Withdrawn from approval'); return done(q, `${q.id} withdrawn from approval`); }
+    q.status = 'Draft'; q.approval = null; q.approvedSig = null; hist(q, 'Moved back to draft: needs approval again'); return done(q, `${q.id} moved back to draft`);
+  }
   if (t === 'Sent') return sendModal(q);
   if (t === 'Accepted') return acceptModal(q);
   if (t === 'Declined') return declineModal(q);
   if (t === 'Expired') return expire(q);
 }
-function requestApproval(q){
-  const t = totals(q);
-  q.approval = { status:'Pending', requestedBy:D.currentUserId, at:nowIso() }; q.belowMargin = true;
-  hist(q, `Below the ${FLOOR*100}% margin floor (${pct(t.margin)} overall): approval requested`);
-  OP.notify({ text:`Quote ${q.id} for ${companyName(q.companyId)} is below the ${FLOOR*100}% margin floor and needs approval.`, href:OP.link('quotes',q.id), module:'quotes' });
-  done(q, `Approval requested for ${q.id}`);
+function submitInternal(q){
+  const t = totals(q), kind = t.below ? 'margin' : 'normal';
+  q.status = 'Draft'; q.belowMargin = t.below; q.approvedSig = null;
+  q.approval = { status:'Pending', kind, requestedBy:meId(), at:nowIso() };
+  hist(q, kind === 'margin' ? `Submitted for approval: margin ${pct(t.margin)} is below the ${FLOOR*100}% floor, locked for CEO approval or re-pricing` : 'Submitted for approval');
+  OP.notify({ text: kind === 'margin' ? `Quote ${q.id} for ${companyName(q.companyId)} failed the margin check (${pct(t.margin)}). It needs CEO approval or re-pricing.` : `Quote ${q.id} for ${companyName(q.companyId)} is waiting for your approval.`, href:OP.link('quotes',q.id), module:'quotes' });
+}
+function submitApproval(q){
+  if (!guard('quotes.create','submit quotes for approval')) return;
+  if (!q.charges.length) return OP.toast('Add charges before submitting for approval', 'error');
+  submitInternal(q);
+  done(q, q.approval.kind === 'margin' ? `${q.id} submitted. It is below the margin floor, so it needs CEO approval or re-pricing.` : `${q.id} submitted for approval`);
 }
 function customerHtml(q, r, inline){
   const t = totals(q), secs = sectionsOf(q), c = OP.contact(r.contactId);
@@ -7790,7 +7874,7 @@ function customerHtml(q, r, inline){
     <div class="qt-cc-h"><div><h1 class="qt-brand">OnePort<b>365</b></h1><div class="muted">25 Marina Street, Lagos Island, Lagos, Nigeria</div></div>
       <div class="qt-cc-r"><b>${q.id}${q.version>1?` · v${q.version}`:''}</b><div class="muted">Issued ${OP.fmt.dateLong(q.sentAt||q.issued)}</div><div class="qt-valid">Valid until ${OP.fmt.dateLong(validUntil(q))}</div></div></div>
     <p><b>${esc(companyName(q.companyId))}</b>${c?` · ${esc(c.name)} · ${esc(r.email||c.email)}`:''}<br>${esc(r.service||'')} · ${esc(r.origin||'')} → ${esc(r.destination||'')} · ${esc(r.incoterm||'')}${q.carrier?` · ${esc(q.carrier)}`:''}${q.transit?` · ${esc(q.transit)} transit`:''}</p>
-    ${secs.map(s => { const ls = q.charges.filter(x => x.section === s); return `<h4 class="qt-cc-s">${s}</h4><table class="tbl"><thead><tr><th>Description</th><th>Basis</th><th class="n num">Qty</th><th class="n num">Unit price</th><th class="n num">Total</th></tr></thead><tbody>${ls.map(x => `<tr><td>${esc(x.desc)}</td><td>${esc(x.basis)}</td><td class="n num">${x.qty}</td><td class="n num">${fm(x.sell, x.cur||q.currency)}</td><td class="n num">${fm(x.sell*x.qty, x.cur||q.currency)}</td></tr>`).join('')}</tbody></table>`; }).join('')}
+    ${secs.map(s => { const ls = q.charges.filter(x => x.section === s); return `<h4 class="qt-cc-s">${s}</h4><div class="qt-cc-tw"><table class="tbl"><thead><tr><th>Description</th><th>Basis</th><th class="n num">Qty</th><th class="n num">Unit price</th><th class="n num">Total</th></tr></thead><tbody>${ls.map(x => `<tr><td>${esc(x.desc)}</td><td>${esc(x.basis)}</td><td class="n num">${x.qty}</td><td class="n num">${fm(x.sell, x.cur||q.currency)}</td><td class="n num">${fm(x.sell*x.qty, x.cur||q.currency)}</td></tr>`).join('')}</tbody></table></div>`; }).join('')}
     <p class="tot qt-cc-t">${t.discount?`Discount −${fm(t.discount,q.currency)}<br>`:''}Total <b>${fm(t.total, q.currency)}</b>${t.mixed?`<br><span class="muted small">Converted at $1 = ₦${OP.fmt.num(q.fx)}</span>`:''}</p>
     ${q.notes?`<p><b>Note:</b> ${esc(q.notes)}</p>`:''}
     <div class="red qt-red"><span><b>NOTE:</b> Duty and tax advised are subject to verification and assessment by NCS upon arrival of cargo. 7.5% VAT will be applicable at the time of invoicing. Please note this offer is firm for acceptance within 48hours, otherwise above offer will be considered as invalid. Storage / detention / demurrage charges (if any) are as per receipted.</span></div>
@@ -7895,29 +7979,30 @@ function ratesDrawer(r, w, section, done){
 
 function guard(perm = 'quotes.create', what = 'change quotes'){ if (OP.can(perm)) return true; OP.toast(no(what), 'error'); return false; }
 function done(q, msg){ OP.emit('data', { type:'quote', id:q.id }); OP._renderRail?.(); if (msg) OP.toast(msg); OP.refresh(); }
-function markReady(q){
-  if (!guard()) return;
-  if (needsApproval(q)) return OP.toast('This quote needs approval before it can be marked ready', 'error');
-  if (lapsed(q)) return OP.toast('Validity date has passed. Edit the quote to set a new date.', 'error');
-  q.status = 'Ready'; hist(q, 'Marked ready to send'); done(q, `${q.id} is ready to send`);
-}
 function approvalModal(q, approve){
-  if (!guard('quotes.approve','approve below-margin quotes')) return;
-  const t = totals(q);
-  OP.modal({ title: approve ? `Approve ${q.id}?` : `Reject ${q.id}?`, sub:`Overall margin ${pct(t.margin)} against a ${FLOOR*100}% floor · total ${fm(t.total,q.currency)}`,
-    body:`<div class="field"><label for="ap-n">${approve?'Note':'Reason'} ${approve?'':'<span class="req">*</span>'}</label><textarea class="textarea" id="ap-n" placeholder="${approve?'Optional, e.g. Strategic account, volume commitment':'What should change before it is resubmitted?'}"></textarea><span class="err-msg" hidden>Give a reason so the pricing team knows what to change.</span></div>`,
-    actions:[{label:'Cancel'},{label: approve ? 'Approve quote' : 'Reject quote', kind: approve ? 'dark' : 'danger', onClick:(close, root) => {
+  const t = totals(q), margin = t.below;
+  if (!guard(approvePerm(q), margin ? 'override the margin check. Needs CEO approval or re-pricing' : 'approve quotes')) return;
+  OP.modal({ title: approve ? (margin ? `Override margin and approve ${q.id}?` : `Approve ${q.id}?`) : `Reject ${q.id}?`, sub:`Overall margin ${pct(t.margin)} against a ${FLOOR*100}% floor · total ${fm(t.total,q.currency)}`,
+    body:`<div class="field"><label for="ap-n">${approve?'Note':'Reason'} ${approve?'':'<span class="req">*</span>'}</label><textarea class="textarea" id="ap-n" placeholder="${approve?(margin?'Why the low margin is acceptable, e.g. strategic account':'Optional'):'What should change before it is resubmitted?'}"></textarea><span class="err-msg" hidden>Give a reason so the pricing team knows what to change.</span></div>`,
+    actions:[{label:'Cancel'},{label: approve ? (margin ? 'Override & approve' : 'Approve quote') : 'Reject quote', kind: approve ? 'dark' : 'danger', onClick:(close, root) => {
       const note = root.querySelector('#ap-n').value.trim();
       if (!approve && !note) { const f = root.querySelector('.field'); f.classList.add('err'); f.querySelector('.err-msg').hidden = false; return false; }
-      q.approval = { ...q.approval, status: approve ? 'Approved' : 'Rejected', by:D.currentUserId, decidedAt:nowIso(), note };
-      if (approve) q.approvedSig = sig(q);
-      hist(q, approve ? `Approved below the margin floor${note?`: ${note}`:''}` : `Approval rejected: ${note}`);
-      OP.notify({ text:`${userName(D.currentUserId)} ${approve?'approved':'rejected'} quote ${q.id} (${pct(t.margin)} margin).`, href:OP.link('quotes',q.id), module:'quotes' });
-      close(); done(q, approve ? `${q.id} approved. It can now be marked ready.` : `${q.id} sent back to ${userName(q.preparedById)}`);
+      q.approval = { ...q.approval, kind: margin ? 'margin' : 'normal', status: approve ? 'Approved' : 'Rejected', by:meId(), decidedAt:nowIso(), note };
+      if (approve) { q.status = 'Ready'; q.approvedSig = sig(q); } else { q.status = 'Draft'; q.approvedSig = null; }
+      hist(q, approve ? `${margin ? 'Margin check overridden and approved' : 'Approved'}: ready to send${note?` · ${note}`:''}` : `Approval rejected: ${note}`);
+      OP.notify({ text:`${userName(meId())} ${approve?(margin?'overrode the margin check and approved':'approved'):'rejected'} quote ${q.id}${approve?'. It is ready to send.':'.'}`, href:OP.link('quotes',q.id), module:'quotes' });
+      close(); done(q, approve ? `${q.id} approved and ready to send` : `${q.id} sent back to ${userName(q.preparedById)}`);
     }}]});
 }
+function followUpModal(q){
+  if (!guard('quotes.send','set follow-ups')) return;
+  OP.modal({ title:`Follow-up for ${q.id}`, sub:`${companyName(q.companyId)} · awaiting the customer's decision`,
+    body:`<div class="field"><label for="fu-d">Follow up on</label><input class="input" id="fu-d" type="date" min="${OP.fmt.iso(OP.TODAY)}" value="${q.followUp || addDays(OP.TODAY,2)}"></div>`,
+    actions:[{label:'Cancel'},{label:'Save follow-up', kind:'dark', onClick:(close, root) => { const d = root.querySelector('#fu-d').value; if (!d) return false; q.followUp = d; hist(q, `Follow-up set for ${OP.fmt.dateLong(d)}`); close(); done(q, `Follow-up set for ${OP.fmt.dateLong(d)}`); }}]});
+}
 function sendModal(q){
-  if (!guard('quotes.create','send quotes')) return;
+  if (!guard('quotes.send','send quotes')) return;
+  if (q.status !== 'Ready') return OP.toast('Only approved quotes can be sent', 'error');
   if (lapsed(q)) return OP.toast('Validity date has passed. Edit the quote to set a new date before sending.', 'error');
   const r = OP.rfq(q.rfqId) || {}, ct = OP.contact(r.contactId), t = totals(q), deal = OP.deal(q.dealId);
   const moveDeal = deal && ['prospect','contacted','qualified'].includes(deal.stage);
@@ -7925,16 +8010,17 @@ function sendModal(q){
     body:`<div class="stack">
       <div class="field"><label for="sd-to">To <span class="req">*</span></label><input class="input" id="sd-to" type="email" value="${esc(r.email || ct?.email || '')}"><span class="err-msg" hidden>Enter a valid email address.</span></div>
       <div class="field"><label for="sd-cc">Cc</label><input class="input" id="sd-cc" value="${esc(OP.user(q.ownerId)?.email||'')}"></div>
-      <div class="field"><label for="sd-m">Message</label><textarea class="textarea" id="sd-m">Dear ${esc(ct?.name?.split(' ')[0] || 'customer')},\n\nPlease find our quote ${q.id} for ${esc(routeOf(r))}. It is valid until ${OP.fmt.dateLong(validUntil(q))}.\n\nKind regards,\n${esc(userName(D.currentUserId))}</textarea></div>
-      <label class="check"><input type="checkbox" id="sd-portal" checked> Also share in the customer's OnePort365 portal</label>
+      <div class="field"><label for="sd-m">Message</label><textarea class="textarea" id="sd-m">Dear ${esc(ct?.name?.split(' ')[0] || 'customer')},\n\nPlease find our quote ${q.id} for ${esc(routeOf(r))}. It is valid until ${OP.fmt.dateLong(validUntil(q))}.\n\nKind regards,\n${esc(userName(meId()))}</textarea></div>
+      <div class="field"><label for="sd-fu">Follow up on</label><input class="input" id="sd-fu" type="date" min="${OP.fmt.iso(OP.TODAY)}" value="${addDays(OP.TODAY,2)}"></div>
+      <label class="check"><input type="checkbox" id="sd-portal" checked> Also share the quote link in the customer's OnePort365 portal</label>
       ${moveDeal ? `<div class="qt-note">${I('info',15)}<span>Deal ${deal.id} moves from ${deal.stage[0].toUpperCase()+deal.stage.slice(1)} to Quote Issued.</span></div>` : ''}
     </div>`,
     actions:[{label:'Cancel'},{label:'Send quote', kind:'dark', icon:'send', onClick:(close, root) => {
       const to = root.querySelector('#sd-to').value.trim(), f = root.querySelector('#sd-to').closest('.field');
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { f.classList.add('err'); f.querySelector('.err-msg').hidden = false; return false; }
-      q.status = 'Sent'; q.sentAt = nowIso(); q.sentTo = to; q.portal = root.querySelector('#sd-portal').checked;
+      q.status = 'Sent'; q.sentAt = nowIso(); q.sentTo = to; q.portal = root.querySelector('#sd-portal').checked; q.followUp = root.querySelector('#sd-fu').value || null;
       hist(q, `Sent to ${to}${q.portal?' and shared in the customer portal':''}${q.version>1?` (version ${q.version})`:''}`);
-      if (r.id && r.status !== 'Cancelled' && r.status !== 'Quoted') { r.status = 'Quoted'; (r.history=r.history||[]).push({ at:nowIso(), by:D.currentUserId, text:`Quote ${q.id} sent: status changed to Quoted` }); OP.emit('data', { type:'rfq', id:r.id }); }
+      if (r.id && r.status !== 'Cancelled' && r.status !== 'Quoted') { r.status = 'Quoted'; (r.history=r.history||[]).push({ at:nowIso(), by:meId(), text:`Quote ${q.id} sent: status changed to Quoted` }); OP.emit('data', { type:'rfq', id:r.id }); }
       if (deal) {
         deal.quoteIds = deal.quoteIds || []; if (!deal.quoteIds.includes(q.id)) deal.quoteIds.push(q.id);
         if (moveDeal) { const from = deal.stage; deal.stage = 'quote'; OP.emit('data', { type:'deal', id:deal.id, stage:'quote', from, reason:`Quote ${q.id} sent` }); }
@@ -7944,7 +8030,7 @@ function sendModal(q){
     }}]});
 }
 function acceptModal(q){
-  if (!guard('quotes.create','record customer decisions')) return;
+  if (!guard('quotes.respond','record customer decisions')) return;
   if (lapsed(q)) return OP.toast('Validity has lapsed. Extend it before recording acceptance.', 'error');
   const others = (OP.rfq(q.rfqId)?.quoteIds||[]).map(OP.quote).filter(o => o && o.id !== q.id && ['Draft','Ready','Sent'].includes(o.status));
   OP.modal({ title:`Record ${q.id} as accepted`, sub:'Use this when the customer confirms by email, phone or in the portal.',
@@ -7963,7 +8049,7 @@ function acceptModal(q){
     }}]});
 }
 function declineModal(q){
-  if (!guard('quotes.create','record customer decisions')) return;
+  if (!guard('quotes.respond','record customer decisions')) return;
   OP.modal({ title:`Record ${q.id} as declined`, sub:'Let the commercial team know why, so they can follow up.',
     body:`<div class="stack"><div class="field"><label for="dc-r">Reason <span class="req">*</span></label><select class="select" id="dc-r">${OP.options(DECLINE_REASONS,'','Select a reason')}</select></div>
       <div class="field"><label for="dc-n">Additional note</label><textarea class="textarea" id="dc-n" placeholder="Optional, e.g. Found a lower rate from another forwarder for this lane."></textarea></div></div>`,
@@ -7977,7 +8063,7 @@ function declineModal(q){
     onOpen(root){ const b = root.querySelector('#dc-go'); b.disabled = true; root.querySelector('#dc-r').onchange = e => b.disabled = !e.target.value; }});
 }
 function extendModal(q){
-  if (!guard('quotes.create','edit quotes')) return;
+  if (!canExpire()) return OP.toast(no('extend quote validity'), 'error');
   OP.modal({ title:`Extend validity of ${q.id}`, sub:`Currently valid until ${OP.fmt.dateLong(validUntil(q))}`,
     body:`<div class="field"><label for="ex-d">New valid-until date</label><input class="input" id="ex-d" type="date" min="${OP.fmt.iso(OP.TODAY)}" value="${addDays(OP.TODAY,7)}"><span class="err-msg" hidden>Pick a date from today onwards.</span></div>`,
     actions:[{label:'Cancel'},{label:'Extend validity', kind:'dark', onClick:(close, root) => {
@@ -7987,16 +8073,16 @@ function extendModal(q){
     }}]});
 }
 function expire(q){
-  if (!guard('quotes.create','edit quotes')) return;
+  if (!canExpire()) return OP.toast(no('expire quotes'), 'error');
   OP.confirm({ title:`Mark ${q.id} as expired?`, message:'The customer can no longer accept it. You can duplicate it later as a new draft.', confirmLabel:'Mark expired', danger:true,
     onConfirm: () => { q.status = 'Expired'; hist(q, 'Marked as expired'); done(q, `${q.id} marked as expired`); } });
 }
 function revise(q){
   if (!guard('quotes.create','revise quotes')) return;
-  OP.confirm({ title:`Revise ${q.id}?`, message:`This creates version ${q.version+1}. Version ${q.version} is kept in history and the quote goes back to Draft until you send it again. The customer can only accept the latest version.`, confirmLabel:`Create version ${q.version+1}`,
+  OP.confirm({ title:`Revise ${q.id}?`, message:`This creates version ${q.version+1}. Version ${q.version} is kept in history and the quote goes back to Draft; it needs approval again before it is sent. The customer can only accept the latest version.`, confirmLabel:`Create version ${q.version+1}`,
     onConfirm: () => {
       q.versions = q.versions || []; q.versions.push({ version:q.version, status:STATUS_CHIP[q.status]?.[0] || q.status, at:nowIso(), sentAt:q.sentAt, total:totals(q).total, currency:q.currency, charges:JSON.parse(JSON.stringify(q.charges)), validUntil:validUntil(q) });
-      q.version += 1; q.status = 'Draft'; q.sentAt = null; hist(q, `Version ${q.version} started (v${q.version-1} kept in history)`);
+      q.version += 1; q.status = 'Draft'; q.sentAt = null; q.approval = null; q.approvedSig = null; hist(q, `Version ${q.version} started (v${q.version-1} kept in history); needs approval again`);
       OP.emit('data', { type:'quote', id:q.id }); OP.toast(`Version ${q.version} of ${q.id} started`); OP.go('quotes', q.id);
     }});
 }
@@ -8008,12 +8094,12 @@ function versionModal(q, v){
 function duplicate(q){
   if (!guard('quotes.create','build quotes')) return;
   const r = OP.rfq(q.rfqId);
-  const n = { ...JSON.parse(JSON.stringify(q)), id: nextQuoteId(), status:'Draft', issued: nowIso(), preparedById: D.currentUserId, version:1, versions:[], sentAt:null, acceptedAt:null, shipmentId:null,
+  const n = { ...JSON.parse(JSON.stringify(q)), id: nextQuoteId(), status:'Draft', issued: nowIso(), preparedById: meId(), version:1, versions:[], sentAt:null, acceptedAt:null, shipmentId:null,
     declineReason:null, declineNote:null, approval:null, approvedSig:null, belowMargin:false, validUntil: addDays(OP.TODAY, 7), validDays:7, history:[] };
   hist(n, `Duplicated from ${q.id}`);
-  const t = totals(n); if (t.below) { n.belowMargin = true; n.approval = { status:'Pending', requestedBy:D.currentUserId, at:nowIso() }; hist(n, `Below the ${FLOOR*100}% margin floor: approval requested`); OP.notify({ text:`Quote ${n.id} is below the ${FLOOR*100}% margin floor and needs approval.`, href:OP.link('quotes',n.id), module:'quotes' }); }
+  n.belowMargin = totals(n).below;
   D.quotes.unshift(n);
-  if (r) { r.quoteIds = r.quoteIds || []; r.quoteIds.push(n.id); (r.history=r.history||[]).push({ at:nowIso(), by:D.currentUserId, text:`Quote ${n.id} duplicated from ${q.id}` }); }
+  if (r) { r.quoteIds = r.quoteIds || []; r.quoteIds.push(n.id); (r.history=r.history||[]).push({ at:nowIso(), by:meId(), text:`Quote ${n.id} duplicated from ${q.id}` }); }
   const deal = OP.deal(n.dealId); if (deal) { deal.quoteIds = deal.quoteIds || []; deal.quoteIds.push(n.id); }
   OP.emit('data', { type:'quote', id:n.id }); OP._renderRail?.();
   OP.toast(`${n.id} created from ${q.id}`); OP.go('quotes', n.id);
@@ -8046,14 +8132,14 @@ function shipmentModal(q){
       const etd = root.querySelector('#sh-etd').value || null, eta = root.querySelector('#sh-eta').value || null;
       if (etd && eta && eta < etd) { const f = root.querySelector('#sh-eta').closest('.field'); f.classList.add('err'); f.querySelector('.err-msg').hidden = false; return false; }
       const t = totals(q), usd = n => q.currency === 'USD' ? n : n / rate(q.currency, q);
-      const id = nextShipmentId(mode, r.branch);
+      const id = nextShipmentId(/air|ocean/i.test(mode) ? mode : `${mode} ${r.shipmentType || 'Import'}`, r.branch);
       const s = { id, dealId:q.dealId, quoteId:q.id, companyId:q.companyId, customer: deal?.name || companyName(q.companyId), mode, serviceType:svc, route:routeOf(r), status:'Pending',
         ownerId: root.querySelector('#sh-o').value, supportingOwnerIds:[], carrier:q.carrier||null, vessel:null, bl:r.bl||null, containers, etd, eta, created:OP.fmt.iso(OP.TODAY),
         sell: Math.round(usd(t.total)), budget: Math.round(usd(t.cost)), currency:'USD', rfqId:r.id };
       D.shipments.push(s);
       q.shipmentId = id; hist(q, `Shipment ${id} created and handed to ${userName(s.ownerId)}`);
       if (deal) { deal.shipmentIds = deal.shipmentIds || []; if (!deal.shipmentIds.includes(id)) deal.shipmentIds.push(id); OP.emit('data', { type:'deal', id:deal.id }); }
-      if (r.history) r.history.push({ at:nowIso(), by:D.currentUserId, text:`Shipment ${id} created from ${q.id}` });
+      if (r.history) r.history.push({ at:nowIso(), by:meId(), text:`Shipment ${id} created from ${q.id}` });
       OP.emit('data', { type:'shipment', id }); OP.emit('data', { type:'quote', id:q.id });
       OP.notify({ text:`New shipment ${id} for ${s.customer} (${s.route}) is assigned to ${userName(s.ownerId)}.`, href:OP.link('shipments',id), module:'shipments' });
       close(); OP.toast(`Shipment ${id} created`); OP.go('shipments', id);
@@ -8063,13 +8149,9 @@ function shipmentModal(q){
 /* ======================================================================
    register
    ====================================================================== */
-
-/* ======================================================================
-   register
-   ====================================================================== */
 OP.register('quotes', {
   title:'Quotes', icon:'quote',
-  badge: () => D.quotes.filter(q => q.status === 'Draft' && needsApproval(q)).length || null,
+  badge: () => isCust() ? (D.quotes.filter(q => q.companyId === OP.me()?.companyId && q.status === 'Sent' && !lapsed(q)).length || null) : (D.quotes.filter(q => q.status === 'Draft' && needsApproval(q) && canApproveQ(q)).length || null),
   render(el, parts){
     const [a, b] = parts;
     if (!a) return master(el, null);
