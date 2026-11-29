@@ -176,3 +176,4 @@
 .ex-tbl thead th:first-child,.ex-tbl tbody td:first-child{padding-left:18px}
 .ex-cell-ellip{max-width:165px}
 .ex-cat{max-width:110px}
+@media (max-width:560px){.ex-figs .ex-stat strong,.ex-stat strong{font-size:14.5px}}
