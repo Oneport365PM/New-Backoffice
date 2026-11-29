@@ -10,7 +10,9 @@
 (function(){
 const D = OP.data, esc = OP.esc, I = OP.icon;
 
-const FLOOR = 0.10;                                   // margin floor (markup on cost)
+const FLOOR = 0.10;                                   // margin floor (margin on sell: (sell - cost) / sell)
+const mOf = c => +c.sell > 0 && c.cost !== '' && c.cost != null ? (+c.sell - +c.cost) / +c.sell : null;
+const sellFor = (cost, m) => m < 1 ? r2(+cost / (1 - m)) : '';
 const FX = { USD:1, EUR:0.92, GBP:0.79 };              // per 1 USD; NGN comes from the quote's own rate
 const DEFAULT_FX = 1550;
 const BASES = ['Per container','Per BL','Per shipment','Per kg','Per CBM','Per unit','Per truck','Per day','Minimum'];
@@ -65,11 +67,11 @@ function totals(q){
   (q.charges||[]).forEach(c => {
     const cur = c.cur || q.currency; curs.add(cur);
     cost += conv((+c.cost||0)*(+c.qty||0), cur, q); sell += conv((+c.sell||0)*(+c.qty||0), cur, q);
-    const m = +c.cost > 0 ? (+c.sell / +c.cost - 1) : null;
+    const m = mOf(c);
     if (m != null && (!low || m < low.m)) low = { m, desc:c.desc };
   });
   const discount = +q.discount || 0, total = sell - discount, profit = total - cost;
-  const margin = cost > 0 ? profit / cost : null;
+  const margin = total > 0 ? profit / total : null;
   const below = (q.charges||[]).length > 0 && ((margin != null && margin < FLOOR - 1e-9) || (low && low.m < FLOOR - 1e-9));
   return { cost, sell, discount, total, profit, margin, low, below, mixed: [...curs].some(c => c !== q.currency) };
 }
@@ -93,7 +95,7 @@ const hist = (q, text, by = meId()) => (q.history = q.history || []).push({ at: 
   const r22 = D.rfqs.find(r => r.id === 'RFQ-26-11-022');
   if (r22 && !D.quotes.some(q => q.id === 'Q-26-11-022')) {   // approved and ready for Sales to send
     D.quotes.push({ id:'Q-26-11-022', rfqId:r22.id, dealId:r22.dealId, companyId:r22.companyId, ownerId:r22.ownerId, preparedById:'u-se', status:'Ready', issued:'2026-11-27T15:10', validDays:9, validUntil:'2026-12-06', currency:'USD',
-      charges:[{ desc:'Air freight', basis:'Per kg', qty:410, cost:3.4, margin:.16, sell:3.95, cur:'USD' }, { desc:'Screening & handling', basis:'Per shipment', qty:1, cost:150, margin:.2, sell:180, cur:'USD' }],
+      charges:[{ desc:'Air freight', basis:'Per kg', qty:410, cost:3.4, margin:.16, sell:4.05, cur:'USD' }, { desc:'Screening & handling', basis:'Per shipment', qty:1, cost:150, margin:.2, sell:187.5, cur:'USD' }],
       terms:'Rates valid for cargo loaded within validity. Subject to space and equipment availability. Local charges at destination as per carrier tariff.', carrier:'Air France Cargo', transit:'3 days',
       approval:{ status:'Approved', kind:'normal', by:'u-ka', decidedAt:'2026-11-28T09:30', requestedBy:'u-se', at:'2026-11-27T15:12' } });
     r22.quoteIds = r22.quoteIds || []; r22.quoteIds.push('Q-26-11-022');
@@ -486,7 +488,7 @@ function pane(rp, q, r){
   const n = (k2, v, cls='') => `<input class="qt-in qt-num ${cls}" data-k="${k2}" type="number" step="any" value="${esc(v ?? '')}" aria-label="${k2}">`;
   const t = (k2, v, cls='', ph='') => `<input class="qt-in ${cls}" data-k="${k2}" value="${esc(v ?? '')}" placeholder="${esc(ph)}" aria-label="${k2}">`;
   function lineRow(c, i){
-    const m = +c.cost > 0 ? (+c.sell/+c.cost - 1) : null, low = m != null && m < FLOOR - 1e-9, cur = c.cur || w.currency, unit = unitOf(c);
+    const m = mOf(c), low = m != null && m < FLOOR - 1e-9, cur = c.cur || w.currency, unit = unitOf(c);
     const x = editable ? `<button type="button" class="qt-x qt-rm" aria-label="Remove line">×</button>` : '';
     if (isFreight(c.section)) {
       if (!editable) return `<tr><td>${esc(c.carrier)}</td><td class="nowrap">${esc(c.route)}</td><td class="nowrap">${OP.fmt.num(c.qty, c.qty%1?2:0)} ${esc(unit)}</td><td class="nowrap">${fm(c.cost, cur)} <span class="qt-u2">/ ${esc(unit)}</span></td><td class="${low?'red strong':''}">${pct(m)}</td><td class="nowrap strong">${fm(c.sell, cur)}</td><td>${esc(c.transit)}</td><td>${esc(c.desc)}</td></tr>`;
@@ -525,12 +527,12 @@ function pane(rp, q, r){
     const v = e.target.value;
     if (['desc','basis','carrier','route','transit','comment'].includes(key)) { c[key] = v; if (key === 'basis') c.unit = UNIT[v] || c.unit; }
     else if (key === 'qty') c.qty = v === '' ? '' : +v;
-    else if (key === 'cost') { c.cost = v === '' ? '' : +v; const mi = tr.querySelector('[data-k=margin]'); if (v !== '' && mi.value !== '') { c.sell = r2(+v * (1 + +mi.value/100)); tr.querySelector('[data-k=sell]').value = c.sell; } }
-    else if (key === 'margin') { if (v !== '' && +c.cost > 0) { c.sell = r2(+c.cost * (1 + +v/100)); tr.querySelector('[data-k=sell]').value = c.sell; } }
-    else if (key === 'sell') { c.sell = v === '' ? '' : +v; if (+c.cost > 0 && v !== '') tr.querySelector('[data-k=margin]').value = r2((+v/+c.cost - 1)*100); }
-    const m = +c.cost > 0 ? (+c.sell/+c.cost - 1) : null, low = m != null && m < FLOOR - 1e-9;
+    else if (key === 'cost') { c.cost = v === '' ? '' : +v; const mi = tr.querySelector('[data-k=margin]'); if (v !== '' && mi.value !== '' && +mi.value < 100) { c.sell = sellFor(+v, +mi.value/100); tr.querySelector('[data-k=sell]').value = c.sell; } }
+    else if (key === 'margin') { c.marginBad = v !== '' && +v >= 100; e.target.title = c.marginBad ? 'Margin must be below 100%' : ''; if (v !== '' && !c.marginBad && c.cost !== '') { c.sell = sellFor(+c.cost, +v/100); tr.querySelector('[data-k=sell]').value = c.sell; } }
+    else if (key === 'sell') { c.sell = v === '' ? '' : +v; c.marginBad = false; if (+v > 0 && c.cost !== '') tr.querySelector('[data-k=margin]').value = r2((+v - +c.cost)/+v*100); }
+    const m = mOf(c), low = m != null && m < FLOOR - 1e-9;
     tr.classList.toggle('qt-lowrow', low); tr.querySelector('[data-k=margin]')?.classList.toggle('qt-low', low);
-    e.target.classList.remove('qt-bad');
+    e.target.classList.toggle('qt-bad', key === 'margin' && !!c.marginBad); if (key !== 'margin') e.target.classList.remove('qt-bad');
     const sb = rp.querySelector(`[data-sub="${c.section}"]`); if (sb) sb.textContent = OP.fmt.money(r2(secSub(c.section)), secCur(c.section));
     markDirty(); paintTot(); paintDirty();
   }
@@ -560,7 +562,7 @@ function pane(rp, q, r){
     </div>
     <div class="qt-tot-g">
       <div><span>Total cost</span><b id="tt-cost"></b></div><div><span>Total sell</span><b id="tt-sell"></b></div>
-      <div><span>Profit</span><b id="tt-profit"></b></div><div><span>Margin on cost</span><b id="tt-margin"></b></div>
+      <div><span>Profit</span><b id="tt-profit"></b></div><div><span>Margin</span><b id="tt-margin"></b></div>
       <div class="qt-tot-big"><span>Quote total</span><b id="tt-total"></b></div>
     </div>
     <div class="qt-meter" aria-hidden="true"><span id="tt-bar"></span><i style="left:${FLOOR/.4*100}%"></i></div>
@@ -594,6 +596,7 @@ function pane(rp, q, r){
       if (!(+c.qty > 0)) mark(`${row} [data-k=qty]`, `${nm}: unit must be more than 0.`);
       if (c.cost === '' || +c.cost < 0) mark(`${row} [data-k=cost]`, `${nm}: enter a cost of 0 or more.`);
       if (!(+c.sell > 0)) mark(`${row} [data-k=sell]`, `${nm}: sell must be more than 0.`);
+      if (c.marginBad) mark(`${row} [data-k=margin]`, `${nm}: margin must be below 100%.`);
     });
     if (!(+w.validDays >= 1) || !Number.isInteger(+w.validDays)) mark('#qt-vdays', 'Enter how many days the quote is valid for.');
     if (!(+w.fx > 0)) mark('#qt-fx', 'Exchange rate must be more than 0.');
@@ -601,7 +604,7 @@ function pane(rp, q, r){
     if (w.discount < 0 || (w.charges.length && w.discount >= tt.sell)) mark('#qt-discount', 'Discount must be 0 or more and less than the total sell.');
     if (errs.length) { $('#qt-errs').innerHTML = `<div class="qt-note bad" role="alert">${I('alert',15)}<span>${errs.slice(0,5).map(esc).join('<br>')}${errs.length>5?`<br>and ${errs.length-5} more`:''}</span></div>`; const bad = rp.querySelector('.qt-bad') || $('#qt-errs'); bad.scrollIntoView({block:'center'}); bad.focus?.(); return null; }
     $('#qt-errs').innerHTML = '';
-    const charges = w.charges.map(c => ({ section:c.section, desc:String(c.desc).trim(), basis:c.basis, qty:+c.qty, cost:+c.cost, margin: +c.cost>0 ? r2(+c.sell/+c.cost-1) : 0, sell:+c.sell, cur:c.cur || w.currency,
+    const charges = w.charges.map(c => ({ section:c.section, desc:String(c.desc).trim(), basis:c.basis, qty:+c.qty, cost:+c.cost, margin: +c.sell>0 ? Math.round((+c.sell - +c.cost)/+c.sell*10000)/10000 : 0, sell:+c.sell, cur:c.cur || w.currency,
       unit:c.unit, carrier:c.carrier || '', route:c.route || '', transit:c.transit || '', comment:c.comment || '', ...(c.rateId?{rateId:c.rateId, src:c.src}:{}) }));
     const firstFr = charges.find(c => isFreight(c.section));
     const now = nowIso(), issuedDay = isNew ? OP.fmt.iso(OP.TODAY) : String(q.issued).slice(0,10);
@@ -802,8 +805,8 @@ function rateModes(r, section){
 const sizeKey = c => /HC|45/.test(c.size) || /high cube/i.test(c.type||'') ? '40HC' : /^20/.test(c.size) ? '20' : '40';
 function linesFromRate(rt, r){
   const k = svcKind(r.service), cur = rt.currency || 'USD', p = rt.prices || {}, src = `${rt.carrier||''} · ${rt.type||''} rate${rt.validTo?` to ${OP.fmt.date(rt.validTo)}`:''}`;
-  const base = { margin:.15, cur, rateId:rt.id, src };
-  const mk = (desc, basis, qty, cost) => ({ ...base, desc, basis, qty, cost, sell: r2(cost * 1.15) });
+  const base = { margin:.5, cur, rateId:rt.id, src };
+  const mk = (desc, basis, qty, cost) => ({ ...base, desc, basis, qty, cost, sell: sellFor(cost, .5) });
   if (rt.mode === 'ocean' && rt.load === 'LCL' || (p.perCbm != null)) { const cbm = +r.lcl?.cbm || 1, amt = (+p.perCbm||0) * cbm; return amt < (+p.min||0) ? [mk(`${rt.carrier} LCL freight (minimum)`, 'Minimum', 1, +p.min)] : [mk(`${rt.carrier} LCL freight`, 'Per CBM', cbm, +p.perCbm||0)]; }
   if (rt.mode === 'air' || p.perKg != null) { const kg = Math.round((chg(r) || 1)*10)/10, amt = (+p.perKg||0)*kg; return amt < (+p.min||0) ? [mk(`${rt.carrier} air freight (minimum)`, 'Minimum', 1, +p.min)] : [mk(`${rt.carrier} air freight`, 'Per kg', kg, +p.perKg||0)]; }
   if (p.amount != null) { const qty = /container/i.test(p.basis||'') ? cCount(r) : 1; return [mk(rt.chargeName || rt.name || rt.charge || rt.desc || `${rt.carrier} ${rt.cls||''} charge`.replace(/\s+/g,' '), p.basis || 'Per shipment', qty, +p.amount)]; }

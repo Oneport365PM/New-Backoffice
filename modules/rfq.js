@@ -57,7 +57,7 @@ const qMoney = (q) => { const t = (q.charges||[]).reduce((s,c)=>s + (c.sell||0)*
     goodsValue:'NGN 18000000', commodity:'Building materials', incoterm:'DAP', haulage:{ pickup:'Apapa Port, Lagos', delivery:'Agbara Industrial Estate, Ogun', truck:'Flatbed (40 FT)', size:'40 FT', count:2, weight:24, cls:'General cargo' } });
   if (!D.quotes.some(q => q.id === 'Q-26-11-021')) {
     D.quotes.push({ id:'Q-26-11-021', rfqId:'RFQ-26-11-019', dealId:'OP-2026-029', companyId:'c-fastmoves', ownerId:'u-nm', preparedById:'u-ea', status:'Declined', issued:'2026-11-19T11:00', validDays:7, currency:'USD',
-      charges:[{ desc:'LCL ocean freight', basis:'Per CBM', qty:45, cost:42, margin:.15, sell:48, cur:'USD' }, { desc:'Documentation fee', basis:'Per BL', qty:1, cost:85, margin:.2, sell:102, cur:'USD' }],
+      charges:[{ desc:'LCL ocean freight', basis:'Per CBM', qty:45, cost:42, margin:.15, sell:49.41, cur:'USD' }, { desc:'Documentation fee', basis:'Per BL', qty:1, cost:85, margin:.2, sell:106.25, cur:'USD' }],
       terms:'Rates valid for cargo loaded within validity. Subject to space and equipment availability. Local charges at destination as per carrier tariff.', carrier:'MSC', transit:'24 days',
       declineReason:'Price too high', declineNote:'Customer went with a cheaper consolidator.' });
     const d = D.deals.find(x => x.id === 'OP-2026-029'); if (d) { d.quoteIds = d.quoteIds || []; d.quoteIds.push('Q-26-11-021'); }
