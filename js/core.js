@@ -9,6 +9,10 @@ OP.modules = {};
 OP.data = OP.data || {};
 OP.TODAY = new Date(2026, 10, 28); // demo "today": 28 Nov 2026
 
+/* ---------- brand logo (embedded at build time from assets/oneport-logo.png) ---------- */
+OP.LOGO_SRC = '@@LOGO_PNG@@';
+OP.logo = (h = 40) => `<img class="op-logo" src="${OP.LOGO_SRC}" alt="OnePort 365" style="height:${h}px;width:auto">`;
+
 /* ---------- utils ---------- */
 OP.esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 OP.h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };

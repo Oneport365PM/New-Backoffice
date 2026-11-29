@@ -383,3 +383,6 @@ table.tbl{width:100%;border-collapse:collapse}
 .es-row:hover .es-read,.es-row:focus-within .es-read{opacity:1}
 @media (hover:none){.es-read{opacity:1}}
 .np-head .link[disabled]{opacity:.4;cursor:default}
+
+.op-logo{display:block;max-width:100%;image-rendering:auto}
+.wordmark .op-logo{height:40px}

@@ -275,7 +275,7 @@ const placeObj = (p, codeHint) => {
   const m = /^(.*?)\s*\(([A-Z0-9]{3,6})\),?\s*(.*)$/.exec(String(p||''));
   return m ? { code:m[2], name:m[1], country:m[3] } : { code: c || String(p||'').replace(/[^A-Za-z]/g,'').slice(0,6).toUpperCase(), name: p || c, country:'' };
 };
-const LOGO = `<svg width="118" height="40" viewBox="0 0 118 40" aria-label="OnePort 365"><path d="M2 16h10M0 20h12M4 24h8" stroke="var(--rail)" stroke-width="2.2" stroke-linecap="round"/><path d="M24 4l12 7v14l-12 7-12-7V11z" fill="var(--rail)"/><path d="M24 8.5l8.2 4.8v9.4L24 27.5l-8.2-4.8v-9.4z" fill="var(--lime)"/><path d="M24 13l4.4 2.6v5L24 23.2l-4.4-2.6v-5z" fill="var(--rail)"/><text x="40" y="20" font-family="Poppins,sans-serif" font-size="15" font-weight="500" fill="var(--rail)">nePort</text><text x="58" y="36" font-family="Poppins,sans-serif" font-size="16" font-weight="800" fill="var(--rail)">365</text></svg>`;
+const LOGO = OP.logo(44);
 const DEFAULT_ADDRESS = '25 Marina Street, Lagos Island,\nLagos, Nigeria';
 
 /* suggestions for one section, from OP.data.rates (expired / not-yet-valid rates left out) */
@@ -763,7 +763,7 @@ function customerHtml(q, r, inline){
   const t = totals(q), secs = sectionsOf(q), c = OP.contact(r.contactId);
   const st = inline ? '' : `<style>body{font-family:Poppins,Segoe UI,sans-serif;color:#0f2a1a;max-width:860px;margin:32px auto;padding:0 20px;font-size:13px}table{width:100%;border-collapse:collapse;margin:6px 0}th,td{text-align:left;padding:8px;border-bottom:1px solid #e7e9e2}th{background:#f4f6ef;font-size:12px}td.n,th.n{text-align:right}.red{background:#d92d20;color:#fff;padding:12px 14px;border-radius:8px}h1{font-size:20px;margin:0}.muted{color:#7a8278}.tot{text-align:right;font-size:16px}</style>`;
   return `${st}<div class="qt-cc">
-    <div class="qt-cc-h"><div><h1 class="qt-brand">OnePort<b>365</b></h1><div class="muted">${esc(q.address || '25 Marina Street, Lagos Island, Lagos, Nigeria').replace(/\n/g, ' ')}</div></div>
+    <div class="qt-cc-h"><div><div class="qt-brand">${OP.logo(44)}</div><div class="muted">${esc(q.address || '25 Marina Street, Lagos Island, Lagos, Nigeria').replace(/\n/g, ' ')}</div></div>
       <div class="qt-cc-r"><b>${q.id}${q.version>1?` · v${q.version}`:''}</b><div class="muted">Issued ${OP.fmt.dateLong(q.sentAt||q.issued)}</div><div class="qt-valid">Valid until ${OP.fmt.dateLong(validUntil(q))}</div></div></div>
     <p><b>${esc(companyName(q.companyId))}</b>${c?` · ${esc(c.name)} · ${esc(r.email||c.email)}`:''}<br>${esc(r.service||'')} · ${esc(r.origin||'')} → ${esc(r.destination||'')} · ${esc(r.incoterm||'')}${q.carrier?` · ${esc(q.carrier)}`:''}${q.transit?` · ${esc(q.transit)} transit`:''}</p>
     ${secs.map(s => { const ls = q.charges.filter(x => x.section === s); return `<h4 class="qt-cc-s">${s}</h4><div class="qt-cc-tw"><table class="tbl"><thead><tr><th>Description</th><th>Basis</th><th class="n num">Qty</th><th class="n num">Unit price</th><th class="n num">Total</th></tr></thead><tbody>${ls.map(x => `<tr><td>${esc(x.desc)}</td><td>${esc(x.basis)}</td><td class="n num">${x.qty}</td><td class="n num">${fm(x.sell, x.cur||q.currency)}</td><td class="n num">${fm(x.sell*x.qty, x.cur||q.currency)}</td></tr>`).join('')}</tbody></table></div>`; }).join('')}

@@ -20,6 +20,8 @@ js+=tag('OP.boot();','boot')
 src=open('index.src.html').read()
 start=src.index('<script>'); end=src.index('</script>')+len('</script>')
 out=src[:start].replace('/*@@CSS@@*/',css)+js+src[end:]
+import base64
+out=out.replace('@@LOGO_PNG@@','data:image/png;base64,'+base64.b64encode(open('assets/oneport-logo.png','rb').read()).decode())
 open('dist/index.html','w').write(out)
 print('dist/index.html', len(out)//1024, 'KB')
 PY
