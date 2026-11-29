@@ -5890,7 +5890,7 @@ function panePropay(pane, ctx){
     try { fin(host, ctx.s.id); return; } catch(e){ console.error(e); }
   }
   pane.innerHTML = `<div class="card"><div class="empty"><div class="e-ico">${OP.icon('wallet', 24)}</div><h3>Propay isn't available yet</h3>
-    <p>Shipment payables appear here once the Finance module is loaded. <a class="link" href="${OP.link('expenses', ctx.s.id)}">Open Expense &amp; Payables</a></p></div></div>`;
+    <p>Shipment payables appear here once the Finance module is loaded. <a class="link" href="${OP.link('finance')}">Open Finance</a></p></div></div>`;
 }
 
 /* ---------------- Progress ---------------- */
