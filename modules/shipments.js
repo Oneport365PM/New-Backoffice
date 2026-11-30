@@ -562,6 +562,14 @@ const RENAMED = {
    Returns true only when something changed, so repeated runs are no-ops. */
 function applyCombination(s){
   if (!s || !s.milestones) return false;
+  // tasks removed from the workbook disappear from every stage of existing shipments (kept in removedTasks)
+  const gone = s.milestones.filter(m => WB_REMOVED.has(m.name || m.task));
+  if (gone.length){
+    s.milestones = s.milestones.filter(m => !WB_REMOVED.has(m.name || m.task));
+    s.removedTasks = [...(s.removedTasks || []), ...gone.map(m => ({ name:m.name || m.task, status:m.status, completedAt:m.completedAt || null, completedBy:m.completedBy || '',
+      flags:(m.flagHistory || []).length, comments:(m.comments || []).length, removedAt:new Date(), reason:'Task removed from the service workbook' }))];
+    applyCombination(s); return true;
+  }
   const r = rfqForShipment(s);
   const c = r ? rfqCombination(r, s) : null;
   const id = c && COMBOS[c.id] ? c.id : COMBOS[s.serviceId] ? s.serviceId : null;
