@@ -448,8 +448,6 @@ function pane(rp, q, r){
     !isNew && q.status === 'Declined' ? `<div class="qt-call bad">${I('thumbDown',16)}<div><b>Declined${q.declineReason?`: ${esc(q.declineReason)}`:''}.</b> ${esc(q.declineNote||'')}</div></div>` : '',
     lp ? `<div class="qt-call bad">${I('clock',16)}<div><b>Validity ended ${OP.fmt.dateLong(validUntil(q))}.</b> The customer can no longer accept this quote.
       <div class="row-tight qt-call-a">${B('qt-extend','Extend validity','dark','calendar', canExpire(), no('extend quote validity'))}${B('qt-expire2','Mark expired','danger-outline','clock', canExpire(), no('expire quotes'))}</div></div></div>` : '',
-    !isNew && q.status === 'Accepted' ? `<div class="qt-call ok">${I('check',16,2.2)}<div><b>Accepted${q.acceptedAt?` on ${OP.fmt.dateLong(q.acceptedAt)}`:''}.</b> ${ship ? `Shipment <a class="link" href="${OP.link('shipments',ship.id)}">${ship.id}</a> is ${esc(String(ship.status).toLowerCase())}.` : 'Hand it to Operations by creating the shipment.'}
-      <div class="row-tight qt-call-a">${ship ? `<a class="btn btn-dark btn-xs" href="${OP.link('shipments',ship.id)}">${I('ship',14)}Open ${ship.id}</a>` : B('qt-ship','Create shipment','primary','ship', canBuild() || OP.can('shipments.edit'), no('create shipments'))}</div></div></div>` : '',
   ].join('');
   const showSubmit = canBuild() && (isNew || (q.status === 'Draft' && !pending));
   const issued = isNew ? OP.TODAY : OP.fmt.toDate(String(q.issued).slice(0,10));
@@ -495,7 +493,7 @@ function pane(rp, q, r){
       </div>
     </div>
     ${editable ? `<div class="qt-pf"><span class="qt-dirty" id="qt-dirty"></span><button class="btn btn-outline btn-sm" id="qt-cancel">Cancel</button><button class="btn btn-primary btn-sm" id="qt-save">Save Quote</button></div>`
-      : !isNew ? `<div class="qt-pf"><span class="muted small">${I('lock',13)} ${esc(statusLabel(q))} · read only.${canBuild()?(q.status==='Sent'?' Pick Draft in the status menu to revise it, or duplicate it.':needsApproval(q)?' To change prices, set the status back to Draft.':' Duplicate it to change prices.'):''}</span>${canBuild()?`<button class="btn btn-outline btn-sm" id="qt-dup">${I('copy',14)}Duplicate</button>`:''}</div>` : ''}`;
+      : !isNew ? `<div class="qt-pf"><span class="muted small">${I('lock',13)} ${q.status === 'Accepted' && ship ? `Accepted · shipment <a class="link" href="${OP.link('shipments',ship.id)}">${ship.id}</a> (${esc(ship.status)}) · read only.` : `${esc(statusLabel(q))} · read only.`}${canBuild()?(q.status==='Sent'?' Pick Draft in the status menu to revise it, or duplicate it.':needsApproval(q)?' To change prices, set the status back to Draft.':' Duplicate it to change prices.'):''}</span>${canBuild()?`<button class="btn btn-outline btn-sm" id="qt-dup">${I('copy',14)}Duplicate</button>`:''}</div>` : ''}`;
   const $ = s => rp.querySelector(s), on = (s, fn) => { const n = $(s); if (n) n.onclick = fn; };
   const repaint = () => { markDirty(); paintSecs(); paintTot(); paintDirty(); paintAdd(); };
 
@@ -689,7 +687,6 @@ function pane(rp, q, r){
   on('#qt-reject', () => approvalModal(q, false));
   on('#qt-extend', () => extendModal(q));
   on('#qt-expire2', () => expire(q));
-  on('#qt-ship', () => shipmentModal(q));
   on('#qt-more', e => {
     const items = [], cur = curOf(q);
     if (cur === 'approval' && canApproveQ(q)) items.push({ label: isException(q) ? 'Approve exception' : 'Approve quote', icon:'check', onClick: () => approvalModal(q, true) }, { label:'Reject approval', icon:'x', onClick: () => approvalModal(q, false) });
@@ -697,7 +694,7 @@ function pane(rp, q, r){
     if (cur === 'Ready') items.push({ label:'Send to customer', icon:'send', onClick: () => sendModal(q) });
     if (cur === 'Sent') items.push({ label:'Record accepted', icon:'thumbUp', onClick: () => acceptModal(q) }, { label:'Record declined', icon:'thumbDown', onClick: () => declineModal(q) }, { label:'Set follow-up', icon:'calendar', onClick: () => followUpModal(q) }, { label:'Revise quote (new version)', icon:'edit', onClick: () => revise(q) });
     if (['Draft','Ready','Sent'].includes(q.status)) items.push({ label:'Extend validity', icon:'clock', onClick: () => extendModal(q) });
-    if (q.status === 'Accepted') items.push(ship ? { label:`Open shipment ${ship.id}`, icon:'ship', onClick: () => OP.go('shipments', ship.id) } : { label:'Create shipment', icon:'ship', onClick: () => shipmentModal(q) });
+    if (q.status === 'Accepted' && ship) items.push(ship ? { label:`Open shipment ${ship.id}`, icon:'ship', onClick: () => OP.go('shipments', ship.id) } : null);
     if (items.length) items.push('-');
     items.push({ label:'Preview customer copy (PDF)', icon:'eye', onClick: () => approvedish ? previewModal(q) : OP.toast('The customer copy is available once the quote has been approved', 'error') });
     items.push({ label:'Activity & versions', icon:'activity', onClick: () => activityDrawer(q) });
@@ -733,7 +730,7 @@ function customerPane(rp, q, r){
         hist(q, `Accepted by ${me?.name || 'customer'} (customer) via quote link`, null);
         OP.notify({ text:`${companyName(q.companyId)} accepted ${q.id} (${fm(t.total, q.currency)}) via the quote link. Create the shipment.`, href:OP.link('quotes',q.id), module:'quotes' });
         if (q.dealId) OP.emit('data', { type:'deal', id:q.dealId, quoteAccepted:q.id });
-        done(q, `Thank you. You accepted ${q.id}.`);
+        shipOnAccept(q); done(q, `Thank you. You accepted ${q.id}.`);
       } });
   });
   on('#qc-dec', () => {
@@ -954,7 +951,8 @@ function acceptModal(q){
       hist(q, `Customer accepted the quote (recorded by ${userName(meId())})${note ? ` · ${note}` : ''}`);
       OP.notify({ text:`${cust} accepted quote ${q.id} (${fm(totals(q).total,q.currency)}). Create the shipment.`, href:OP.link('quotes',q.id), module:'quotes' });
       if (q.dealId) OP.emit('data', { type:'deal', id:q.dealId, quoteAccepted:q.id });
-      close(); done(q, `${q.id} recorded as accepted`);
+      const msg = shipOnAccept(q);
+      close(); done(q, msg);
     }}]});
 }
 function declineModal(q){
@@ -1013,40 +1011,63 @@ function duplicate(q){
   OP.emit('data', { type:'quote', id:n.id }); OP._renderRail?.();
   OP.toast(`${n.id} created from ${q.id}`); OP.go('quotes', n.id);
 }
-function shipmentModal(q){
-  if (!(OP.can('quotes.create') || OP.can('shipments.edit'))) return OP.toast(no('create shipments'), 'error');
-  if (q.shipmentId) return OP.go('shipments', q.shipmentId);
-  const r = OP.rfq(q.rfqId) || {}, k = svcKind(r.service||''), deal = OP.deal(q.dealId);
+/* ---------- shipments are created automatically when a quote is Accepted ---------- */
+const shipmentFor = q => (q.shipmentId && OP.shipment(q.shipmentId)) || D.shipments.find(x => x.quoteId === q.id) || null;
+function opsOwnerFor(r){
   const ops = D.users.filter(u => u.status === 'Active' && u.role === 'Operations');
+  if (!ops.length) return 'u-sa';
+  const inBranch = ops.filter(u => u.branch === (r.branch || 'Lagos'));
+  const pool = inBranch.length ? inBranch : ops;
+  const load = id => D.shipments.filter(x => x.ownerId === id && x.status !== 'Completed' && x.status !== 'Cancelled').length;
+  return pool.slice().sort((a,b) => load(a.id) - load(b.id) || a.id.localeCompare(b.id))[0].id;   // least-loaded Ops user
+}
+function autoShipment(q){
+  const existing = shipmentFor(q);
+  if (existing) { if (!q.shipmentId) q.shipmentId = existing.id; return { s: existing, created:false }; }
+  const r = OP.rfq(q.rfqId) || {}, k = svcKind(r.service||''), deal = OP.deal(q.dealId);
   const mode = k === 'air' ? `Air ${r.shipmentType||'Import'}` : k === 'haul' ? 'Haulage' : k === 'customs' ? 'Customs Clearance' : `Ocean ${r.shipmentType||'Import'}`;
   const svc = { fcl:'FCL', lcl:'LCL', roro:'Ro-Ro', air:'Air Freight', haul:'Haulage', customs:'Customs Clearance' }[k];
   const sz = c => /HC|45/.test(c.size) || /high cube/i.test(c.type||'') ? '40HC' : /^20/.test(c.size) ? '20FT' : '40FT';
   const containers = k === 'lcl' && r.lcl ? `${r.lcl.cbm} CBM` : k === 'air' ? `${OP.fmt.num(chg(r)||0)} kg` : k === 'haul' && r.haulage ? `${r.haulage.count} truck${r.haulage.count===1?'':'s'}` : k === 'roro' && !(r.containers||[]).length ? (r.commodity||'') : (r.containers||[]).map(c => `${c.count} × ${sz(c)}`).join(', ');
-  OP.modal({ title:`Create shipment from ${q.id}`, sub:`${companyName(q.companyId)} · ${mode} · ${routeOf(r)}`,
-    body:`<div class="stack">
-      <div class="kv c2">${kv('Mode', esc(mode))}${kv('Service', esc(svc))}${kv('Carrier', esc(q.carrier))}${kv('Cargo', esc(containers||'—'))}</div>
-      <div class="form-grid">
-        <div class="field full"><label for="sh-o">Operations owner <span class="req">*</span></label><select class="select" id="sh-o">${OP.options(ops.map(u=>({value:u.id,label:`${u.name} · ${u.branch}`})), ops.find(u=>u.branch===r.branch)?.id || ops[0]?.id)}</select></div>
-        <div class="field"><label for="sh-etd">ETD</label><input class="input" id="sh-etd" type="date" value="${r.cargoReady||''}"></div>
-        <div class="field"><label for="sh-eta">ETA</label><input class="input" id="sh-eta" type="date"><span class="err-msg" hidden>ETA must be after ETD.</span></div>
-      </div></div>`,
-    actions:[{label:'Cancel'},{label:'Create shipment', kind:'dark', icon:'ship', onClick:(close, root) => {
-      const etd = root.querySelector('#sh-etd').value || null, eta = root.querySelector('#sh-eta').value || null;
-      if (etd && eta && eta < etd) { const f = root.querySelector('#sh-eta').closest('.field'); f.classList.add('err'); f.querySelector('.err-msg').hidden = false; return false; }
-      const t = totals(q), usd = n => q.currency === 'USD' ? n : n / rate(q.currency, q);
-      const id = nextShipmentId(/air|ocean/i.test(mode) ? mode : `${mode} ${r.shipmentType || 'Import'}`, r.branch);
-      const s = { id, dealId:q.dealId, quoteId:q.id, companyId:q.companyId, customer: deal?.name || companyName(q.companyId), mode, serviceType:svc, route:routeOf(r), status:'Pending',
-        ownerId: root.querySelector('#sh-o').value, supportingOwnerIds:[], carrier:q.carrier||null, vessel:null, bl:r.bl||null, containers, etd, eta, created:OP.fmt.iso(OP.TODAY),
-        sell: Math.round(usd(t.total)), budget: Math.round(usd(t.cost)), currency:'USD', rfqId:r.id };
-      D.shipments.push(s);
-      q.shipmentId = id; hist(q, `Shipment ${id} created and handed to ${userName(s.ownerId)}`);
-      if (deal) { deal.shipmentIds = deal.shipmentIds || []; if (!deal.shipmentIds.includes(id)) deal.shipmentIds.push(id); OP.emit('data', { type:'deal', id:deal.id }); }
-      if (r.history) r.history.push({ at:nowIso(), by:meId(), text:`Shipment ${id} created from ${q.id}` });
-      OP.emit('data', { type:'shipment', id }); OP.emit('data', { type:'quote', id:q.id });
-      OP.notify({ text:`New shipment ${id} for ${s.customer} (${s.route}) is assigned to ${userName(s.ownerId)}.`, href:OP.link('shipments',id), module:'shipments' });
-      close(); OP.toast(`Shipment ${id} created`); OP.go('shipments', id);
-    }}]});
+  const t = totals(q), usd = n => q.currency === 'USD' ? n : n / rate(q.currency, q);
+  const id = nextShipmentId(/air|ocean/i.test(mode) ? mode : `${mode} ${r.shipmentType || 'Import'}`, r.branch);
+  q.shipmentId = id;                                     // link first, so a second pass can never create a duplicate
+  const s = { id, dealId:q.dealId || null, quoteId:q.id, companyId:q.companyId, customer: deal?.name || companyName(q.companyId), mode, serviceType:svc, route:routeOf(r), status:'Pending',
+    ownerId: opsOwnerFor(r), supportingOwnerIds:[], carrier:q.carrier||null, vessel:null, bl:r.bl||null, containers, etd:r.cargoReady||null, eta:null, created:OP.fmt.iso(OP.TODAY),
+    sell: Math.round(usd(t.total)), budget: Math.round(usd(t.cost)), currency:'USD', rfqId:r.id || null, autoCreated:true };
+  D.shipments.push(s);
+  try { OP.ship?.ensure?.(s); } catch (e) {}
+  hist(q, `Shipment ${id} created automatically (Pending) and assigned to ${userName(s.ownerId)}`, null);
+  if (deal) { deal.shipmentIds = deal.shipmentIds || []; if (!deal.shipmentIds.includes(id)) deal.shipmentIds.push(id); }
+  if (r.history) r.history.push({ at:nowIso(), by:null, text:`Shipment ${id} created from ${q.id}` });
+  OP.notify({ text:`${id} created from ${q.id} — Pending, assigned to Ops (${userName(s.ownerId)}).`, href:OP.link('shipments',id), module:'shipments' });
+  return { s, created:true };
 }
+function emitShipment(q, s){ OP.emit('data', { type:'shipment', id:s.id }); if (q.dealId) OP.emit('data', { type:'deal', id:q.dealId }); }
+let ensuring = false;
+function ensureShipments(){
+  if (ensuring) return [];
+  ensuring = true; const made = [];
+  try {
+    D.quotes.filter(q => q.status === 'Accepted').sort((a,b) => String(a.id).localeCompare(String(b.id))).forEach(q => {
+      if (shipmentFor(q)) { if (!q.shipmentId) q.shipmentId = shipmentFor(q).id; return; }   // re-check right before creating
+      const { s, created } = autoShipment(q); if (created) made.push([q, s]);
+    });
+  } finally { ensuring = false; }
+  made.forEach(([q, s]) => { emitShipment(q, s); OP.emit('data', { type:'quote', id:q.id, shipment:s.id }); });
+  if (made.length) OP._renderRail?.();
+  return made.map(([, s]) => s.id);
+}
+/* called right after any accept: creates (or finds) the shipment and returns the toast text */
+function shipOnAccept(q){
+  const { s, created } = autoShipment(q);
+  if (created) emitShipment(q, s);
+  return `Accepted. Shipment ${s.id} created (Pending).`;
+}
+OP.quotes = Object.assign(OP.quotes || {}, { ensureShipments });
+(async () => { try { await OP.sync?.whenReady; } catch (e) {} ensureShipments(); })();
+const ensureSoon = OP.debounce(() => ensureShipments(), 300);
+OP.on('data', e => { if (e && (e.type === 'quote' || e.type === 'restore') && !ensuring) ensureSoon(); });
 
 /* ======================================================================
    register
