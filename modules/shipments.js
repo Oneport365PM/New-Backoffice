@@ -253,7 +253,7 @@ function preTimes(preTasks, tl, firstDue){
   for (let i = 0; i < out.length; i++){
     if (out[i] != null) continue;
     let j = i; while (j < out.length && out[j] == null) j++;
-    const lo = i > 0 ? out[i - 1] : (known.find(Boolean) - DAY), hi = j < out.length ? out[j] : Math.max(lo + HOUR * (j - i + 1), end);
+    const lo = i > 0 ? out[i - 1] : (known.find(Boolean) - DAY), hi = j < out.length ? out[j] : Math.min(lo + 4 * HOUR * (j - i + 1), Math.max(lo + HOUR * (j - i + 1), end));
     for (let k = i; k < j; k++) out[k] = lo + (hi - lo) * (k - i + 1) / (j - i + 1);
     i = j - 1;
   }
