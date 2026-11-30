@@ -10024,7 +10024,7 @@ function allRows(){
 
 /* ---------------- list ---------------- */
 const ui = { q:'', show:'open', group:'none' };
-try { const g = localStorage.getItem('ld-group2'); if (g) ui.group = g; const s = localStorage.getItem('ld-show'); if (s) ui.show = s; } catch(e){}
+ui.group = 'none'; ui.show = 'all';   // the live tracker has no show / grouping controls: every job, ungrouped
 const savePref = () => { try { localStorage.setItem('ld-group2', ui.group); localStorage.setItem('ld-show', ui.show); } catch(e){} };
 const SHOW = [['open','In flight'],['all','All rows'],['breached','Breached (L2)'],['atrisk','At risk (L1)'],['complete','Completed'],['lost','Lost or cancelled']];
 function filtered(rows){
@@ -10159,8 +10159,6 @@ OP.register('leadership', {
         <div class="ld-cardhead"><h2>Shipments</h2>
           <div class="ld-tools">
             <label class="search">${OP.icon('search', 17)}<input class="input" id="ld-q" placeholder="Search job, deal, customer…" value="${esc(ui.q)}"></label>
-            <select class="select" id="ld-show" aria-label="Show">${OP.options(SHOW.map(([value, label]) => ({ value, label })), ui.show)}</select>
-            <select class="select" id="ld-group" aria-label="Group by">${OP.options([{value:'none',label:'No grouping'},{value:'stage',label:'Group by stage'},{value:'type',label:'Deals vs shipments'},{value:'owner',label:'Group by owner'}], ui.group)}</select>
           </div></div>
         ${legend()}
         <div id="ld-list"></div>
@@ -10168,8 +10166,6 @@ OP.register('leadership', {
     live.root = root; live.drawer = null;
     drawList(root);
     root.querySelector('#ld-q').oninput = e => { ui.q = e.target.value; drawList(root); };
-    root.querySelector('#ld-show').onchange = e => { ui.show = e.target.value; savePref(); drawList(root); };
-    root.querySelector('#ld-group').onchange = e => { ui.group = e.target.value; savePref(); drawList(root); };
     root.addEventListener('click', e => { const r = e.target.closest('.ld-row[data-key]'); if (r) openDrawer(r.dataset.key, root); });
     root.addEventListener('keydown', e => { const r = e.target.closest && e.target.closest('.ld-row[data-key]'); if (r && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); openDrawer(r.dataset.key, root); } });
     clearInterval(timer);
