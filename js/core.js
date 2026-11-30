@@ -173,7 +173,7 @@ OP.setCrumbs = (items) => {
   el.innerHTML = items.map((c,i) => i === items.length-1 ? `<span class="cur">${OP.esc(c.label)}</span>` : `<a href="${c.href||'#'}">${OP.esc(c.label)}</a><span>${OP.icon('chevRight',14)}</span>`).join('');
 };
 OP._route = () => {
-  OP.closeAll();
+  OP.closeAll(); OP._pendingRefresh = false; OP._showUpdatesPill?.(false);
   const { mod, parts } = OP.parse();
   const def = OP.modules[mod] || OP.modules.crm;
   if (!def) return;
@@ -207,7 +207,7 @@ OP.modal = (o) => {
   const ov = OP.h(`<div class="op-overlay" role="dialog" aria-modal="true"><div class="op-modal ${o.size||''}">
     <div class="op-modal-head"><div><h3>${OP.esc(o.title||'')}</h3>${o.sub?`<p>${OP.esc(o.sub)}</p>`:''}</div><button class="op-x" aria-label="Close">${OP.icon('x',20)}</button></div>
     <div class="op-modal-body"></div>${o.actions?.length?'<div class="op-modal-foot"></div>':''}</div></div>`);
-  const close = () => { ov.remove(); const i = stack.indexOf(ov); if (i>-1) stack.splice(i,1); o.onClose?.(); OP.queueSave?.(); if (OP._pendingRefresh && !stack.length) { OP._pendingRefresh = false; setTimeout(OP.refresh, 0); } };
+  const close = () => { ov.remove(); const i = stack.indexOf(ov); if (i>-1) stack.splice(i,1); o.onClose?.(); OP.queueSave?.(); if (OP._pendingRefresh && !stack.length) setTimeout(() => { if (OP._pendingRefresh && !OP.isPageBusy()) { OP._pendingRefresh = false; OP._showUpdatesPill(false); OP.refresh(); } }, 0); };
   ov._close = close;
   ov.querySelector('.op-modal-body').append(toNode(o.body||''));
   ov.querySelector('.op-x').onclick = close;
@@ -228,7 +228,7 @@ OP.drawer = (o) => {
   const w = OP.h(`<div class="op-drawer-wrap"><div class="op-scrim"></div><aside class="op-drawer" style="${o.width?`width:min(${o.width}px,100vw)`:''}">
     <div class="op-drawer-head"><div style="min-width:0;flex:1">${o.eyebrow?`<div class="eyebrow">${OP.esc(o.eyebrow)}</div>`:''}<h3>${OP.esc(o.title||'')}</h3>${o.head||''}</div><button class="op-x" aria-label="Close">${OP.icon('x',20)}</button></div>
     <div class="op-drawer-body"></div>${o.foot?'<div class="op-drawer-foot"></div>':''}</aside></div>`);
-  const close = () => { w.remove(); const i = stack.indexOf(w); if (i>-1) stack.splice(i,1); o.onClose?.(); OP.queueSave?.(); if (OP._pendingRefresh && !stack.length) { OP._pendingRefresh = false; setTimeout(OP.refresh, 0); } };
+  const close = () => { w.remove(); const i = stack.indexOf(w); if (i>-1) stack.splice(i,1); o.onClose?.(); OP.queueSave?.(); if (OP._pendingRefresh && !stack.length) setTimeout(() => { if (OP._pendingRefresh && !OP.isPageBusy()) { OP._pendingRefresh = false; OP._showUpdatesPill(false); OP.refresh(); } }, 0); };
   w._close = close;
   w.querySelector('.op-drawer-body').append(toNode(o.body||''));
   if (o.foot) w.querySelector('.op-drawer-foot').append(toNode(o.foot));
@@ -347,9 +347,41 @@ const applyInPlace = (target, src) => {
   });
 };
 OP._applyData = (patch) => { applying = true; try { applyInPlace(OP.data, patch); } finally { applying = false; } };
-OP._afterRemote = () => {
-  OP._renderBell(); OP._renderRail(); OP._renderPersona?.(); OP.emit('data', { type: 'restore' });
-  if (OP.qs('.op-overlay, .op-drawer-wrap')) OP._pendingRefresh = true; else OP.refresh();
+/* Applying other people's changes must never disrupt the person using the page:
+   - background collections (escalations, SLA clocks, notifications, audit) only refresh the bell / alert icons
+     (and views that show them live, via the 'data' event);
+   - anything else re-renders the current view only when it is safe: no modal/drawer open, nothing focused or
+     typed into on the page. Otherwise a small "New updates" button appears and nothing moves until it's clicked
+     or the user navigates. */
+OP.BACKGROUND_KEYS = ['escalations','slaWatches','slaMeta','notifications','auditLog'];
+OP.isPageBusy = () => {
+  if (OP.qs('.op-overlay, .op-drawer-wrap')) return true;
+  const c = OP.qs('#content'); if (!c) return false;
+  const a = document.activeElement;
+  if (a && c.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+  if (OP.qs('[data-dirty="true"], .is-dirty', c)) return true;
+  return OP.qsa('input, textarea, select', c).some(el => {
+    if (el.type === 'checkbox' || el.type === 'radio') return el.checked !== el.defaultChecked;
+    if (el.tagName === 'SELECT') return [...el.options].some(o => o.selected !== o.defaultSelected) && el.options.length > 0 && !el.closest('.toolbar, .esc-tabs');
+    if (el.type === 'search' || el.closest('.search, .toolbar')) return false;
+    return el.value !== el.defaultValue;
+  });
+};
+OP._showUpdatesPill = (on) => {
+  let b = OP.qs('#tb-updates');
+  if (!on) { b?.remove(); return; }
+  if (b) return;
+  b = OP.h('<button class="upd-pill" id="tb-updates" title="Other people changed data on this page">New updates · Refresh</button>');
+  b.onclick = () => { OP._pendingRefresh = false; b.remove(); OP.refresh(); };
+  OP.qs('.tb-actions')?.prepend(b);
+};
+OP._afterRemote = (keys) => {
+  OP._renderBell(); OP._renderRail(); OP._renderPersona?.(); OP._renderAlerts?.();
+  const background = Array.isArray(keys) && keys.length && keys.every(k => OP.BACKGROUND_KEYS.includes(k));
+  OP.emit('data', { type: background ? 'escalation' : 'restore', remote: true });
+  if (background) return;
+  if (OP.isPageBusy()) { OP._pendingRefresh = true; OP._showUpdatesPill(true); }
+  else OP.refresh();
 };
 OP.loadState = () => {
   let raw; try { raw = localStorage.getItem(OP.STATE_KEY); } catch (e) { return false; }
@@ -373,7 +405,7 @@ window.addEventListener('storage', (e) => {
   if (!OP.loadState()) return;
   OP._renderBell(); OP._renderRail(); OP._renderPersona?.();
   // don't yank a form or drawer away from someone mid-edit: refresh once it closes
-  if (OP.qs('.op-overlay, .op-drawer-wrap')) { OP._pendingRefresh = true; OP._syncNote?.(); } else OP.refresh();
+  if (OP.isPageBusy()) { OP._pendingRefresh = true; OP._showUpdatesPill(true); } else OP.refresh();
 });
 // save after anything that can change data: explicit events, and any user action (debounced)
 ['click','change','submit','drop','keydown','input'].forEach(t => document.addEventListener(t, () => OP.queueSave(), true));

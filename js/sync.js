@@ -70,6 +70,7 @@ function applyRemote(rows){
   const patch = {};
   Object.keys(next).forEach(k => { if (next[k] == null) return; if (enc(OP.data[k]) !== next[k]) { patch[k] = dec(next[k]); changed = true; } });
   if (changed) OP._applyData(patch);
+  S.lastChangedKeys = Object.keys(patch);
   // what the store + sample now say, per unit (dirty units keep their old baseline so they still get written)
   const nowUnits = unitsOf(OP.data);
   const base = synced || {};
@@ -128,7 +129,7 @@ S.start = async () => {
     }
     const changed = applyRemote(rows);
     if (!snap.metadata.fromCache) { clearTimeout(timer); setStatus(readOnly ? 'readonly' : 'live'); }
-    if (firstLoad || changed) OP._afterRemote();
+    if (firstLoad || changed) OP._afterRemote(firstLoad ? null : S.lastChangedKeys);
     firstLoad = false; markReady();
   }, err => { markReady(); clearTimeout(timer); setStatus(err && err.code === 'revoked' ? 'readonly' : 'offline'); });
 };

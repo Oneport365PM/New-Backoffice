@@ -435,6 +435,8 @@ OP.register('leadership', {
 OP.on('data', p => {
   if (!p || !OP.current || OP.current.mod !== 'leadership' || !live.root || !document.body.contains(live.root)) return;
   if (live.drawer){ try { live.drawer.draw(); } catch(e){ console.error(e); } }
+  const a = document.activeElement;
+  if (a && live.root.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
   if (!document.querySelector('.op-overlay')) drawList(live.root);
 });
 })();

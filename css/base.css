@@ -386,3 +386,6 @@ table.tbl{width:100%;border-collapse:collapse}
 
 .op-logo{display:block;max-width:100%;image-rendering:auto}
 .wordmark .op-logo{height:40px}
+
+.upd-pill{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--rail);background:var(--lime-soft);color:var(--rail);font-size:12px;font-weight:600;white-space:nowrap}
+.upd-pill:hover{background:var(--lime)}
