@@ -3,7 +3,7 @@
    activity log and Finance customer reviews (qualified-stage gate).
    Ported from "OnePort CRM Deals" + "Pipeline & Deals" prototypes.
    Routes: #crm  #crm--deal--<id>  #crm--companies  #crm--company--<id>
-           #crm--contacts  #crm--activity
+           #crm--contacts   (#crm--activity redirects to #crm)
    Customer Profiles (Finance review) is rendered by the Finance module via
    OP.crm.renderCustomerProfiles(el, parts) on #finance--customers[--review--<dealId>|--docs--<companyId>].
    Old CRM finance routes redirect there.
@@ -309,7 +309,7 @@ OP.register('crm', {
     if (a === 'companies') return companiesPage(root);
     if (a === 'company') return OP.company(b) ? companyPage(root, OP.company(b)) : notFound(root, 'Company not found', 'It may have been removed.');
     if (a === 'contacts') return contactsPage(root);
-    if (a === 'activity') return activityPage(root);
+    if (a === 'activity') { location.replace('#crm'); return; } /* Activity tab removed; activity stays on deal & company pages */
     if (OP.parse().mod === 'finance') { root.remove(); return renderCustomerProfiles(el, parts.slice(1)); } /* fallback while no Finance module is registered */
     if (a === 'finance') { location.replace('#' + ['finance', 'customers', ...parts.slice(1)].join('--')); return; }
     return pipelinePage(root);
@@ -349,9 +349,11 @@ function bindRoot(root) {
   });
 }
 
+/* bullseye icon for the Pipeline tab (added locally; core untouched) */
+if (!OP.icons.target) OP.icons.target = '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="2"/>';
 function tabsHtml(active) {
-  const t = [['deals', 'Deals', '#crm'], ['companies', 'Companies', '#crm--companies'], ['contacts', 'Contacts', '#crm--contacts'], ['activity', 'Activity', '#crm--activity']];
-  return `<div class="tabs-card crm-tabs"><nav class="tabs" aria-label="CRM sections">${t.map(([k, l, h]) => `<a class="tab ${k === active ? 'on' : ''}" href="${h}" ${k === active ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav></div>`;
+  const t = [['deals', 'Pipeline', '#crm', 'target'], ['companies', 'Companies', '#crm--companies', 'building'], ['contacts', 'Contacts', '#crm--contacts', 'user']];
+  return `<nav class="tabs crm-tabs" aria-label="CRM sections">${t.map(([k, l, h, ic]) => `<a class="tab ${k === active ? 'on' : ''}" href="${h}" ${k === active ? 'aria-current="page"' : ''}>${OP.icon(ic, 17)}${l}</a>`).join('')}</nav>`;
 }
 
 /* ======================= PIPELINE ======================= */

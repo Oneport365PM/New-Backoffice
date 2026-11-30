@@ -1,6 +1,7 @@
 /* CRM module — every selector scoped with crm- */
 .crm-root{min-width:0}
-.crm-tabs{margin-bottom:20px}
+.crm-tabs{margin:-8px 0 20px}
+.crm-tabs .tab{padding:14px 16px 12px;gap:8px}
 .crm-count{font-size:13.5px;color:var(--ink-2);margin:4px 0 12px}
 .crm-count b{color:var(--ink);font-weight:600}
 .crm-toolbar .search{min-width:220px}
