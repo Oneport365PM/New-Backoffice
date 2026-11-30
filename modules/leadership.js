@@ -369,6 +369,178 @@ function stepRow(r, x){
     <div class="ld-schip"><span class="ld-chip ${cls}">${lbl}</span>${sub ? `<div class="xs muted">${esc(sub)}</div>` : ''}</div>
   </div>`;
 }
+/* ==========================================================================
+   Job scorecard (Phase 1, per job): gross profit & margin, quote turnaround,
+   cost variance. Actual cost = Approved, Part paid and Paid payables only.
+   ========================================================================== */
+const Q_FX = { USD:1, EUR:0.92, GBP:0.79 };                       // per US$1, as in quotes.js; NGN uses the quote's own rate
+const COUNTED = ['Approved','Part paid','Paid'];
+const fxOf = q => +((q && q.fx) || D.fxNGNperUSD || 1550);
+const toUsd = (amt, cur, q) => { const a = +amt || 0; if (!cur || cur === 'USD') return a; if (cur === 'NGN') return a / fxOf(q); return a / (Q_FX[cur] || 1); };
+const usd = n => n == null || isNaN(n) ? '—' : OP.fmt.money(Math.round(n), 'USD');
+const pctTxt = n => n == null || !isFinite(n) ? '—' : (n * 100).toFixed(1) + '%';
+const tAt = v => { if (!v) return null; if (v instanceof Date) return v; const d = /T\d/.test(v) ? new Date(v) : OP.fmt.toDate(v); return d && !isNaN(d) ? d : null; };
+const demoNow = () => { const n = new Date(), d = new Date(OP.TODAY); d.setHours(n.getHours(), n.getMinutes(), n.getSeconds(), 0); return d; };
+function human(ms){ if (ms == null || ms < 0) return '—'; const m = Math.round(ms / 60000); if (m < 60) return m + 'm'; const h = Math.floor(m / 60), mm = m % 60; if (h < 24) return mm ? `${h}h ${mm}m` : `${h}h`; const d = Math.floor(h / 24), hh = h % 24; return hh ? `${d}d ${hh}h` : `${d}d`; }
+
+function jobQuotes(r){
+  const deal = r.kind === 'deal' ? r.ref : (r.ref.dealId && OP.deal(r.ref.dealId));
+  const ids = recordsFor(deal, r.kind === 'shipment' ? r.ref : null);
+  return (D.quotes || []).filter(q => ids.quote.includes(q.id) || (deal && q.dealId === deal.id));
+}
+function jobQuote(r){
+  const qs = jobQuotes(r); if (!qs.length) return null;
+  if (r.kind === 'shipment' && r.ref.quoteId){ const q = OP.quote(r.ref.quoteId); if (q) return q; }
+  const t = q => String(q.sentAt || q.issued || '');
+  const by = st => qs.filter(q => st.includes(q.status)).sort((a, b) => t(b).localeCompare(t(a)))[0];
+  return by(['Accepted']) || by(['Sent']) || qs.find(q => q.approval && q.approval.status === 'Approved') || qs.slice().sort((a, b) => t(b).localeCompare(t(a)))[0];
+}
+function catOf(c, q){
+  const sec = c.section || '', d = String(c.desc || '').toLowerCase();
+  if (/ro-?ro/.test(d)) return 'Ro-Ro freight';
+  if (sec === 'Ocean Freight') return 'Ocean freight'; if (sec === 'Air Freight') return 'Air freight'; if (sec === 'Haulage') return 'Haulage';
+  if (/\bthc\b|terminal|port charge/.test(d)) return 'Terminal handling';
+  if (/demurrage/.test(d)) return 'Demurrage'; if (/storage/.test(d)) return 'Storage';
+  if (/nafdac|\bson\b|soncap|permit/.test(d)) return 'Regulatory permit';
+  if (/custom|clearance|brokerage|paar|form m/.test(d)) return 'Customs clearance';
+  if (/insurance/.test(d)) return 'Insurance';
+  if (/doc|\bbl\b|bill of lading/.test(d)) return 'Documentation';
+  if (/screening|ground handling|handling/.test(d)) return 'Ground handling';
+  if (/haul|truck|delivery|pickup/.test(d)) return 'Haulage';
+  if (/air freight|airfreight/.test(d)) return 'Air freight';
+  if (/ocean freight|sea freight|freight/.test(d)) return 'Ocean freight';
+  return 'Other';
+}
+const FREIGHT = ['Ocean freight','Air freight','Ro-Ro freight'];
+function scoreData(r){
+  const q = jobQuote(r), s = r.kind === 'shipment' ? r.ref : null;
+  const out = { q, s, final: !!s && (s.status === 'Delivered' || s.status === 'Completed') };
+  if (q){
+    let sell = 0, cost = 0; const cats = {};
+    (q.charges || []).forEach(c => { const cur = c.cur || q.currency, qty = +c.qty || 0;
+      const cs = toUsd((+c.cost || 0) * qty, cur, q), sl = toUsd((+c.sell || 0) * qty, cur, q);
+      cost += cs; sell += sl; const k = catOf(c, q), b = cats[k] = cats[k] || { quoted:0, lines:0, vendors:new Set(), actual:0, payVendors:new Set() };
+      b.quoted += cs; b.lines++; if (FREIGHT.includes(k) && (c.carrier || q.carrier)) b.vendors.add(c.carrier || q.carrier); });
+    sell -= toUsd(+q.discount || 0, q.currency, q);
+    out.quoted = { sell, cost, gp: sell - cost, margin: sell > 0 ? (sell - cost) / sell : null };
+    out.cats = cats;
+  }
+  if (s){
+    const pays = (D.payables || []).filter(p => p.shipmentId === s.id && COUNTED.includes(p.status));
+    const cats = out.cats = out.cats || {};
+    let cost = 0;
+    pays.forEach(p => { const v = toUsd(p.amount, p.currency, q); cost += v; const b = cats[p.category] = cats[p.category] || { quoted:0, lines:0, vendors:new Set(), actual:0, payVendors:new Set() }; b.actual += v; b.paid = true; b.payVendors.add(p.vendor); });
+    out.payCount = pays.length;
+    if (out.quoted && !pays.length){ out.actual = null; out.noCosts = true; out.lines = Object.values(cats).reduce((n, b) => n + b.lines, 0); out.unbilled = out.lines; }
+    else if (out.quoted){ out.actual = { sell: out.quoted.sell, cost, gp: out.quoted.sell - cost, margin: out.quoted.sell > 0 ? (out.quoted.sell - cost) / out.quoted.sell : null };
+      out.unbilled = Object.values(cats).filter(b => b.lines && !b.paid).reduce((n, b) => n + b.lines, 0);
+      out.lines = Object.values(cats).reduce((n, b) => n + b.lines, 0); }
+    else out.actual = { sell:null, cost, gp:null, margin:null };
+  }
+  // quote turnaround: RFQ created → submitted for approval → approved → sent
+  const rfq = q ? OP.rfq(q.rfqId) : null;
+  if (rfq){
+    const sentAt = tAt(q.sentAt) || (['Sent','Accepted','Declined'].includes(q.status) ? tAt(((q.history || []).find(h => /^Sent/.test(h.text)) || {}).at) || tAt(q.issued) : null);
+    const pts = [['RFQ created', tAt(rfq.created)], ['Submitted for approval', q.approval && tAt(q.approval.at)], ['Approved', q.approval && q.approval.status === 'Approved' && tAt(q.approval.decidedAt)], ['Sent to customer', sentAt]]
+      .filter(([, d]) => d);
+    const start = pts[0] && pts[0][1];
+    const end = sentAt || new Date(Math.max(demoNow().getTime(), ...pts.map(p => p[1].getTime())));
+    out.tat = start ? { start, end, open: !sentAt, total: end - start, legs: pts.slice(1).map((p, i) => ({ to:p[0], ms: p[1] - pts[i][1], at:p[1] })),
+      runningMs: sentAt ? 0 : end - pts[pts.length - 1][1], lastLabel: pts[pts.length - 1][0],
+      owner: (OP.user(rfq.pricingOwnerId || q.preparedById) || {}).name || '—', rfqId: rfq.id } : null;
+  }
+  const deal = r.kind === 'deal' ? r.ref : (r.ref.dealId && OP.deal(r.ref.dealId));
+  const step = (OP.SLA_STEPS || []).find(x => x.id === 'quote');
+  out.sla = step ? step.sla : '8 hrs';
+  out.slaMs = (parseFloat(out.sla) || 8) * 3600e3;
+  out.esc = escInfo('Quote issued', recordsFor(deal, s));
+  return out;
+}
+function gpChart(d){
+  const Q = d.quoted, A = d.actual && d.actual.sell != null ? d.actual : null;
+  const rows = [['Sell', Q.sell, A && A.sell], ['Cost', Q.cost, A && A.cost], ['GP', Q.gp, A && A.gp]];
+  const max = Math.max(1, ...rows.flatMap(r => [Math.abs(r[1] || 0), Math.abs(r[2] || 0)]));
+  const W = 520, L = 64, R = 96, bw = W - L - R, h = 14, gap = 4, rowH = A ? h * 2 + gap + 16 : h + 16;
+  const bar = (y, v, cls) => { const w = Math.max(1, Math.abs(v) / max * bw); return `<rect class="${cls}${v < 0 ? ' neg' : ''}" x="${L}" y="${y}" width="${w.toFixed(1)}" height="${h}" rx="3"></rect><text class="ld-sv" x="${(L + w + 6).toFixed(1)}" y="${y + h - 3}">${esc(usd(v))}</text>`; };
+  return `<svg class="ld-svg" viewBox="0 0 ${W} ${rows.length * rowH + 4}" role="img" aria-label="Quoted versus actual sell, cost and gross profit in US dollars">
+    ${rows.map(([lbl, qv, av], i) => { const y = i * rowH + 4; return `<text class="ld-sl" x="0" y="${y + h - 3}">${lbl}</text>${bar(y, qv, 'ld-b-q')}${A ? bar(y + h + gap, av, 'ld-b-a') : ''}`; }).join('')}</svg>`;
+}
+function tatChart(t, slaMs){
+  const W = 520, H = 30, scale = Math.max(t.total, slaMs) * 1.08;
+  let x = 0; const cls = ['ld-leg1','ld-leg2','ld-leg3'];
+  const segs = t.legs.map((l, i) => { const w = l.ms / scale * W; const r = `<rect class="${cls[i % 3]}" x="${x.toFixed(1)}" y="6" width="${Math.max(1, w).toFixed(1)}" height="18" rx="2"></rect>`; x += w; return r; }).join('');
+  const run = t.open ? `<rect class="ld-legrun" x="${x.toFixed(1)}" y="6" width="${Math.max(1, t.runningMs / scale * W).toFixed(1)}" height="18" rx="2"></rect>` : '';
+  const sx = slaMs / scale * W;
+  return `<svg class="ld-svg" viewBox="0 0 ${W} ${H + 14}" role="img" aria-label="Quote turnaround legs against the SLA">
+    <rect class="ld-track0" x="0" y="6" width="${W}" height="18" rx="3"></rect>${segs}${run}
+    <line class="ld-slaline" x1="${sx.toFixed(1)}" x2="${sx.toFixed(1)}" y1="0" y2="${H}"></line><text class="ld-slatext" x="${Math.min(sx + 4, W - 70).toFixed(1)}" y="${H + 11}">SLA ${esc(human(slaMs))}</text></svg>`;
+}
+function varChart(rows){
+  const W = 520, L = 140, C = L + (W - L) / 2, half = (W - L) / 2 - 70, h = 16, rh = 24;
+  const max = Math.max(1, ...rows.map(r => Math.abs(r.v || 0)));
+  return `<svg class="ld-svg" viewBox="0 0 ${W} ${rows.length * rh + 6}" role="img" aria-label="Cost variance by category">
+    <line class="ld-zero" x1="${C}" x2="${C}" y1="0" y2="${rows.length * rh + 6}"></line>
+    ${rows.map((r, i) => { const y = i * rh + 4; const lbl = `<text class="ld-sl" x="0" y="${y + h - 3}">${esc(r.cat)}</text>`;
+      if (r.state === 'unbilled') return lbl + `<text class="ld-sv muted" x="${C + 6}" y="${y + h - 3}">Not billed yet</text>`;
+      if (Math.abs(r.v) < 0.5) return lbl + `<text class="ld-sv" x="${C + 6}" y="${y + h - 3}">$0 · on quote</text>`;
+      const w = Math.max(1, Math.abs(r.v) / max * half), over = r.v > 0;
+      return lbl + `<rect class="${over ? 'ld-over' : 'ld-under'}" x="${(over ? C : C - w).toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${h}" rx="3"></rect>
+        <text class="ld-sv" x="${(over ? C + w + 5 : C - w - 5).toFixed(1)}" y="${y + h - 3}" text-anchor="${over ? 'start' : 'end'}">${over ? '+' : '−'}${esc(usd(Math.abs(r.v)))}</text>`; }).join('')}</svg>`;
+}
+function scorecard(r){
+  const d = scoreData(r);
+  const badge = r.kind !== 'shipment' ? '<span class="chip chip-grey ld-badge">Quote only</span>' : d.final ? '<span class="chip chip-green ld-badge">Final</span>' : '<span class="chip chip-gold ld-badge">Provisional</span>';
+  // 1 · gross profit & margin
+  let gp;
+  if (!d.quoted) gp = `<p class="small muted">No quote on this job yet.</p>`;
+  else {
+    const A = d.actual && d.actual.sell != null ? d.actual : null;
+    const complete = d.final || !d.unbilled;                       // every quoted line billed, or the job is closed
+    const diff = A && A.margin != null && d.quoted.margin != null ? A.margin - d.quoted.margin : null;
+    const cls = !complete || diff == null ? '' : diff < -0.02 ? 'bad' : diff >= 0 ? 'good' : '';
+    const actLbl = complete ? 'Actual' : 'Actual so far';
+    gp = `<div class="ld-mg">Quoted <b>${pctTxt(d.quoted.margin)}</b>${r.kind === 'shipment' ? ` <span class="ld-arrow2">→</span> ${actLbl} <b class="${A ? cls : 'none'}">${A ? pctTxt(A.margin) : '—'}</b>${A && !complete ? ` <span class="small muted">(${d.unbilled} of ${d.lines} quoted line${d.lines === 1 ? '' : 's'} not billed yet)</span>` : ''}` : ''}</div>
+      <div class="ld-mrow small"><span>Sell (quoted) <b>${usd(d.quoted.sell)}</b></span><span>Cost <b>${usd(d.quoted.cost)}</b>${A ? ` → <b>${usd(A.cost)}</b>` : ''}</span><span>GP <b>${usd(d.quoted.gp)}</b>${A ? ` → <b>${usd(A.gp)}</b>` : ''}</span></div>
+      ${gpChart(d)}
+      <div class="ld-key small"><span><i class="ld-k-q"></i>Quoted</span>${A ? `<span><i class="ld-k-a"></i>${actLbl}</span>` : ''}</div>
+      <p class="xs muted">${r.kind !== 'shipment' ? 'Actual: no shipment yet.' : d.noCosts ? 'No approved costs yet — actual margin appears once Finance approves the first payable.' : `Actual cost = approved and paid payables (${d.payCount || 0}).${d.lines ? ` ${d.unbilled} of ${d.lines} quoted cost line${d.lines === 1 ? '' : 's'} have no approved payable yet.` : ''}`} USD at ₦${OP.fmt.num(fxOf(d.q))} = $1${d.q && d.q.discount ? ' · discount applied' : ''}.</p>`;
+  }
+  // 2 · quote turnaround
+  let tat;
+  if (!d.tat) tat = `<p class="small muted">No RFQ / quote on this job yet.</p>`;
+  else {
+    const t = d.tat, e = d.esc || { level:0 };
+    const st = e.level === 2 ? OP.chip('Breached · L2', 'red') : e.level === 1 ? OP.chip('At risk · L1', 'gold') : OP.chip('On time', 'green');
+    tat = `<div class="ld-mg">${t.open ? `Open for <b>${human(t.total)}</b>` : `<b>${human(t.total)}</b> RFQ → sent`} ${st}</div>
+      ${tatChart(t, d.slaMs)}
+      <ol class="ld-legs small">${t.legs.map((l, i) => `<li><i class="ld-leg${i % 3 + 1}"></i>${esc(l.to)} <b>${human(l.ms)}</b></li>`).join('')}${t.open ? `<li><i class="ld-legrun"></i>Since ${esc(t.lastLabel.toLowerCase())} <b>${human(t.runningMs)}</b> (running)</li>` : ''}</ol>
+      <p class="xs muted">${esc(t.rfqId)} · ${esc(d.q.id)} · Pricing: ${esc(t.owner)} · SLA ${esc(d.sla)} (price & submit)</p>`;
+  }
+  // 3 · cost variance
+  let cv;
+  if (!d.cats || !Object.keys(d.cats).length) cv = `<p class="small muted">No quoted costs or payables yet.</p>`;
+  else {
+    const rows = Object.entries(d.cats).map(([cat, b]) => {
+      const state = !b.lines ? 'unquoted' : !b.paid ? 'unbilled' : 'ok';
+      return { cat, b, state, v: state === 'unbilled' ? 0 : b.actual - b.quoted, pct: b.quoted ? (b.actual - b.quoted) / b.quoted : 1 };
+    }).sort((a, b) => (a.state === 'unbilled') - (b.state === 'unbilled') || Math.abs(b.v) - Math.abs(a.v));
+    const total = rows.filter(x => x.state !== 'unbilled').reduce((n, x) => n + x.v, 0);
+    cv = (r.kind === 'shipment' ? varChart(rows) : '') + `<div class="ld-vtable"><table>
+      <thead><tr><th>Category</th><th>Quoted</th><th>Actual</th><th>Variance</th><th>Vendor(s)</th></tr></thead>
+      <tbody>${rows.map(x => `<tr class="${x.state}"><td>${esc(x.cat)}</td><td>${x.b.lines ? usd(x.b.quoted) : '—'}</td><td>${x.b.paid ? usd(x.b.actual) : '—'}</td>
+        <td class="${x.state === 'unbilled' ? 'muted' : x.v > 0 ? 'red' : 'green'}">${x.state === 'unbilled' ? 'Not billed yet' : x.state === 'unquoted' ? `+${usd(x.v)} · Unquoted cost` : `${x.v > 0 ? '+' : x.v < 0 ? '−' : ''}${usd(Math.abs(x.v))} (${x.v >= 0 ? '+' : ''}${(x.pct * 100).toFixed(0)}%)`}</td>
+        <td>${esc([...x.b.vendors].map(v => 'Quoted: ' + v).concat([...x.b.payVendors]).join(' · ') || '—')}</td></tr>`).join('')}</tbody></table></div>
+      ${r.kind === 'shipment' ? `<div class="ld-vtotal small">${d.final || !d.unbilled ? 'Total variance' : 'Variance so far (billed categories only)'}: <b class="${total > 0 ? 'red' : 'green'}">${total > 0 ? '+' : total < 0 ? '−' : ''}${usd(Math.abs(total))}</b></div>` : '<p class="xs muted">Actual: no shipment yet.</p>'}`;
+  }
+  return `<section class="ld-score" aria-label="Job scorecard">
+    <div class="ld-score-h"><h4>Job scorecard</h4>${badge}</div>
+    <div class="ld-cards">
+      <div class="ld-sc"><div class="ld-sc-h">Gross profit &amp; margin</div>${gp}</div>
+      <div class="ld-sc"><div class="ld-sc-h">Quote turnaround</div>${tat}</div>
+      <div class="ld-sc"><div class="ld-sc-h">Cost variance</div>${cv}</div>
+    </div></section>`;
+}
+
 function openDrawer(key, root){
   let r = allRows().find(x => x.key === key); if (!r) return;
   const dr = OP.drawer({ title:'', width:600, onClose(){ if (live.drawer && live.drawer.key === key) live.drawer = null; }, body:'<div class="ld-dbody"></div>', foot:'<div class="ld-dfoot small muted">Times in Lagos time (WAT). Sales-to-booking steps follow the SLA escalation engine: L1 → Head of …, L2 → CEO.</div>',
@@ -390,6 +562,7 @@ function openDrawer(key, root){
       </div>
       <div class="ld-pills"><span class="ld-pill ${r.lost ? 'lost' : 'dark'}">${esc(curLabel)}</span><span class="ld-pill soft">${r.doneCount} of ${r.total} done</span>
         ${r.kind === 'shipment' ? `<a class="ld-pill link-pill" href="${OP.link('shipments', r.id, 'progress')}">Open shipment ${OP.icon('arrowRight', 13)}</a>` : `<a class="ld-pill link-pill" href="${OP.link('crm', 'deal', r.id)}">Open deal ${OP.icon('arrowRight', 13)}</a>`}</div>
+      ${scorecard(r)}
       <div class="ld-dlegend"><span><i class="ld-circ done sm"></i>Completed</span><span><i class="ld-circ progress sm"></i>In progress</span><span><i class="ld-circ breached sm"></i>Breached (L2)</span><span><i class="ld-circ atrisk sm"></i>At risk (L1)</span><span><i class="ld-circ todo sm"></i>Not started</span></div>
       ${r.stages.map(st => `<section class="ld-stage">
         <div class="ld-stagehead">${st.href ? `<a class="ld-stagelink" href="${st.href}">${esc(st.label)} ${OP.icon('chevRight', 15, 2.4)}</a>` : `<span class="ld-stagelink">${esc(st.label)}</span>`}
