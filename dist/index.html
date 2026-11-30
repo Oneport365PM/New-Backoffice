@@ -3031,6 +3031,7 @@ const MEETING_TYPES = ['Call', 'In-Person Meeting', 'Email', 'TBD'];
 const ACT_STATUS = { scheduled: ['Scheduled', 'blue'], completed: ['Completed', 'green'], cancelled: ['Cancelled', 'grey'] };
 const LOST_REASONS = ['Price', 'Credit terms', 'Transit time / service', 'Went with a competitor', 'No response from customer', 'Shipment cancelled', 'Other'];
 const MANAGER_ROLES = ['Sales Manager', 'Super Admin'];
+const SOURCES = ['Referral', 'Win-back', 'Outreach', 'Inbound'];
 
 /* Payment terms (checklist section A) */
 const TERMS = {
@@ -3076,6 +3077,8 @@ const PROFILE = {
   'c-dangote': { rc: 'RC 71242', address: 'Union Marble House, 1 Alfred Rewane Road, Ikoyi, Lagos', web: 'dangote.example' },
 };
 D.companies.forEach(c => Object.assign(c, PROFILE[c.id] || {}));
+/* lead source: seed only where missing (deterministic from the deal id) */
+D.deals.forEach(d => { if (!d.source) { let h = 0; for (const ch of d.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; d.source = SOURCES[h % SOURCES.length]; } });
 
 const doc = (name, size) => ({ name, size, type: 'application/pdf' });
 const MANUCHAR_DOCS = { app: doc('Manuchar_credit_application_signed.pdf', 412000), cac: doc('Manuchar_CAC_certificate.pdf', 238000), tax: doc('Manuchar_TCC_2026.pdf', 190000), addr: doc('Manuchar_utility_bill_Oct2026.pdf', 321000) };
@@ -3491,7 +3494,7 @@ function listHtml(list) {
   const th = (k, l, cls = '') => `<th class="${cls}"><button class="crm-th-sort" data-act="sort" data-k="${k}">${l}${ui.sort && ui.sort.k === k ? `<span class="crm-sort-ic ${ui.sort.dir > 0 ? 'crm-up' : ''}">${OP.icon('chevDown', 14)}</span>` : ''}</button></th>`;
   if (!list.length) return `<div class="table-wrap"><div class="empty"><div class="e-ico">${OP.icon('search', 22)}</div><h3>No deals match</h3><p>Clear the search or filters to see more deals.</p></div></div>`;
   return `<div class="table-wrap"><table class="tbl crm-list">
-    <thead><tr><th>Deal ID</th>${th('name', 'Company')}<th>Stage</th><th>Owner</th>${th('amount', 'Amount', 'num')}<th>Class</th><th>Linked RFQ / Quote</th><th>Latest activity</th>${th('created', 'Created')}<th>Activity log</th></tr></thead>
+    <thead><tr><th>Deal ID</th>${th('name', 'Company')}<th>Stage</th><th>Owner</th>${th('amount', 'Amount', 'num')}<th>Class</th><th>Source</th><th>Linked RFQ / Quote</th><th>Latest activity</th>${th('created', 'Created')}<th>Activity log</th></tr></thead>
     <tbody>${list.map(x => {
       const la = latestActivity(x.id);
       const links = [...dealRfqs(x).map(r => `<a class="crm-link-chip" href="${OP.link('rfq', r.id)}">${OP.icon('rfq', 13)}${r.id}</a>`), ...dealQuotes(x).map(q => `<a class="crm-link-chip crm-link-q" href="${OP.link('quotes', q.id)}">${OP.icon('quote', 13)}${q.id}</a>`)].join('');
@@ -3502,6 +3505,7 @@ function listHtml(list) {
       <td>${OP.who(x.ownerId)}</td>
       <td class="num gold strong">${amtHtml(x.amount)}</td>
       <td>${clsChip(x.cls)}</td>
+      <td class="nowrap">${E(x.source || '—')}</td>
       <td><div class="crm-chips">${links || '<span class="muted">None</span>'}</div></td>
       <td class="crm-la">${la ? `<div>${OP.chip(la.meetingType, 'grey')} <span class="t-sub">${OP.fmt.date(la.date)}</span></div><div class="t-sub crm-clamp">${E(la.description || la.subject)}</div>` : '<span class="muted">No activity logged</span>'}</td>
       <td class="nowrap tnum">${OP.fmt.date(x.created)}</td>
@@ -3527,6 +3531,7 @@ function newDealModal(pre = {}) {
       <div class="field full"><label for="nd-ct">Contact <span class="req">*</span></label><select class="select" id="nd-ct" required disabled><option value="">Select a company first</option></select></div>
       <div class="field"><label for="nd-amt">Deal amount (USD)</label><input class="input" id="nd-amt" type="number" min="1" step="any" placeholder="Optional"><span class="err-msg" id="nd-amt-err" hidden>Enter an amount above 0, or leave it blank.</span></div>
       <div class="field"><label for="nd-cls">Class <span class="req">*</span></label><select class="select" id="nd-cls" required disabled><option value="">Select a company first</option></select></div>
+      <div class="field"><label for="nd-src">Source <span class="req">*</span></label><select class="select" id="nd-src" required>${OP.options(SOURCES, '', 'Select a source')}</select></div>
       <div class="field"><label for="nd-prod">Product <span class="req">*</span></label><select class="select" id="nd-prod" required>${OP.options(PRODUCTS, 'Ocean freight')}</select></div>
       <div class="field"><label for="nd-own">Sales owner <span class="req">*</span></label><select class="select" id="nd-own" required>${OP.options(salesUsers().map(u => ({ value: u.id, label: `${u.name} · ${u.role}` })), '', 'Select owner')}</select></div>
       <div class="field full"><label for="nd-note">Note</label><textarea class="textarea" id="nd-note" placeholder="Additional context for this deal"></textarea></div>
@@ -3536,7 +3541,7 @@ function newDealModal(pre = {}) {
       if (!valid(r)) return;
       const id = nextId();
       const x = { id, companyId: v('#nd-co'), name: OP.company(v('#nd-co')).name, amount: +v('#nd-amt') || 0, currency: 'USD', ownerId: v('#nd-own'), cls: v('#nd-cls'),
-        created: OP.fmt.iso(OP.TODAY), stage: 'prospect', contactId: v('#nd-ct'), product: v('#nd-prod'), rfqIds: [], quoteIds: [], shipmentIds: [], note: v('#nd-note') };
+        created: OP.fmt.iso(OP.TODAY), stage: 'prospect', contactId: v('#nd-ct'), product: v('#nd-prod'), source: v('#nd-src'), rfqIds: [], quoteIds: [], shipmentIds: [], note: v('#nd-note') };
       D.deals.unshift(x);
       addHistory(id, { t: 'Deal created in Prospect', tag: 'Prospect' });
       emitDeal(id); close(); OP.toast(`${id} created for ${x.name}`); OP.refresh();
@@ -3554,7 +3559,7 @@ function newDealModal(pre = {}) {
         upd();
       };
       const upd = () => { r.querySelector('#nd-go').disabled = !valid(r, true); };
-      co.onchange = () => fill(); [ct, cls, own, r.querySelector('#nd-prod')].forEach(s => s.onchange = upd);
+      co.onchange = () => fill(); [ct, cls, own, r.querySelector('#nd-prod'), r.querySelector('#nd-src')].forEach(s => s.onchange = upd);
       r.querySelector('#nd-amt').oninput = upd;
       r.querySelector('#nd-add').onclick = () => companyContactModal({ name: (OP.company(co.value) || {}).name || '' }, (c, k) => {
         co.innerHTML = OP.options(companies().map(c2 => ({ value: c2.id, label: c2.name })), c.id, 'Select a company'); co.value = c.id; fill(k.id);
@@ -3567,7 +3572,7 @@ function newDealModal(pre = {}) {
     const v = s => r.querySelector(s).value.trim();
     const amt = v('#nd-amt'), amtOk = amt === '' || +amt > 0;
     if (!quiet) { r.querySelector('#nd-amt-err').hidden = amtOk; r.querySelector('#nd-amt').closest('.field').classList.toggle('err', !amtOk); }
-    const ok = !!(v('#nd-co') && v('#nd-ct') && v('#nd-cls') && v('#nd-prod') && v('#nd-own') && amtOk);
+    const ok = !!(v('#nd-co') && v('#nd-ct') && v('#nd-cls') && v('#nd-prod') && v('#nd-src') && v('#nd-own') && amtOk);
     if (!quiet && !ok) OP.validate(r);
     return ok;
   }
@@ -3664,6 +3669,7 @@ function dealPage(root, x) {
             <div class="crm-full"><div class="k">Contact</div><div class="v">${E(ct.name || 'Not set')}</div>${ct.name ? `<div class="t-sub crm-k-sub">${[ct.title, ct.phone, ct.email].filter(Boolean).map(E).join(' · ')}</div>` : ''}</div>
             <div><div class="k">Date created</div><div class="v tnum">${OP.fmt.date(x.created)}</div></div>
             <div><div class="k">Product</div><div class="v">${E(x.product || '—')}</div></div>
+            <div><div class="k">Source</div><div class="v">${E(x.source || '—')}</div></div>
             <div><div class="k">Class</div><div class="v">${clsChip(x.cls)}</div></div>
             <div><div class="k">Payment terms</div><div class="v">${r && r.status === 'cleared' ? E(TERMS[r.terms].t) : E(co.creditTerms || '—')}</div></div>
             ${x.route ? `<div><div class="k">Route</div><div class="v">${E(x.route)}</div></div>` : ''}
@@ -3876,6 +3882,7 @@ function editDealModal(id) {
       <div class="field"><label for="e-ct">Contact</label><select class="select" id="e-ct"></select></div>
       <div class="field"><label for="e-a">Amount (USD)</label><input class="input" id="e-a" type="number" min="0" step="any" value="${x.amount || ''}" placeholder="Optional"></div>
       <div class="field"><label for="e-c">Class</label><select class="select" id="e-c">${OP.options(CLASSES, x.cls)}</select></div>
+      <div class="field"><label for="e-src">Source <span class="req">*</span></label><select class="select" id="e-src" required>${OP.options(SOURCES, x.source, x.source ? null : 'Select a source')}</select></div>
       <div class="field"><label for="e-p">Product</label><select class="select" id="e-p">${OP.options(PRODUCTS.includes(x.product) ? PRODUCTS : [x.product, ...PRODUCTS], x.product)}</select></div>
       <div class="field"><label for="e-o">Sales owner</label>${reassign ? `<select class="select" id="e-o">${OP.options(salesUsers().map(u => ({ value: u.id, label: u.name })), x.ownerId)}</select>`
         : `<input class="input" value="${E(uname(x.ownerId))}" disabled><span class="hint">Only ${E(uname(x.ownerId))} or a sales manager can reassign this deal.</span>`}</div>
@@ -3891,7 +3898,7 @@ function editDealModal(id) {
       const v = s => r.querySelector(s) ? r.querySelector(s).value.trim() : '';
       const s = v('#e-s');
       if (!OP.validate(r)) return;
-      const edits = { companyId: v('#e-co'), contactId: v('#e-ct') || null, amount: Math.max(0, +v('#e-a') || 0), cls: v('#e-c'), product: v('#e-p'), route: v('#e-r'), commodity: v('#e-cm'), volume: v('#e-v'), note: v('#e-n') };
+      const edits = { companyId: v('#e-co'), contactId: v('#e-ct') || null, amount: Math.max(0, +v('#e-a') || 0), cls: v('#e-c'), product: v('#e-p'), source: v('#e-src'), route: v('#e-r'), commodity: v('#e-cm'), volume: v('#e-v'), note: v('#e-n') };
       if (r.querySelector('#e-o')) edits.ownerId = v('#e-o');
       const cm = v('#e-why') || undefined;
       const blocked = s === 'qualified' && x.stage !== 'qualified' && (REV[x.id] || {}).status === 'pending';
