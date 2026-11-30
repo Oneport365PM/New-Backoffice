@@ -7258,7 +7258,7 @@ function openTeam(ctx){
 }
 
 /* ---------------- Status ---------------- */
-const NEXT_STATUS = { Pending:['Active','Cancelled'], Active:['Delivered','Cancelled'], Delivered:[], Cancelled:[] };
+const NEXT_STATUS = { Pending:['Active','Cancelled'], Active:['Delivered','Cancelled','Pending'], Delivered:['Pending'], Cancelled:['Pending'] };   // back to Pending: rare reset (e.g. re-recording a demo)
 const canStatus = () => { const p = OP.persona && OP.persona(); return p ? ['ops','hoo','ceo'].includes(p.id) || (p.permissions || []).includes('*') : canEdit(); };
 SH.canStatus = canStatus;
 const NO_STATUS = "Your role can't update shipment status";
@@ -7267,7 +7267,7 @@ function openStatus(ctx){
   if (!canStatus()) return OP.toast(NO_STATUS, 'error');
   const next = NEXT_STATUS[s.status] || [];
   if (!next.length) return OP.toast(`${s.id} is ${s.status} — no further status changes.`, 'error');
-  const what = v => v === 'Active' ? 'Records today as the start date. Ops takes over and the booking step’s SLA clock stops.' : v === 'Delivered' ? 'Records today as the actual delivery date.' : 'Stops all work on this job.';
+  const what = v => v === 'Active' ? 'Records today as the start date. Ops takes over and the booking step’s SLA clock stops.' : v === 'Delivered' ? 'Records today as the actual delivery date.' : v === 'Pending' ? 'Resets the job to Pending: the recorded start date (and delivery date) are hidden and the booking step’s SLA clock starts again.' : 'Stops all work on this job.';
   OP.modal({ title:'Update shipment status', sub:`${s.id} is ${s.status}.`,
     body:`<div class="stack"><div class="field"><label for="sh-st">New status</label><select class="select" id="sh-st">${OP.options(next, next[0])}</select><span class="hint" id="sh-st-hint">${what(next[0])}</span></div>
       <div class="field"><label for="sh-st-note">Note (optional)</label><textarea class="textarea" id="sh-st-note" rows="3" placeholder="Add context for this status change…"></textarea></div></div>`,
@@ -7276,12 +7276,18 @@ function openStatus(ctx){
       const v = root.querySelector('#sh-st').value, note = root.querySelector('#sh-st-note').value.trim();
       const today = OP.fmt.iso(new Date());
       s.status = v;
-      if (v === 'Active'){ s.startDate = today; s.activatedAt = now(); if (s.tracking && s.tracking[0] && !s.tracking.some(t => t.done)) Object.assign(s.tracking[0], { done:true, at:now() }); }
+      if (v === 'Active'){ s.startDate = today; s.activatedAt = now(); if (s.tracking && s.tracking[0] && !s.tracking.some(t => t.done)) Object.assign(s.tracking[0], { done:true, at:now(), auto:true }); }
+      if (v === 'Pending'){
+        // keep the old dates on record, but hide them from the table and detail page
+        (s.previousDates ||= []).push({ startDate: s.startDate || null, actualDeliveryDate: s.actualDeliveryDate || null, resetAt: new Date(), by: OP.me().name });
+        s.startDate = null; s.actualDeliveryDate = null; s.activatedAt = null;
+        (s.tracking || []).forEach(t => { if (t.auto) { t.done = false; t.at = null; delete t.auto; } });
+      }
       if (v === 'Delivered'){ s.actualDeliveryDate = today; if (!s.startDate) s.startDate = today; }
       s.statusLog.push({ status:v, note, by:OP.me().name, at:new Date() });
       close(); emitShip(s.id); refreshDetail(ctx);
       OP.notify({ text:`${s.id} (${s.customer}) is now ${v}.`, href:OP.link('shipments', s.id) });
-      OP.toast(v === 'Active' ? `${s.id} is Active — start date ${dmy(today)}` : v === 'Delivered' ? `${s.id} delivered on ${dmy(today)}` : `Shipment status updated to ${v}`);
+      OP.toast(v === 'Active' ? `${s.id} is Active — start date ${dmy(today)}` : v === 'Delivered' ? `${s.id} delivered on ${dmy(today)}` : v === 'Pending' ? `${s.id} is back to Pending — start date cleared` : `Shipment status updated to ${v}`);
     } }] });
 }
 
