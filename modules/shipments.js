@@ -375,7 +375,7 @@ function buildTracking(s, seed){
   else if (k === 'AI' || k === 'AE') tpl = [T('Haulage','Cargo picked up from shipper',s.origin),T('Terminal','Received at export warehouse',s.pol),T('Flight','Flight departed',s.pol),T('Flight','Flight arrived',s.pod),T('Terminal','Released from import warehouse',s.pod),T('Haulage','Delivered to consignee',s.destination)];
   else tpl = [T('Haulage','Trucks loaded at origin terminal',s.pol),T('Haulage','Departed origin',s.origin),T('Terminal','Border crossing · Sanvee Condji / Hillacondji','Togo–Benin border'),T('Haulage','Arrived at destination',s.destination),T('Haulage','Cargo offloaded at consignee',s.destination)];
   const ratio = cfg => { const pr = progress(s); return pr.length ? pr.filter(m => m.status === 'Completed').length / pr.length : 0; };
-  const count = s.status === 'Completed' ? tpl.length : s.status === 'Cancelled' ? 1 : Math.max(1, Math.min(tpl.length - 1, Math.round(ratio() * (tpl.length - 1)) + (seed % 2)));
+  const count = (s.status === 'Delivered' || s.status === 'Completed') ? tpl.length : s.status === 'Cancelled' ? 1 : Math.max(1, Math.min(tpl.length - 1, Math.round(ratio() * (tpl.length - 1)) + (seed % 2)));
   const gap = /Ocean/.test(s.mode) ? 2.5 * DAY : 9 * HOUR;
   return tpl.map((t, i) => Object.assign(t, { done: i < count, at: i < count ? new Date(nowMs() - (count - i) * gap) : null }));
 }
@@ -395,6 +395,7 @@ function containerSummary(list){
 }
 
 function buildDetail(s, cfg, seed){
+  if (s.status === 'Completed') s.status = 'Delivered'; // live label
   const combo = COMBOS[s.serviceId];
   const ids = teamIds(s);
   s.responsibilities = assignResponsibilities(ids, seed);
@@ -465,6 +466,9 @@ function buildDetail(s, cfg, seed){
       uploadedBy: who ? who.name : 'Operations', uploadedOn: new Date(nowMs() - (n - i) * DAY * 2 - i * HOUR * 7), fileUrl: null, size: null, source: null };
   });
   s.communications = [];
+  // live list columns: start date when the job went Active, delivery date when Delivered
+  if ((s.status === 'Active' || s.status === 'Delivered') && !s.startDate) s.startDate = s.activatedAt ? OP.fmt.iso(s.activatedAt) : s.created;
+  if (s.status === 'Delivered' && !s.actualDeliveryDate){ const last = s.tracking.filter(t => t.at).slice(-1)[0]; s.actualDeliveryDate = s.eta || (last ? OP.fmt.iso(last.at) : OP.fmt.iso(now())); }
   return s;
 }
 
@@ -673,17 +677,17 @@ const allThreadsGlobal = () => { ensureAll(); const seen = new Map(); D.shipment
 const canEdit = () => OP.can('shipments.edit');
 const NO_EDIT = "Your role can't update shipments";
 const gate = () => canEdit() ? '' : `disabled title="${NO_EDIT}"`;
-const ST_ORDER = { Pending:0, Active:1, Completed:2, Cancelled:3 };
+const ST_ORDER = { Pending:0, Active:1, Delivered:2, Completed:2, Cancelled:3 };
 function statusChip(st){
   if (st === 'Pending') return '<span class="chip chip-gold sh-chip-sm">Pending</span>';
-  if (st === 'Completed') return OP.chip('Completed', 'green', 'check');
-  if (st === 'Cancelled') return OP.chip('Cancelled', 'grey', 'x');
-  return `<span class="chip chip-lime"><span class="sh-pulse"></span>Active</span>`;
+  if (st === 'Delivered' || st === 'Completed') return '<span class="chip chip-green sh-chip-sm">Delivered</span>';
+  if (st === 'Cancelled') return '<span class="chip chip-grey sh-chip-sm">Cancelled</span>';
+  return '<span class="chip chip-lime sh-chip-sm">Active</span>';
 }
 function slaChip(h, sm){
   const cls = sm ? ' sh-chip-sm' : '';
   if (h === 'Breached') return `<span class="chip chip-red${cls}">${OP.icon('alert', 12)}Breached</span>`;
-  if (h === 'At-Risk') return `<span class="chip chip-gold${cls}">${OP.icon('clock', 12)}At-Risk</span>`;
+  if (h === 'At-Risk') return `<span class="chip chip-gold${cls}">${OP.icon('clock', 12)}At risk</span>`;
   return `<span class="chip chip-green${cls}">${OP.icon('check', 12)}Healthy</span>`;
 }
 const modeChip = s => `<span class="chip chip-grey">${OP.icon(modeIcon(s), 12)}${esc(transportLabel(s))}</span>`;
@@ -699,55 +703,53 @@ const ui = { listQ:'', listStatus:'', listSla:'', listMode:'', tab:'overview', c
 /* ==========================================================================
    List view
    ========================================================================== */
+const dmy = d => { d = OP.fmt.toDate(d); return d && !isNaN(d) ? d.toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }) : '—'; };
+SH.dmy = dmy;
 function renderList(root){
   ensureAll();
   OP.setCrumbs([{ label:'Shipments' }]);
   const editable = canEdit();
+  ui.page = ui.page || 1; ui.per = ui.per || 10;
   root.innerHTML = `
     <div class="sh-actions">
-      <button class="btn btn-primary" id="sh-add" ${gate()}>${OP.icon('plus', 18)}Add Shipment${OP.icon('chevDown', 16)}</button>
+      <button class="btn btn-primary" id="sh-add" ${gate()}>New Shipment${OP.icon('chevDown', 16)}</button>
     </div>
     <div class="toolbar">
-      <label class="search">${OP.icon('search', 18)}<input class="input" id="sh-q" placeholder="Search by shipment number, customer, product or owner…" value="${esc(ui.listQ)}"></label>
-      <select class="select" id="sh-status">${OP.options([{value:'',label:'All statuses'},'Pending','Active','Completed','Cancelled'], ui.listStatus)}</select>
-      <select class="select" id="sh-sla">${OP.options([{value:'',label:'All SLA states'},{value:'Healthy',label:'Healthy'},{value:'At-Risk',label:'At-Risk'},{value:'Breached',label:'Breached'}], ui.listSla)}</select>
-      <select class="select" id="sh-mode">${OP.options([{value:'',label:'All transport modes'},'Ocean Freight','Air Freight','Haulage'], ui.listMode)}</select>
+      <label class="search sh-search">${OP.icon('search', 18)}<input class="input" id="sh-q" placeholder="Search shipment number or customer…" value="${esc(ui.listQ)}"></label>
     </div>
-    <div class="sh-count small muted" id="sh-count"></div>
-    <div class="table-wrap"><table class="tbl sh-list">
-      <thead><tr><th>Shipment Number</th><th>Customer</th><th>Product</th><th>POL</th><th>POD</th><th>Transport Mode</th><th>Shipment Status</th><th>SLA Status</th><th>Owner</th></tr></thead>
-      <tbody id="sh-tbody"></tbody></table></div>`;
+    <div class="table-wrap sh-listwrap"><table class="tbl sh-list">
+      <thead><tr><th>Shipment Number</th><th>Customer</th><th>POL</th><th>POD</th><th>Transport Mode</th><th>Shipment Status</th><th>SLA Status</th><th>Start Date</th><th>Actual Delivery Date</th><th>Owner</th></tr></thead>
+      <tbody id="sh-tbody"></tbody></table>
+      <div class="tbl-foot sh-foot" id="sh-foot"></div></div>`;
   const draw = () => {
     const q = ui.listQ.trim().toLowerCase();
-    const list = D.shipments.filter(s => {
-      if (ui.listStatus && s.status !== ui.listStatus) return false;
-      if (ui.listSla && slaOf(s) !== ui.listSla) return false;
-      if (ui.listMode && transportLabel(s) !== ui.listMode) return false;
-      if (!q) return true;
-      const names = teamIds(s).map(id => (OP.user(id) || {}).name || '').join(' ').toLowerCase();
-      const p = productOf(s);
-      return [s.id, s.customer, p.tier1, p.tier2, s.serviceId, s.bl, s.route].some(v => String(v || '').toLowerCase().includes(q)) || names.includes(q);
-    }).sort((a, b) => (ST_ORDER[a.status] - ST_ORDER[b.status]) || a.id.localeCompare(b.id));
-    OP.qs('#sh-count', root).innerHTML = `Showing <b class="strong" style="color:var(--ink)">${list.length}</b> of ${D.shipments.length} shipments${q ? ` matching “${esc(ui.listQ.trim())}”` : ''}`;
-    OP.qs('#sh-tbody', root).innerHTML = list.map(s => { const p = productOf(s), o = OP.user(s.ownerId);
+    const list = D.shipments.filter(s => !q || [s.id, s.customer, s.dealId].some(v => String(v || '').toLowerCase().includes(q)))
+      .sort((a, b) => String(b.created || '').localeCompare(String(a.created || '')) || b.id.localeCompare(a.id));
+    const pages = Math.max(1, Math.ceil(list.length / ui.per)); ui.page = Math.min(ui.page, pages);
+    const rows = list.slice((ui.page - 1) * ui.per, ui.page * ui.per);
+    OP.qs('#sh-tbody', root).innerHTML = rows.map(s => { const o = OP.user(s.ownerId);
       return `<tr class="click" data-open="${s.id}" tabindex="0">
-        <td><a class="t-main sh-idlink" href="${OP.link('shipments', s.id)}">${esc(s.id)}</a><div class="t-sub">${esc(s.route)}</div></td>
-        <td><div class="sh-cust">${esc(s.customer)}</div></td>
-        <td><div class="strong small sh-t1">${esc(p.tier1)}</div><div class="t-sub sh-t2">${esc(p.tier2)}</div></td>
+        <td><a class="t-main sh-idlink" href="${OP.link('shipments', s.id)}">${esc(s.id)}</a></td>
+        <td class="sh-cust">${esc(s.customer)}</td>
         <td class="nowrap">${esc(portCode(s.pol))}</td><td class="nowrap">${esc(portCode(s.pod))}</td>
-        <td>${modeChip(s)}</td><td>${statusChip(s.status)}</td><td>${slaChip(slaOf(s))}</td>
-        <td>${o ? `<span class="who">${OP.avatar(o)}<span class="nm">${esc(o.name.split(' ')[0])}</span></span>` : '<span class="muted">Unassigned</span>'}</td></tr>`; }).join('')
-      || emptyRow(9, 'No shipments match your search.');
+        <td class="nowrap">${esc(transportLabel(s))}</td><td>${statusChip(s.status)}</td><td>${slaChip(slaOf(s), true)}</td>
+        <td class="nowrap">${s.startDate ? dmy(s.startDate) : '—'}</td><td class="nowrap">${s.actualDeliveryDate ? dmy(s.actualDeliveryDate) : '—'}</td>
+        <td class="nowrap">${o ? esc(o.name) : '<span class="muted">Unassigned</span>'}</td></tr>`; }).join('')
+      || emptyRow(10, q ? 'No shipments match your search.' : 'No shipments yet.');
+    OP.qs('#sh-foot', root).innerHTML = `<div class="row-tight">Showing <select class="select sh-mini" id="sh-per" aria-label="Items per page">${OP.options([10,25,50], ui.per)}</select> items per page</div>
+      <div class="row-tight"><select class="select sh-mini" id="sh-page" aria-label="Page">${OP.options(Array.from({ length:pages }, (_, i) => i + 1), ui.page)}</select> of ${pages} page${pages === 1 ? '' : 's'}
+        <div class="pager"><button id="sh-prev" ${ui.page <= 1 ? 'disabled' : ''} aria-label="Previous page">${OP.icon('chevLeft', 14)}</button><button id="sh-next" ${ui.page >= pages ? 'disabled' : ''} aria-label="Next page">${OP.icon('chevRight', 14)}</button></div></div>`;
+    OP.qs('#sh-per', root).onchange = e => { ui.per = +e.target.value; ui.page = 1; draw(); };
+    OP.qs('#sh-page', root).onchange = e => { ui.page = +e.target.value; draw(); };
+    OP.qs('#sh-prev', root).onclick = () => { ui.page--; draw(); };
+    OP.qs('#sh-next', root).onclick = () => { ui.page++; draw(); };
   };
   draw();
-  OP.qs('#sh-q', root).oninput = e => { ui.listQ = e.target.value; draw(); };
-  OP.qs('#sh-status', root).onchange = e => { ui.listStatus = e.target.value; draw(); };
-  OP.qs('#sh-sla', root).onchange = e => { ui.listSla = e.target.value; draw(); };
-  OP.qs('#sh-mode', root).onchange = e => { ui.listMode = e.target.value; draw(); };
+  OP.qs('#sh-q', root).oninput = e => { ui.listQ = e.target.value; ui.page = 1; draw(); };
   root.addEventListener('click', e => {
     if (e.target.closest('#sh-add')){ if (!editable) return; OP.menu(e.target.closest('#sh-add'), [
-      { label:'Create from Quote', icon:'quote', onClick:() => openCreate('quote') },
-      { label:'Create Manually', icon:'edit', onClick:() => openCreate('manual') } ]); return; }
+      { label:'From an accepted quote', icon:'quote', onClick:() => openCreate('quote') },
+      { label:'Create manually', icon:'edit', onClick:() => openCreate('manual') } ]); return; }
     const tr = e.target.closest('tr[data-open]');
     if (tr && !e.target.closest('a')) OP.go('shipments', tr.dataset.open);
   });
