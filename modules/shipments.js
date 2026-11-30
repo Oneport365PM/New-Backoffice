@@ -99,175 +99,46 @@ const DOC_TAXONOMY = {
 const docCategories = dir => Object.keys(DOC_TAXONOMY[dir] || DOC_TAXONOMY.Import);
 const docTypes = (dir, cat) => [...((DOC_TAXONOMY[dir] || {})[cat] || []), OTHERS];
 
-/* ==========================================================================
-   OnePort Service Workbook (task library + Tier 2 service combinations)
-   [owner, module, sla, documents, expected outcome, works with, hands off to, extra]
-   ========================================================================== */
-const LIB = {
-  // Prospecting / Pre-Booking (complete before the file reaches Ops)
-  'Log enquiry and qualify the lead': ['Sales Executive','CRM','Same business day',[],'Lead qualified with lane, volume and commodity captured',['Pricing'],['Pricing']],
-  'Run customer finance review': ['Finance','CRM','Within 2 working days',['Last 3 invoices','CAC documents'],'Credit terms approved or prepaid confirmed',['Sales Executive'],['Sales Executive']],
-  'Request rates from pricing': ['Sales Executive','RFQ','Within 4 working hours of qualification',['RFQ'],'RFQ raised with complete cargo details',['Pricing'],['Pricing']],
-  'Issue quote to customer': ['Sales Executive','Quotes','Within 24 hours of rate receipt',['Quote PDF'],'Quote sent with validity and terms',['Pricing'],['Customer']],
-  'Receive quote acceptance and hand over to Ops': ['Sales Executive','Quotes','Within 4 working hours of acceptance',['Accepted quote'],'Job handed over to Operations with the accepted quote',['Operations Manager'],['Operations Manager']],
-  // Booking
-  'Open job file and confirm service scope': ['Operations Manager','Shipments','Within 4 working hours of handover',['Accepted quote'],'Job file opened, service scope confirmed with the customer',['Customer Success Officer'],['Documentation Officer / Admin']],
-  'Confirm booking with the shipping line': ['Operations Manager','Shipments','Within 24 hours of job opening',['Booking confirmation'],'Booking number and sailing schedule confirmed',['Vendor Manager'],['Customer Success Officer']],
-  'Collect shipping documents from the shipper': ['Documentation Officer / Admin','Documents','Within 3 days of booking',['Commercial Invoice','Packing List','Bill of Lading'],'Draft B/L, invoice and packing list on file',['Customer Success Officer'],['Clearing Officer']],
-  'Receive shipping instruction from customer': ['Customer Success Officer','Documents','Within 24 hours of job opening',['Shipping Instruction'],'Shipping instruction received and checked',['Documentation Officer / Admin'],['Operations Manager']],
-  'Book space with the shipping line': ['Operations Manager','Shipments','Within 24 hours of shipping instruction',['Booking Confirmation'],'Space confirmed on the nominated vessel',['Vendor Manager'],['Transport Manager']],
-  'Confirm airline booking with origin agent': ['Operations Manager','Shipments','Within 24 hours of job opening',['Booking confirmation','Air Waybill (draft)'],'Flight and MAWB confirmed with the origin agent',['Vendor Manager'],['Customer Success Officer']],
-  'Book airline space': ['Operations Manager','Shipments','Within 12 hours of job opening',['Booking Confirmation'],'Flight, MAWB number and cut-off confirmed',['Vendor Manager'],['Transport Officer']],
-  'Receive Form M and PAAR from customer': ['Clearing Officer','Documents','Before vessel or flight arrival',['Form M','PAAR'],'Form M and PAAR validated against the invoice',['Customer'],['Clearing Officer'],{condition:null}],
-  'Upload regulatory permits (NAFDAC / SON)': ['Customer','Documents','Before arrival',['NAFDAC Documents','SONCAP / SON Documents'],'Permits uploaded and valid for the cargo',['Clearing Officer'],['Clearing Officer'],{condition:'Cargo needs a NAFDAC or SON permit'}],
-  'Register NXP and book export inspection': ['Clearing Officer','Documents','Within 48 hours of booking',['NXP Form','Proforma Invoice'],'NXP registered and inspection slot booked',['Customer'],['Clearing Officer']],
-  'Confirm haulage rate with vendor': ['Vendor Manager','Expenses','Within 24 hours of booking',['Haulage rate confirmation'],'Haulage vendor and rate confirmed against the quote',['Transport Manager'],['Transport Manager']],
-  'Assign truck and driver': ['Transport Manager','Shipments','24 hours before pickup',['Driver ID','Truck particulars'],'Truck, driver and pickup slot assigned',['Transport Officer'],['Transport Officer']],
-  'Prepare ECOWAS transit documents': ['Documentation Officer / Admin','Documents',null,['ECOWAS transit declaration','Waybill'],'Transit bond and declarations ready for both borders',['Clearing Officer'],['Transport Officer'],{draft:true, slaNotSetReason:'No SOP figure yet for cross-border transit'}],
-  'QA check of job file (Gate 1)': ['QA Manager','Shipments','Within 4 working hours of the last booking task',[],'Job file passes Gate 1 and moves to Post-Booking',['Operations Manager'],['Operations Manager']],
-  // Post-Booking
-  'Track vessel; send ETA updates to customer': ['Customer Success Officer','Shipments','Every 72 hours until arrival',[],'Customer receives ETA updates until the vessel berths',['Operations Manager'],['Clearing Officer']],
-  'Track flight; send ETA to customer': ['Customer Success Officer','Shipments','Within 2 hours of departure',[],'Customer told the flight number, departure and ETA',['Operations Manager'],['Clearing Officer']],
-  'Arrival notice to consignee': ['Customer Success Officer','Shipments','Within 24 hours of arrival',['Arrival notice'],'Consignee notified of arrival and free days',['Operations Manager'],['Customer']],
-  'Clear cargo: FA, IA, exit note, gate pass': ['Clearing Officer','Shipments','Within 5 working days of arrival',['Final Assessment','Inspection Act','Exit Note/Gate'],'Cargo examined, duty paid and released by Customs',['Customer'],['Transport Manager'],{lekkiVariant:'At Lekki, book examination on the LDSP portal; the scanner queue replaces physical exam for most HS codes.'}],
-  'Obtain exit and gate pass': ['Clearing Officer','Shipments','Within 48 hours of arrival',['Exit Note/Gate'],'Exit note and gate pass issued by the airport warehouse',['Terminal Operator (external)'],['Transport Officer']],
-  'Get Inspection Act; submit export documents to the shipping line': ['Clearing Officer','Documents','48 hours before vessel cut-off',['Inspection Act','Single Goods Declaration (SGD)'],'Export documents accepted by the shipping line',['Documentation Officer / Admin'],['Operations Manager']],
-  'Export customs processing and inspection at the airport': ['Clearing Officer','Shipments','12 hours before flight cut-off',['NXP Form','Single Goods Declaration (SGD)'],'Customs releases the cargo for loading',['Terminal Operator (external)'],['Operations Manager']],
-  'Exit warehouse or terminal; gate in to port': ['Transport Officer','Shipments','24 hours before vessel cut-off',['EIR','Waybill'],'Laden container gated in before cut-off',['Terminal Operator (external)'],['Operations Manager'],{lekkiVariant:'At Lekki Deep Sea Port, book the gate-in slot on the LDSP portal 48 hours ahead.'}],
-  'Pick up cargo; deliver to airport export warehouse': ['Transport Officer','Shipments','24 hours before flight cut-off',['Waybill'],'Cargo received at the airport export warehouse',['Terminal Operator (external)'],['Clearing Officer']],
-  'Loading on vessel': ['Operations Manager','Shipments','On vessel departure',['Vessel Plan Confirmation'],'Container loaded and vessel sailed',['Vendor Manager'],['Documentation Officer / Admin']],
-  'Confirm flight departure to customer': ['Customer Success Officer','Shipments','Within 2 hours of departure',['Air Waybill'],'Customer has the MAWB, flight and departure time',['Operations Manager'],['Finance']],
-  'Inspect vehicles at discharge (VIN check)': ['Clearing Officer','Shipments',null,['Vehicle inspection report'],'Every VIN matched to the manifest and damage recorded',['Terminal Operator (external)'],['Clearing Officer'],{draft:true, slaNotSetReason:'Depends on terminal discharge schedule'}],
-  'Load trucks at origin terminal': ['Transport Officer','Shipments','Within 24 hours of truck assignment',['Waybill'],'Cargo loaded and sealed',['Terminal Operator (external)'],['Clearing Officer']],
-  'Clear border at Kraké / Seme': ['Clearing Officer','Shipments',null,['ECOWAS transit declaration'],'Trucks cleared at the border without demurrage',['Transport Officer'],['Transport Officer'],{draft:true, slaNotSetReason:'Border dwell time not yet agreed'}],
-  'Arrange origin pickup with overseas agent': ['Vendor Manager','Shipments','Within 24 hours of booking',['Pickup order'],'Overseas agent confirms the pickup date and truck at origin',['Operations Manager'],['Operations Manager']],
-  'Confirm origin pickup and cargo receipt': ['Customer Success Officer','Shipments','Within 24 hours of pickup',['Cargo receipt'],'Cargo collected from the shipper and received at the origin terminal',['Vendor Manager'],['Operations Manager']],
-  'Arrange destination delivery with overseas agent': ['Vendor Manager','Shipments','Before vessel or flight arrival',['Delivery order'],'Overseas agent booked to deliver to the consignee',['Operations Manager'],['Customer Success Officer']],
-  'Confirm delivery to consignee at destination': ['Customer Success Officer','Shipments','Within 48 hours of arrival',['Proof of delivery'],'Consignee signs for the cargo at destination',['Vendor Manager'],['Finance']],
-  'Deliver cargo to consignee': ['Transport Officer','Shipments','Within 48 hours of release',['Waybill','Delivery Order'],'Cargo delivered and signed for by the consignee',['Customer'],['Transport Manager']],
-  'Return empty; get EIR; claim deposit refund': ['Transport Manager','Expenses','Within free days of delivery',['EIR'],'Empty returned, EIR filed and deposit refund claimed',['Finance'],['Finance']],
-  'Obtain waybill from driver': ['Transport Officer','Documents','Within 24 hours of delivery',['Waybill'],'Signed waybill on file',['Transport Manager'],['Finance']],
-  'Obtain Terminal Delivery Order': ['Clearing Officer','Documents','Within 24 hours of release',['TDO'],'TDO issued to the consignee',['Terminal Operator (external)'],['Customer Success Officer']],
-  'Pay air freight (prepaid or collect); release AWB': ['Finance','Expenses','Within 24 hours of arrival',['Air Waybill','Shipping Invoice'],'Freight settled and AWB released',['Operations Manager'],['Clearing Officer']],
-  'Obtain airline invoice and pay': ['Finance','Expenses','Within 5 working days of departure',['Shipping Invoice (Freight)'],'Airline invoice matched and paid',['Vendor Manager'],['Finance']],
-  'Obtain and pay freight invoice': ['Finance','Expenses','Within 5 working days of sailing',['Shipping Invoice (Freight)'],'Freight invoice matched to the quote and paid',['Vendor Manager'],['Finance']],
-  'Reconcile vendor costs against quote': ['Finance','Expenses','Within 3 working days of delivery',['Vendor invoices'],'Actual costs reconciled against the quoted budget',['Operations Manager'],['Finance']],
-  'Issue final invoice': ['Finance','Expenses','Within 24 hours of delivery',['Final invoice'],'Customer invoiced in full',['Customer Success Officer'],['Customer']],
-  'Final invoice': ['Finance','Expenses','Within 48 hours of arrival',['Final invoice'],'Customer invoiced for their share of the consolidation',['Customer Success Officer'],['Customer'],{draft:true}],
-  'Release original documents after full payment or agreed terms': ['Finance','Documents','Within 24 hours of payment',['Bill of Lading (SWB or Telex)'],'Original documents released once paid',['Documentation Officer / Admin'],['Customer']],
-  'Release OBL or telex release to customer': ['Documentation Officer / Admin','Documents','Within 24 hours of payment',['Bill of Lading (SWB or Telex)'],'Customer holds the OBL or telex release',['Finance'],['Customer']],
-  'Approve dispatch of documents to customer': ['Finance','Documents','Within 24 hours of payment',['Air Waybill'],'Documents dispatched to the customer',['Documentation Officer / Admin'],['Customer']],
-  'Approve and dispatch OBL / FECD to shipper': ['Documentation Officer / Admin','Documents','Within 48 hours of sailing',['Bill of Lading / Sea Waybill'],'OBL / FECD dispatched to the shipper',['Finance'],['Customer']],
-  'Dispatch documents; file customer acknowledgement': ['Documentation Officer / Admin','Documents','Within 48 hours of delivery',['Delivery Order','Waybill'],'Closing pack delivered and acknowledgement filed',['Customer Success Officer'],['Customer']],
-  'Deliver closing documents to shipper': ['Customer Success Officer','Documents','Within 72 hours of departure',['Exporter Acknowledged Copy'],'Shipper has the closing documents',['Documentation Officer / Admin'],['Customer']],
-};
+/* OnePort Service Workbook — generated from the user's "OnePort Service Workbook" artifact
+   (version 1795090213-bfbb; identical task data in "Simplified Service Workbook" 1795090836-c542).
+   WB_TASKS: [stage P|B|K|X, module, task, owner, works with[], hands off to[], documents[], expected outcome, source, SLA, opt, Lekki note]
+   WB_COMBOS: id -> [product, Tier 2 name, direction, task indexes in workbook order] */
+const WB_TASKS = [["P","Core","Deal created","Sales Exec",[],[],[],"Deal recorded in the pipeline","Deck",null,null,null],["P","Core","Customer contacted","Sales Exec",[],[],[],"First contact made and logged","Deck",null,null,null],["P","Core","Customer qualified (check 1)","Finance Analyst",[],[],[],"Customer passes the finance check","Deck",null,null,null],["P","Core","Customer qualified (check 2)","Sales Exec",[],[],[],"Customer confirmed as a qualified prospect","Deck",null,null,null],["B","Core","Send loading schedule (forecast)","Customer Success Officer",["Customer"],["Operations Manager","QA Manager"],["Loading schedule"],"Monthly and weekly volumes known for capacity planning","Q4 SOP 1.1","Monthly and weekly",null,null],["B","Core","RFQ logged","Sales Exec",[],[],[],"Request for quote recorded","Deck",null,null,null],["B","Core","Rate request","Pricing Coordinator",[],[],[],"Rates obtained for the lane","Deck",null,null,null],["B","Core","Quoting","Pricing Coordinator",[],[],["Draft quotation"],"Quote prepared","Deck",null,null,null],["B","Core","Margin gate","Head of Commercial",[],[],["Draft quotation"],"Margin approved or sent back for repricing","Deck",null,null,null],["B","Core","Quote sent to customer","Sales Exec",[],["Customer"],["Quotation"],"Customer has the quote","Deck",null,null,null],["B","Core","Receive order from client; confirm scope","Sales Exec",["Customer"],["Commercial"],["Customer order"],"Scope confirmed; client told the NXP and PI are needed","SOP 2","Weekly or daily",null,null],["B","Core","Accept or reject quote; move accepted job to Ops stage","Sales Exec",["Customer"],["Customer Success Officer","Operations Manager","Vendor Manager"],["Accepted quotation"],"Job moved to the Ops stage with an execution budget","Deck","≤5 h after the order is received",null,null],["B","Core","Credit and terms","Finance Analyst",[],[],[],"Payment terms agreed for the job","Deck",null,null,null],["K","Core","File entry and activation","Customer Success Officer",["Customer"],["Operations Manager"],["Written instruction","Accepted quotation"],"File active on the platform with the mandatory data set","Q4 SOP 1.2","≥2 working days before loading",null,null],["K","OF","Place booking; get booking confirmation and ERO","QA Manager",["Customer"],["Transport Officer"],["Booking confirmation","Empty Release Order (ERO)"],"Space booked; empty released; drop-off terminal confirmed by email; cut-offs recorded","Q4 SOP 2.2","Booking ≤2 working hours after file activation; confirmation and ERO 1–3 h after booking",null,null],["K","Core","Gate 1: assign file to the Clearing Officer","Operations Manager",[],["Clearing Officer"],["NXP","Proforma Invoice (PI)"],"File owner assigned; Gate 1 passed","Q4 SOP 2.3","≤1 h after quote acceptance",null,null],["X","OF","Submit SI; get draft BL","QA Manager",["Customer Success Officer","Customer"],["Customer Success Officer"],["Shipping Instruction (SI)","Draft Bill of Lading"],"Draft BL checked against SGD, PI and stuffing record and approved by the shipper","Q4 SOP 7.1","≤2 h after assessment",null,null],["X","OF","Obtain shipping clearance","Clearing Officer",[],["QA Manager"],["Shipping clearance (acknowledged copy)"],"Cleared to load on the planned vessel","Q4 SOP 8.1","≥3 working days before vessel arrival (CMA CGM: ≥7 working days)",null,null],["X","OF","Vessel confirmation (ETA / ETD); confirm to customer","QA Manager",["Customer Success Officer"],["Customer Success Officer"],[],"Vessel confirmed by email; customer told the sailing plan","Q4 SOP 9.1","≤1 h after documents go to the shipping line",null,null],["X","OF","Loading on vessel","QA Manager",[],[],[],"Loading confirmed on the planned vessel, or waiver sought if rolled over","Q4 SOP 9.2","1–3 days after vessel arrival",null,null],["X","OF","Confirm final draft from client; share with Operations","QA Manager",["Customer Success Officer","Customer"],[],["Final draft Bill of Lading","VGM"],"Final BL details agreed with the correct VGM","Q4 SOP 9.3","≤24 working hours after the vessel sails",null,null],["X","OF","Obtain freight and local invoices","QA Manager",[],["Finance"],["Freight invoice","Local charges invoice"],"Invoices received and checked against budget","Q4 SOP 10.1","24–48 h after departure",null,null],["X","OF","Pay invoices, get receipt, obtain OBL","QA Manager",["Finance","Finance Officer","Customer Success Officer"],[],["Shipping receipt","Original Bill of Lading (OBL)"],"OBL released (NXP revalidated if expired)","Q4 SOP 10.2","≤48 working hours after the shipping invoice (Lekki: after departure)",null,null],["X","Core","Send closure email with date","QA Manager",["Finance"],["Finance","Business Intelligence"],[],"Closure email sent; Finance and BI know the shipment is complete","SOP 26","End of the week the shipment completes",null,null],["X","Core","Approve and dispatch OBL / FECD to shipper","Finance",["Finance Officer","Documentation Officer / Admin"],["Customer"],["Original Bill of Lading (OBL)","FECD","Acknowledgement copy"],"Documents released after payment and delivered to the shipper","Q4 SOP 10.5","≤24 working hours after OBL receipt",null,"Internal Control approves dispatch"],["X","Core","Reconcile costs against quote","Finance",["Operations Manager"],[],["Freight invoice","Local charges invoice","Terminal invoices","Vendor invoices"],"Actual cost matched to quote; waivers and variances approved","Checklist 6.6","Before the final invoice",null,null],["X","Core","Final invoice","QA Manager",["Finance"],[],["Final invoice"],"Customer invoiced","Q4 SOP 10.6","As the business advises",null,null],["X","Core","File all documents; Gate 2 closure","QA Manager",[],["Operations Manager"],[],"Checklist complete; all documents filed per Job ID; file closed","Q4 SOP 10.7","Ends the end-to-end clock",null,null],["X","Core","Monthly SLA review","Operations Manager",["Business Intelligence","QA Manager"],[],[],"SLA report reviewed; recurring issues raised","Q4 SOP 11.1","≤1 week after month-end",null,null],["X","H","Allocate vendor and truck","Vendor Manager",[],["Transport Officer"],[],"Vendor allocated; truck booked at agreed price and terms","Q4 SOP 3.2","≤2 h after booking is shared",null,null],["X","H","Pick up empty container or triangulate","Transport Officer",["Port Runner"],["Clearing Officer"],["Authority letter","Indemnity (triangulation)","EIR-out"],"Inspected empty container at the factory or holding bay","Q4 SOP 4.1","24–48 working hours after the terminal confirms the ERO (Kano: 5–6 days)",null,"Carrier seals procured for triangulated containers diverted from outside Lagos to Lekki"],["X","H","Update EDI of units","Clearing Officer",[],[],[],"EDI updated; units visible in the Lekki terminal system","Q4 SOP 4.2","≤3 h after pick-up","Lekki",null],["X","H","Exit warehouse or terminal; gate in to port","Transport Officer",["Finance","Clearing Officer"],[],["THC receipt","EIR-in"],"Gate-in documents processed; container gated in before cargo cut-off","Q4 SOP 8.2","After exit is granted, before cargo cut-off",null,"Transport Manager does gate-in"],["K","CBT","Share NXP / Proforma Invoice","Customer Success Officer",["Customer"],["Clearing Officer"],["NXP","Proforma Invoice (PI)","CAC certificate (new customers)","NEPC certificate (new customers)","COA and MSDS (DG cargo)"],"Export documents on file","Q4 SOP 2.1","With file entry",null,null],["X","CBT","Apply to NCS and agencies for outside stuffing","Clearing Officer",[],[],["Outside-stuffing application letter"],"Approval to stuff outside the port","Q4 SOP 3.1","≤24 working hours after booking, NXP and PI are shared",null,null],["X","CBT","Stuff container with Customs and agencies","Clearing Officer",["Port Runner","Customer"],["Customer Success Officer"],["Tally sheet","Weight report","Proof of loading"],"Container stuffed and sealed; seal number and stuffing photos recorded","Q4 SOP 5.1","≤24 working hours after the container arrives",null,null],["X","CBT","Send CI and PL to Neroli for NESS; get SI from client","Customer Success Officer",["Customer","Clearing Officer"],["Clearing Officer"],["Commercial Invoice (CI)","Packing List (PL)","Shipping Instruction (SI)","NESS payment receipt"],"NESS paid and SI in hand","Q4 SOP 6.1","≤6 h after stuffing (Lekki: ≤1 h)",null,null],["X","CBT","Receive CCI, upload NXP validation, get G2G","Clearing Officer",["Customer Success Officer","QA Manager","Customer"],["QA Manager"],["Clean Certificate of Inspection (CCI)","NXP validation","G2G"],"CCI barcode verified; G2G obtained","Q4 SOP 6.2","≤24 h after NESS payment",null,null],["X","CBT","Generate assessment","QA Manager",[],[],["Assessment"],"Export assessment generated","Q4 SOP 6.3","1–3 h after the CCI is collected",null,null],["X","CBT","Get Inspection Act; submit export documents to the shipping line","Clearing Officer",[],[],["Inspection Act"],"Inspection Act obtained; export documents lodged with the shipping line","Q4 SOP 7.2","≤24 working hours after the Inspection Act (Lekki: after CCI)",null,null],["X","CBT","Share draft post-shipment documents with client for vetting","QA Manager",["Customer Success Officer","Finance Officer","Customer"],[],["Draft Phytosanitary certificate","Draft fumigation certificate","Draft Certificate of Origin"],"Client confirms the drafts before they are processed","Q4 SOP 10.3","≤24 h after the final draft BL is confirmed",null,null],["X","CBT","Process post-shipment documents","QA Manager",["Finance Officer","Finance"],["Finance"],["Phytosanitary certificate","Fumigation certificate","Certificate of Origin"],"Final post-shipment documents issued","Q4 SOP 10.4","≤48 h after OBL (Lekki: ≤24 h)",null,null],["B","Core","RFQ: confirm scope (compliant or controlled)","Sales Exec",["Commercial","Operations Manager"],[],["Commercial Invoice (CI)"],"Scope agreed as compliant or controlled","SOP 1",null,null,null],["B","Core","Receive order / PO; verify NSW and B'Odogwu logins","Sales Exec",[],["Commercial","Customer"],["Purchase order (PO)"],"Order confirmed; customer's Customs platform logins checked","SOP 2","≤2 working hours after the order arrives by email",null,null],["B","Core","Accept or reject quote on Logitude / BO 2.0; move accepted job to Ops stage","Sales Exec",["Customer"],["Operations Manager"],["Accepted quotation"],"Job moved to the Ops stage","Deck","Immediately after the order is confirmed",null,null],["K","Core","Gate 1: open file; assign Clearing Officer; record ETA and free time","Operations Manager",[],["Clearing Officer"],[],"File opened, owner assigned, clock started","Q4 Flow S3.1","Same day as the complete pre-alert",null,null],["X","H","Load containers for dispatch to the warehouse","Transport Manager",["Clearing Officer"],[],["Terminal Delivery Order (TDO)","EIR"],"Container out of the port within free time","Q4 Flow S9.3","≤48 h after TDO",null,null],["X","H","Deliver; check seal and cargo; get signed proof of delivery","Transport Manager",["Customer"],["Customer"],["Signed proof of delivery (POD)"],"Cargo delivered in good condition","Q4 Flow S10.1","Lagos ≤1 day, Kano ≤5 days after load-out",null,null],["X","Core","Daily and weekly wrap-up reports to customer","Customer Success Officer",[],["Customer"],[],"Daily and weekly wrap-up reports sent; customer kept informed","Q4 Flow R","Daily and weekly",null,null],["X","H","Return empty; get EIR; claim deposit refund","Transport Manager",["Finance"],["QA Manager"],["EIR","Deposit refund claim"],"Empty returned; deposit refund claimed","Q4 Flow S10.2","Lagos ≤2 days, Kano ≤5 days after offloading",null,null],["X","Core","Prepare post-delivery documents; upload; send to Finance for invoicing","QA Manager",["Clearing Officer"],["Finance"],[],"Post-delivery documents complete and uploaded; Finance can invoice","Q4 Flow S11.2","≤2 days after empty return",null,null],["X","Core","Reconcile vendor costs against quote","Finance",["Operations Manager"],[],["Terminal invoices","Shipping invoice","Trucking invoices","Agent invoices"],"Actual cost matched to quote; variances approved","Checklist 6.2","Before invoicing",null,null],["X","Core","Issue customer invoice","Finance",[],[],["Customer invoice"],"Customer invoiced","Checklist 6.4","On reconciliation",null,null],["X","Core","Release original documents after full payment or agreed terms","Finance",[],["Documentation Officer / Admin"],[],"Full payment confirmed; originals cleared for release","Q4 Flow S11.2","≤5 h after full payment",null,null],["X","Core","Dispatch documents; file customer acknowledgement","Documentation Officer / Admin",["QA Manager"],["Customer"],["Acknowledgement copy"],"Original documents delivered to the customer; acknowledgement on file","Q4 Flow S11.2",null,null,null],["X","Core","Gate 2: close the file","QA Manager",[],["Operations Manager"],[],"Closure checklist complete; file marked completed","Q4 Flow S11.2","Ends the end-to-end clock",null,null],["X","Core","End-to-end supervision; monthly SLA review","Operations Manager",["Customer Success Officer","Business Intelligence"],[],[],"Shipment tracker and SLA report reviewed; recurring issues raised","Q4 Flow R","≤1 week after month-end",null,null],["K","CBT","Customer provides pre-shipment documents","Customer",["Sales Exec","Clearing Officer"],["Customer Success Officer","Clearing Officer"],["Proforma Invoice (PI)","Marine insurance","Product certificate","NAFDAC certificate","Form M"],"Pre-shipment documents on file","Q4 Flow S1.1","Before the shipment is booked",null,null],["K","CBT","Obtain and validate Form M; check permits","Clearing Officer",[],[],["Form M","Product permits"],"Valid Form M and permits in place","Q4 Flow S1.1","Before the shipment is booked","B",null],["K","CBT","Upload soft copies, SONCAP and Form M to Customs; generate PAAR","Clearing Officer",[],["Customer Success Officer"],["SONCAP","Form M","PAAR"],"PAAR issued","Q4 Flow S2.1","On vessel departure, or once all documents are held","B",null],["K","CBT","Pre-alert: receive soft copies and PAAR","Customer Success Officer",["Customer"],["Operations Manager","Clearing Officer"],["Commercial Invoice (CI)","Packing List (PL)","Bill of Lading","Form M","PAAR"],"Complete pre-alert at least 14 working days before ETA","Q4 Flow S3.1","≥14 working days before ETA",null,null],["X","CBT","Obtain rotation number from the shipping line","Clearing Officer",[],[],["Bill of Lading"],"Rotation number confirmed","Q4 Flow S4.1",null,null,null],["X","CBT","Generate duty assessment; send to customer for payment","Clearing Officer",["Customer Success Officer"],["Customer"],["PAAR","SGD","Draft assessment","Final Assessment"],"Customer has the assessment to pay duty","Q4 Flow S4.2","4 days before ETA",null,null],["X","CBT","Customer pays duty, shares receipt and delivers original documents","Customer",["Customer Success Officer"],["Clearing Officer","Finance"],["Duty payment receipt","Letter of Authority (LOA)","Original Bill of Lading (OBL)","Form M","PAAR","SONCAP","NAFDAC certificate","NESREA"],"Duty paid and originals held (this triggers Customs, THC and exam)","Q4 Flow S5.1–5.3","≥3 working days before ATA (duty receipt ≥1 working day before ATA)",null,null],["X","CBT","Obtain shipping invoice and pay","Clearing Officer",["Finance"],[],["Shipping invoice","Bill of Lading","Letter of Authority (LOA)"],"Shipping line paid","Q4 Flow S6.1","≤24 working hours",null,null],["X","CBT","Get POP, official receipt and Delivery Order","Clearing Officer",[],[],["Proof of payment (POP)","Official receipt","Delivery Order (DO)"],"Delivery Order in hand","Q4 Flow S6.2","≤24 h after payment",null,null],["X","CBT","Trigger Customs at the bonded terminal","Clearing Officer",[],[],["SGD"],"Customs process started at the terminal; C number recorded","Q4 Flow S7.1","≤24 working hours after the duty receipt",null,null],["X","CBT","Obtain and pay THC","Clearing Officer",["Finance"],[],["THC invoice","THC receipt"],"Terminal charges paid","Q4 Flow S7.2","≤24 working hours after the duty receipt",null,null],["X","CBT","Book scanning or examination","Clearing Officer",[],["Terminal Operator (external)"],["Letter of Authority (LOA)"],"Examination booked with the full import document set","Q4 Flow S8.1","≤6 working hours after payment",null,null],["X","CBT","Containers scanned or dropped for examination","Terminal Operator (external)",["Clearing Officer"],["Clearing Officer"],[],"Container presented for examination","Q4 Flow S8.2","From 48 working hours after booking (terminal)",null,null],["X","CBT","Obtain agencies' report, customs release and DC stamp","Clearing Officer",[],[],["Agencies' report","Customs release"],"Cargo released by Customs; DC stamp obtained","Q4 Flow S8.3","≤24 working hours after scanning",null,null],["X","CBT","Obtain exit and gate pass","Clearing Officer",[],[],["Exit note","Gate pass"],"Cargo cleared to leave the terminal","Q4 Flow S9.1","≤24 working hours after clearance",null,null],["X","CBT","Obtain Terminal Delivery Order","Clearing Officer",[],["Transport Manager"],["Delivery Order (DO)","Terminal Delivery Order (TDO)"],"TDO issued for load-out","Q4 Flow S9.2","≤24 h after release",null,null],["X","CBT","FECD closure","Clearing Officer",["QA Manager"],[],["FECD"],"FECD closed","Q4 Flow S11.1","≤72 h after gate-out",null,null],["B","Core","Receive order / PO; verify NSW and B'Odogwu logins","Sales Exec",[],["Commercial","Customer"],["Purchase order (PO)"],"Order confirmed; customer's Customs platform logins checked","SOP 2","Weekly or daily",null,null],["B","Core","Accept or reject quote (compliant, benchmark or compromise); move accepted job to Ops stage","Sales Exec",["Customer"],["QA Manager","Clearing Officer"],["Accepted quotation"],"Job moved to the Ops stage","Deck","Immediately after the order is confirmed",null,null],["K","AF","Book air freight with airline or origin agent; get AWB","QA Manager",[],["Customer Success Officer"],["Booking confirmation","Air Waybill (AWB)"],"Space booked on a flight","Draft",null,null,null],["X","AF","Confirm cargo handover at origin airport","Customer Success Officer",["Customer"],["QA Manager"],["Cargo receipt"],"Cargo accepted at origin","Draft",null,null,null],["K","Core","Build shipment on Back Office","QA Manager",["Clearing Officer"],[],["Air Waybill (AWB)","Commercial Invoice (CI)","Letter of Authority (LOA)"],"Shipment live on Back Office","SOP 5","≤10 h after quote acceptance",null,null],["K","Core","Open file; assign Clearing Officer","Operations Manager",[],["Clearing Officer"],[],"File owner assigned","Checklist 1.7","Same day as the complete pre-alert",null,null],["X","AF","Track flight; send ETA to customer","QA Manager",[],["Customer Success Officer"],[],"Customer knows the arrival time","Draft",null,null,null],["X","AF","Pay air freight (prepaid or collect); release AWB","Finance",["QA Manager"],["Clearing Officer"],["Freight invoice","Payment receipt"],"Freight paid; AWB released","Draft",null,null,null],["X","Core","Upload and file physical copies","Clearing Officer",["QA Manager"],["Finance"],[],"All import documents filed","SOP 15","≤72 h after the waybill",null,null],["X","Core","Reconcile vendor costs against quote","Finance",["Operations Manager"],[],["Airline invoice","Warehouse invoice","Trucking invoices","Agent invoices"],"Actual cost matched to quote; variances approved","Checklist 6.2","Before invoicing",null,null],["X","Core","Close shipment (Gate 2)","Operations Manager",[],[],[],"Exception log updated; shipment closed","Checklist 6.8","Ends the end-to-end clock",null,null],["X","Core","End-to-end supervision","Operations Manager",[],[],[],"Shipment tracker reviewed; job delivered within SLA and issues followed up","SOP 17",null,null,null],["B","Core","Accept or reject quote; move accepted job to Ops stage","Sales Exec",["Customer"],["QA Manager","Operations Manager"],["Accepted quotation"],"Job moved to the Ops stage","Deck",null,null,null],["K","Core","File entry and activation","Customer Success Officer",["Customer"],["Operations Manager"],["Written instruction","Accepted quotation"],"File active on the platform","Draft",null,null,null],["K","Core","Gate 1: assign file to the Clearing Officer","Operations Manager",[],["Clearing Officer"],[],"File owner assigned","Draft",null,null,null],["K","AF","Book with airline; get booking and AWB number","QA Manager",[],["Transport Officer"],["Booking confirmation","Air Waybill (AWB)"],"Space booked on a flight","Draft",null,null,null],["X","AF","Submit AWB details; cargo accepted by handler","QA Manager",[],["Customer Success Officer"],["Air Waybill (AWB)","Cargo acceptance receipt"],"Cargo accepted for the flight","Draft",null,null,null],["X","AF","Confirm flight departure to customer","Customer Success Officer",["QA Manager"],["Customer"],[],"Flight departure confirmed to the customer","Draft",null,null,null],["X","AF","Obtain airline invoice and pay","Finance",["QA Manager"],[],["Airline invoice","Payment receipt"],"Airline paid","Draft",null,null,null],["X","Core","Approve dispatch of documents to customer","Finance",[],["Documentation Officer / Admin"],[],"Documents cleared for release","Draft",null,null,null],["X","Core","Deliver closing documents to shipper","Documentation Officer / Admin",[],["Customer"],["Acknowledgement copy"],"Closing documents delivered to the shipper; acknowledgement on file","Draft",null,null,null],["X","Core","Issue final invoice","Finance",[],["QA Manager"],["Final invoice"],"Customer invoiced","Draft",null,null,null],["X","Core","Upload and file all documents","QA Manager",[],["Operations Manager"],[],"Checklist complete; all documents filed per Job ID","Draft",null,null,null],["X","Core","Close file and SLA review","Operations Manager",[],[],[],"File closed; SLA report reviewed","Draft",null,null,null],["X","H","Deliver cargo to customer","Clearing Officer",[],["Customer"],["Waybill"],"Cargo delivered","SOP 12","3–5 working days after ATA",null,null],["X","H","Customer offloads","Customer",["Clearing Officer"],["Clearing Officer"],["Waybill"],"Cargo offloaded at the warehouse","SOP 13","1 day after arrival at the warehouse",null,null],["X","H","Obtain waybill from driver","Clearing Officer",[],[],["Waybill"],"Proof of delivery on file","SOP 14","1 day after exit from the warehouse",null,null],["X","H","Allocate vendor and truck","Vendor Manager",[],["Transport Officer"],[],"Vendor allocated; truck booked at agreed price and terms","Draft",null,null,null],["X","H","Pick up cargo; deliver to airport export warehouse","Transport Officer",["Customer"],["Clearing Officer"],["Waybill","Warehouse receipt"],"Cargo at the airport export warehouse","Draft",null,null,null],["K","CBT","Customer provides pre-shipment documents","Customer",["Sales Exec","Clearing Officer"],["Customer Success Officer","Clearing Officer"],["Certificate of Inspection (COI)","Air Waybill (AWB)","Product certificate","NAFDAC certificate","Form M"],"Pre-shipment documents on file","SOP 4","5 days before flight ETA",null,null],["K","CBT","Obtain Form M and apply for PAAR on the customer's behalf","Clearing Officer",[],["Customer Success Officer"],["Form M","PAAR"],"Form M and PAAR in place","SOP 4","5 days before flight ETA","B",null],["K","CBT","Pre-alert: receive soft copies and PAAR","Customer Success Officer",["Customer"],["Clearing Officer"],["Commercial Invoice (CI)","Packing List (PL)","Air Waybill (AWB)","Form M","PAAR"],"Complete pre-alert 5 working days before flight ETA","SOP 6","5 working days before flight ETA",null,null],["X","CBT","Receive original documents including AWB","Clearing Officer",["Customer"],[],["Letter of Authority (LOA)","Air Waybill (AWB)","Form M","PAAR","SONCAP","NAFDAC certificate","NESREA"],"Originals held before arrival","SOP 7","5 working days before ATA",null,null],["X","CBT","Draft assessment, customer approval, Final Assessment","Clearing Officer",["Customer Success Officer"],["Customer"],["Draft assessment","Final Assessment"],"Customer approves; Final Assessment generated","SOP 8","2 days before ATA",null,null],["X","CBT","Customer pays duty and shares receipt","Customer",["Finance"],["Clearing Officer"],["Duty payment receipt"],"Duty paid","SOP 9","1–2 working days after Final Assessment",null,null],["X","CBT","Airline invoice and payment","Clearing Officer",["Finance"],[],["Airline invoice","Air Waybill (AWB)","Letter of Authority (LOA)"],"Airline paid","SOP 10","1–2 working days after ATA",null,null],["X","CBT","Warehouse invoice and payment","Clearing Officer",["Finance"],[],["Warehouse invoice","Duty payment receipt"],"Warehouse charges paid","SOP 11","1–2 working days after ATA",null,null],["X","CBT","Clear cargo: FA, IA, exit note, gate pass","Clearing Officer",[],["Customer"],["Final Assessment","Inspection Act","Exit note","Gate pass"],"Cargo released from the airport warehouse","SOP 12","3–5 working days after ATA",null,null],["X","CBT","FECD closure; approve delivery of documents to customer","Finance",["Clearing Officer"],["Customer","Operations Manager"],["FECD"],"FECD closed; documents cleared for release","SOP 16","1 day after the FECD",null,null],["K","CBT","Share NXP / Proforma Invoice and export permits","Customer Success Officer",["Customer"],["Clearing Officer"],["NXP","Proforma Invoice (PI)","Export permits"],"Export documents on file","Draft",null,null,null],["X","CBT","Export customs processing and inspection at the airport","Clearing Officer",[],["QA Manager"],["SGD","Inspection report","Export release"],"Cargo cleared for export","Draft",null,null,null],["X","CBT","Process post-shipment documents (as ordered)","QA Manager",["Finance","Documentation Officer / Admin"],["Documentation Officer / Admin"],["Certificate of Origin","Phytosanitary certificate"],"Post-shipment documents issued","Draft",null,null,null],["K","Core","Build shipment on platform","QA Manager",[],[],["Accepted quotation"],"Shipment live on the platform","Draft",null,null,null],["K","Core","Assign file to Ops officer","Operations Manager",[],["QA Manager"],[],"File owner assigned","Draft",null,null,null],["K","OF","Book freight with carrier or origin agent; get booking confirmation","QA Manager",[],["Customer Success Officer"],["Booking confirmation","Sailing schedule"],"Space booked on a vessel","Draft",null,null,null],["X","OF","Confirm cargo readiness and pick-up with shipper or origin agent","Customer Success Officer",["Customer"],["QA Manager"],[],"Cargo ready and collected at origin","Draft",null,null,null],["X","OF","Submit SI; get draft BL; customer confirms","QA Manager",["Customer Success Officer","Customer"],["Customer Success Officer"],["Shipping Instruction (SI)","Draft Bill of Lading"],"BL details agreed with the customer","Draft",null,null,null],["X","OF","Track vessel; send ETA updates to customer","QA Manager",[],["Customer Success Officer"],[],"Customer knows the arrival time","Draft",null,null,null],["X","OF","Arrival notice to consignee","Customer Success Officer",[],["Customer"],["Arrival notice"],"Consignee ready to collect","Draft",null,null,null],["X","OF","Obtain and pay freight invoice","Finance",["QA Manager"],["QA Manager"],["Freight invoice","Payment receipt"],"Carrier paid","Draft",null,null,null],["X","OF","Release OBL or telex release to customer","QA Manager",["Finance"],["Customer"],["Original Bill of Lading (OBL) or telex release"],"Customer can take delivery","Draft",null,null,null],["X","Core","Issue customer invoice","Finance",[],[],["Customer invoice"],"Customer invoiced","Draft",null,null,null],["K","AUTO","Collect vehicle documents","Customer Success Officer",["Customer"],["QA Manager"],["Vehicle title","Bill of sale","VIN record"],"Vehicle documents on file","Draft",null,null,null],["K","OF","Book vehicle with carrier (RoRo or container); get booking confirmation","QA Manager",[],["Customer Success Officer"],["Booking confirmation","Sailing schedule"],"Space booked on a vessel","Draft",null,null,null]];
+const WB_COMBOS = {"OE-OF":["OneExport","Ocean Freight",null,[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28]],"OE-H":["OneExport","Haulage",null,[0,1,2,3,4,5,6,7,8,9,10,11,12,13,15,29,30,31,32,23,24,25,26,27,28]],"OE-CBT":["OneExport","Customs Clearing & Docs",null,[0,1,2,3,4,5,6,7,8,9,10,11,12,13,33,15,34,35,36,37,38,39,40,41,23,24,25,26,27,28]],"OE-OFH":["OneExport","OF + H",null,[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,29,30,31,16,17,32,18,19,20,21,22,23,24,25,26,27,28]],"OE-OFCBT":["OneExport","OF + CBT",null,[0,1,2,3,4,5,6,7,8,9,10,11,12,13,33,14,15,34,35,36,37,38,16,39,17,18,19,20,21,22,40,41,23,24,25,26,27,28]],"OE-HCBT":["OneExport","H + CBT",null,[0,1,2,3,4,5,6,7,8,9,10,11,12,13,33,15,34,29,30,31,35,36,37,38,39,32,40,41,23,24,25,26,27,28]],"OE-FULL":["OneExport","OF + H + CBT",null,[0,1,2,3,4,5,6,7,8,9,10,11,12,13,33,14,15,34,29,30,31,35,36,37,38,16,39,17,32,18,19,20,21,22,40,41,23,24,25,26,27,28]],"OI-H":["OneImport","Haulage",null,[0,1,2,3,42,6,7,8,9,43,44,12,45,46,47,48,49,50,51,52,53,54,55,56]],"OI-CBT":["OneImport","Customs Clearing & Docs",null,[0,1,2,3,42,6,7,8,9,43,44,12,57,58,59,60,45,61,62,63,64,65,66,67,68,69,70,71,72,48,73,50,51,52,53,54,55,56]],"OI-HCBT":["OneImport","H + CBT",null,[0,1,2,3,42,6,7,8,9,43,44,12,57,58,59,60,45,61,62,63,64,65,66,67,68,69,70,71,72,46,47,48,49,73,50,51,52,53,54,55,56]],"VA-AF-IMPORT":["VAAS","Air Freight","import",[0,1,2,3,42,6,7,8,9,74,75,12,76,77,78,79,80,81,82,83,52,84,85]],"VA-AF-EXPORT":["VAAS","Air Freight","export",[0,1,2,3,5,6,7,8,9,86,12,87,88,89,90,91,92,93,94,95,96,97]],"VA-H-IMPORT":["VAAS","Air Haulage","import",[0,1,2,3,42,6,7,8,9,74,75,12,78,79,98,99,100,82,83,52,84,85]],"VA-H-EXPORT":["VAAS","Air Haulage","export",[0,1,2,3,5,6,7,8,9,86,12,87,88,101,102,93,94,95,96,97]],"VA-CBT-IMPORT":["VAAS","Air Customs Clearing & Docs","import",[0,1,2,3,42,6,7,8,9,74,75,12,103,104,78,79,105,106,107,108,109,110,111,82,112,83,52,84,85]],"VA-CBT-EXPORT":["VAAS","Air Customs Clearing & Docs","export",[0,1,2,3,5,6,7,8,9,86,12,87,88,113,114,115,93,94,95,96,97]],"VA-AFH-IMPORT":["VAAS","AF + H","import",[0,1,2,3,42,6,7,8,9,74,75,12,76,77,78,79,80,81,98,99,100,82,83,52,84,85]],"VA-AFH-EXPORT":["VAAS","AF + H","export",[0,1,2,3,5,6,7,8,9,86,12,87,88,89,101,102,90,91,92,93,94,95,96,97]],"VA-AFCBT-IMPORT":["VAAS","AF + CBT","import",[0,1,2,3,42,6,7,8,9,74,75,12,76,77,103,104,78,79,105,80,81,106,107,108,109,110,111,82,112,83,52,84,85]],"VA-AFCBT-EXPORT":["VAAS","AF + CBT","export",[0,1,2,3,5,6,7,8,9,86,12,87,88,113,89,114,90,91,92,115,93,94,95,96,97]],"VA-HCBT-IMPORT":["VAAS","Air H + Air CBT","import",[0,1,2,3,42,6,7,8,9,74,75,12,103,104,78,79,105,106,107,108,109,110,111,98,99,100,82,112,83,52,84,85]],"VA-HCBT-EXPORT":["VAAS","Air H + Air CBT","export",[0,1,2,3,5,6,7,8,9,86,12,87,88,113,101,102,114,115,93,94,95,96,97]],"VA-FULL-IMPORT":["VAAS","AF + H + CBT","import",[0,1,2,3,42,6,7,8,9,74,75,12,76,77,103,104,78,79,105,80,81,106,107,108,109,110,111,98,99,100,82,112,83,52,84,85]],"VA-FULL-EXPORT":["VAAS","AF + H + CBT","export",[0,1,2,3,5,6,7,8,9,86,12,87,88,113,89,101,102,114,90,91,92,115,93,94,95,96,97]],"VA-OTHER":["VAAS","Other Uncategorized",null,[0,1,2,3,42,6,7,8,9,74,75,12,78,79,82,83,52,84,85]],"FS-OF":["FreightSaver","Ocean Freight",null,[0,1,2,3,5,6,7,8,9,86,12,116,117,118,119,120,121,122,123,124,125,96,97]],"AI-OF-AUTO":["Auto Import","Ocean Freight (Tier 3: Automobiles)",null,[0,1,2,3,5,6,7,8,9,86,12,116,117,126,127,119,120,121,122,123,124,125,96,97]]};
 
-function composeTasks(kind, comps, opts={}){
-  const F = comps.includes('F'), C = comps.includes('C'), H = comps.includes('H');
-  const ocean = ['OI','OE','RR'].includes(kind), imp = ['OI','AI','RR'].includes(kind);
-  const B = ['Open job file and confirm service scope'], P = [];
-  if (kind === 'HL'){
-    if (opts.domestic){
-      B.push('Confirm haulage rate with vendor','Assign truck and driver','QA check of job file (Gate 1)');
-      P.push('Load trucks at origin terminal','Deliver cargo to consignee','Obtain waybill from driver','Reconcile vendor costs against quote','Issue final invoice');
-    } else {
-      B.push('Confirm haulage rate with vendor','Assign truck and driver','Prepare ECOWAS transit documents','QA check of job file (Gate 1)');
-      P.push('Load trucks at origin terminal','Clear border at Kraké / Seme','Deliver cargo to consignee','Obtain waybill from driver','Reconcile vendor costs against quote','Final invoice');
-    }
-    return { B, P };
-  }
-  const X = !!opts.hForeign;
-  if (F){
-    if (kind === 'OI' || kind === 'RR') B.push('Confirm booking with the shipping line','Collect shipping documents from the shipper');
-    if (kind === 'OE') B.push('Receive shipping instruction from customer','Book space with the shipping line');
-    if (kind === 'AI') B.push('Confirm airline booking with origin agent');
-    if (kind === 'AE') B.push('Book airline space');
-  }
-  if (C){ if (imp) B.push('Receive Form M and PAAR from customer','Upload regulatory permits (NAFDAC / SON)'); else B.push('Register NXP and book export inspection'); }
-  if (H) B.push('Confirm haulage rate with vendor','Assign truck and driver');
-  if (X) B.push(imp ? 'Arrange origin pickup with overseas agent' : 'Arrange destination delivery with overseas agent');
-  B.push('QA check of job file (Gate 1)');
-  if (imp){
-    if (X) P.push('Confirm origin pickup and cargo receipt');
-    if (F) P.push(ocean ? 'Track vessel; send ETA updates to customer' : 'Track flight; send ETA to customer');
-    if (!C) P.push('Arrival notice to consignee');
-    if (C) P.push(ocean ? 'Clear cargo: FA, IA, exit note, gate pass' : 'Obtain exit and gate pass');
-    if (kind === 'RR') P.push('Inspect vehicles at discharge (VIN check)');
-    if (F) P.push(ocean ? 'Obtain and pay freight invoice' : 'Obtain airline invoice and pay');
-    if (F && !ocean) P.push('Pay air freight (prepaid or collect); release AWB');
-    if (C) P.push('Reconcile vendor costs against quote');
-    if (C && !H && ocean) P.push('Obtain Terminal Delivery Order');
-    if (H){ P.push('Deliver cargo to consignee'); if (ocean) P.push('Return empty; get EIR; claim deposit refund'); P.push('Obtain waybill from driver'); }
-    if (F && ocean && !C && !H) P.push('Release OBL or telex release to customer');
-    P.push(opts.invoice || 'Issue final invoice');
-    if (F) P.push(ocean ? 'Release original documents after full payment or agreed terms' : 'Approve dispatch of documents to customer');
-    if (C) P.push('Dispatch documents; file customer acknowledgement');
-  } else {
-    if (H) P.push(ocean ? 'Exit warehouse or terminal; gate in to port' : 'Pick up cargo; deliver to airport export warehouse');
-    if (C) P.push(ocean ? 'Get Inspection Act; submit export documents to the shipping line' : 'Export customs processing and inspection at the airport');
-    if (F) P.push(ocean ? 'Loading on vessel' : 'Confirm flight departure to customer');
-    if (F) P.push(ocean ? 'Obtain and pay freight invoice' : 'Obtain airline invoice and pay');
-    if (F && ocean) P.push('Approve and dispatch OBL / FECD to shipper');
-    if (X) P.push('Confirm delivery to consignee at destination');
-    if (C) P.push('Reconcile vendor costs against quote');
-    if (H) P.push('Obtain waybill from driver');
-    P.push(opts.invoice || 'Issue final invoice');
-    P.push('Deliver closing documents to shipper');
-  }
-  return { B, P };
-}
-const PRE = [['Prospecting','Log enquiry and qualify the lead'],['Prospecting','Run customer finance review'],['Pre-Booking','Request rates from pricing'],['Pre-Booking','Issue quote to customer'],['Pre-Booking','Receive quote acceptance and hand over to Ops']];
+/* Combinations exactly as the workbook defines them: product, Tier 2 name and the
+   ordered task list (Prospecting → Pre-Booking → Booking → Post-Booking) with the
+   workbook owner, SLA, documents and expected outcome. */
+const WB_STAGE = { P:'Prospecting', B:'Pre-Booking', K:'Booking', X:'Post-Booking' };
 const KIND_DIR = { OI:'Ocean Import', OE:'Ocean Export', AI:'Air Import', AE:'Air Export', RR:'Ocean Import', HL:'Haulage' };
-const COMBO_DEFS = [
-  ['OI-HCBT','Ocean Import','Ocean freight + clearing + haulage','OI','FCH'],
-  ['FS-OF','FreightSaver','Consolidated ocean freight','OI','F',{draft:true, invoice:'Final invoice'}],
-  ['OI-CBT','Ocean Import','Clearing (customs, brokerage & terminal)','OI','C'],
-  ['OI-H','Ocean Import','Haulage only','OI','H'],
-  ['AI-OF-AUTO','Auto Import','Ro-Ro ocean freight + clearing','RR','FC',{draft:true}],
-  ['OE-FULL','Ocean Export','Full service: haulage, clearing & ocean freight','OE','FCH'],
-  ['OE-OF','Ocean Export','Ocean freight only','OE','F'],
-  ['OE-OFCBT','Ocean Export','Ocean freight + clearing','OE','FC'],
-  ['OE-CBT','Ocean Export','Clearing only','OE','C'],
-  ['OE-OFH','Ocean Export','Ocean freight + haulage','OE','FH'],
-  ['OE-HCBT','Ocean Export','Haulage + clearing','OE','CH'],
-  ['OE-H','Ocean Export','Haulage only','OE','H'],
-  ['VA-AF-IMPORT','Air Import','Air freight only','AI','F'],
-  ['VA-AFH-IMPORT','Air Import','Air freight + haulage','AI','FH'],
-  ['VA-H-IMPORT','Air Import','Haulage only','AI','H',{draft:true}],
-  ['VA-CBT-IMPORT','Air Import','Clearing only','AI','C'],
-  ['VA-AFCBT-IMPORT','Air Import','Air freight + clearing','AI','FC'],
-  ['VA-HCBT-IMPORT','Air Import','Haulage + clearing','AI','CH'],
-  ['VA-FULL-IMPORT','Air Import','Full service: air freight, clearing & haulage','AI','FCH'],
-  ['VA-AF-EXPORT','Air Export','Air freight only','AE','F'],
-  ['VA-H-EXPORT','Air Export','Haulage only','AE','H',{draft:true}],
-  ['VA-CBT-EXPORT','Air Export','Clearing only','AE','C'],
-  ['VA-AFH-EXPORT','Air Export','Air freight + haulage','AE','FH'],
-  ['VA-AFCBT-EXPORT','Air Export','Air freight + clearing','AE','FC'],
-  ['VA-HCBT-EXPORT','Air Export','Haulage + clearing','AE','CH'],
-  ['VA-FULL-EXPORT','Air Export','Full service: haulage, clearing & air freight','AE','FCH'],
-  ['VA-OTHER','Haulage','Cross-border haulage (ECOWAS)','HL','H',{draft:true}],
-];
-const SPAN = { OI:21, RR:21, OE:14, AI:5, AE:4, HL:4 };
+const KIND_OF = id => /^OE-/.test(id) ? 'OE' : /^OI-|^FS-/.test(id) ? 'OI' : id === 'AI-OF-AUTO' ? 'RR' : id === 'VA-OTHER' ? 'HL' : /-EXPORT$/.test(id) ? 'AE' : 'AI';
+const MODES_OF = id => /^OE-/.test(id) ? ['Ocean Export'] : /^OI-/.test(id) ? ['Ocean Import', ...(id === 'OI-H' ? ['Haulage'] : [])] : /^FS-/.test(id) ? ['Ocean Import','Ocean Export'] : id === 'AI-OF-AUTO' ? ['Ocean Import']
+  : id === 'VA-OTHER' ? ['Haulage','Ocean Import','Ocean Export','Air Import','Air Export'] : /-EXPORT$/.test(id) ? ['Air Export'] : ['Air Import'];
+// end-to-end SLA (calendar days) and its clock triggers, per the workbook's SLA section
+const WB_E2E = {
+  OE:{ min:10, max:14, start:'Place booking; get booking confirmation and ERO', stop:'File all documents; Gate 2 closure' },
+  OI:{ min:7, max:10, start:'Obtain shipping invoice and pay', stop:'Gate 2: close the file' },
+  AI:{ min:3, max:5, start:'Airline invoice and payment', stop:'Close shipment (Gate 2)' },
+};
 const COMBOS = {};
-function makeCombo(id, tier1, tier2, kind, comps, opts={}){
-  const { B, P } = composeTasks(kind, comps.split(''), opts);
-  let no = 0;
-  const mk = (stage, name) => { const L = LIB[name]; const x = L[7] || {};
-    return { no: ++no, stage, task: name, owner: L[0], module: L[1], sla: L[2], documents: L[3], expected_outcome: L[4], works_with: L[5], hands_off_to: L[6],
-      status: x.draft ? 'Draft' : 'Final', condition: x.condition || null, lekki_variant: x.lekkiVariant || null, sla_not_set_reason: x.slaNotSetReason || null }; };
-  const tasks = [...PRE.map(([st, n]) => mk(st, n)), ...B.map(n => mk('Booking', n)), ...P.map(n => mk('Post-Booking', n))];
-  const post = tasks.filter(t => t.stage === 'Post-Booking');
-  const inv = post.findIndex(t => /invoice$/i.test(t.task) && /final/i.test(t.task));
-  const stop = post[Math.max(0, (inv > 0 ? inv : post.length) - 1)];
-  COMBOS[id] = { service_id:id, tier1_product:tier1, tier2_service_combination:tier2, kind, direction: KIND_DIR[kind],
-    source_status: opts.draft ? 'Draft — written from the nearest SOP' : 'SOP signed off',
-    end_to_end_sla: opts.draft ? null : { clock_starts:{ task_no: post[0].no }, clock_stops:{ task_no: stop.no }, range_calendar_days:{ min: Math.round(SPAN[kind]*0.6), max: SPAN[kind] } },
-    tasks, comps, opts };
-  return COMBOS[id];
-}
-COMBO_DEFS.forEach(([id, tier1, tier2, kind, comps, opts={}]) => makeCombo(id, tier1, tier2, kind, comps, opts));
-D.serviceWorkbook = { service_combinations: Object.values(COMBOS) };
+Object.entries(WB_COMBOS).forEach(([id, [product, name, dir, idx]]) => {
+  const tasks = idx.map((i, n) => { const [st, mod, task, owner, withR, hands, docs, outcome, src, sla, opt, lekki] = WB_TASKS[i];
+    return { no:n + 1, stage:WB_STAGE[st], task, owner, module:mod, sla, documents:docs, expected_outcome:outcome, works_with:withR, hands_off_to:hands, source:src,
+      status: src === 'Draft' ? 'Draft' : 'Final', condition: opt === 'B' ? 'OnePort handles Form M / PAAR' : opt === 'Lekki' ? 'Lekki only' : null, lekkiOnly: opt === 'Lekki',
+      lekki_variant: lekki, sla_not_set_reason: sla ? null : (src === 'Draft' ? 'draft task, no SOP yet' : 'no figure in the SOPs') }; });
+  const kind = KIND_OF(id), e = /^OE-/.test(id) ? WB_E2E.OE : /^OI-/.test(id) ? WB_E2E.OI : /-IMPORT$/.test(id) ? WB_E2E.AI : null;
+  const noOf = t => (tasks.find(x => x.task === t) || {}).no;
+  const prog = tasks.filter(t => t.stage === 'Booking' || t.stage === 'Post-Booking');
+  const allDraft = prog.length && prog.every(t => t.status === 'Draft');
+  COMBOS[id] = { service_id:id, tier1_product:product, tier2_service_combination:name, kind, direction:KIND_DIR[kind], modes:MODES_OF(id), workbookDirection:dir,
+    source_status: allDraft ? 'Draft — no SOP yet' : 'From the OnePort Service Workbook',
+    end_to_end_sla: e ? { clock_starts:{ task_no:noOf(e.start) || null }, clock_stops:{ task_no:noOf(e.stop) || null }, range_calendar_days:{ min:e.min, max:e.max } } : null,
+    tasks };
+});
+D.serviceWorkbook = { source:'OnePort Service Workbook', service_combinations: Object.values(COMBOS) };
 SH.COMBOS = COMBOS;
+/* the tasks that apply to this shipment (Lekki-only tasks only when the port is Lekki) */
+const comboTasks = (s, combo) => combo.tasks.filter(t => !t.lekkiOnly || /Lekki|NGLKK/i.test(String((s && s.pol) || '')));
 
 const PROGRESS_STAGES = ['Booking','Post-Booking'];
 const isProgressStage = st => PROGRESS_STAGES.includes(st);
@@ -280,18 +151,18 @@ const docDirection = s => shipmentType(s) === 'Export' ? 'Export' : 'Import';
 const transportLabel = s => /Ocean/.test(s.mode) ? 'Ocean Freight' : /Air/.test(s.mode) ? 'Air Freight' : s.mode;
 const modeIcon = s => /Ocean/.test(s.mode) ? 'anchor' : /Air/.test(s.mode) ? 'plane' : 'truck';
 function modeKind(s){ if (s.mode === 'Ocean Import') return s.serviceType === 'Ro-Ro' ? 'RR' : 'OI'; return { 'Ocean Export':'OE', 'Air Import':'AI', 'Air Export':'AE' }[s.mode] || 'HL'; }
-const combosForMode = mode => Object.values(COMBOS).filter(c => c.direction === mode);
+const combosForMode = mode => Object.values(COMBOS).filter(c => (c.modes || []).includes(mode));
 
 /* Lays a combination's Progress tasks out in time (see source: planProgressDates) */
-function planDates(combo, done, lead){
-  const vis = combo.tasks.filter(t => isProgressStage(t.stage));
+function planDates(combo, done, lead, list){
+  const vis = (list || combo.tasks).filter(t => isProgressStage(t.stage));
   const n = vis.length, e = combo.end_to_end_sla || {};
   const idxOf = no => vis.findIndex(t => t.no === no);
   let si = 0, ei = n - 1;
   if (e.clock_starts && idxOf(e.clock_starts.task_no) >= 0) si = idxOf(e.clock_starts.task_no);
   if (e.clock_stops && idxOf(e.clock_stops.task_no) >= 0) ei = idxOf(e.clock_stops.task_no);
   if (ei <= si){ si = 0; ei = n - 1; }
-  const span = (e.range_calendar_days && e.range_calendar_days.max) || (/Air/.test(combo.direction) ? 5 : 14);
+  const span = (e.range_calendar_days && e.range_calendar_days.max) || (/Air/.test(combo.direction) ? 5 : combo.kind === 'HL' ? 4 : 14);
   const pre = Math.max(2, si * 0.6);
   const off = vis.map((t, i) => i < si ? -pre * (si - i) / si : i <= ei ? span * (i - si) / Math.max(1, ei - si) : span + 3 * (i - ei) / Math.max(1, n - 1 - ei));
   const anchor = nowMs() + lead * DAY - off[Math.min(done, n - 1)] * DAY;
@@ -368,7 +239,27 @@ function dealTimeline(deal, q, rfq){
   return out;
 }
 SH.dealTimeline = dealTimeline;
-const PRE_KEY = { 'Log enquiry and qualify the lead':'contacted', 'Run customer finance review':'finance', 'Request rates from pricing':'rfq', 'Issue quote to customer':'quote', 'Receive quote acceptance and hand over to Ops':'accepted' };
+const PRE_KEY_EXACT = { 'Deal created':'created', 'Customer contacted':'contacted', 'Customer qualified (check 1)':'finance', 'Customer qualified (check 2)':'qualified',
+  'RFQ logged':'rfq', 'RFQ: confirm scope (compliant or controlled)':'rfq', 'Rate request':'rate', 'Margin gate':'margin', 'Quote sent to customer':'quote' };
+const preKey = name => PRE_KEY_EXACT[name] || (/^Accept or reject quote/.test(name) ? 'accepted' : null);
+SH.preKey = preKey;
+/* Prospecting / Pre-Booking times: real record times where the step maps to one,
+   others spread evenly between their known neighbours (always increasing). */
+function preTimes(preTasks, tl, firstDue){
+  const known = preTasks.map(t => { const k = preKey(t.task); return tl && k && tl[k] ? tl[k].getTime() : null; });
+  const end = firstDue - 0.3 * DAY;
+  if (!known.some(Boolean)) return preTasks.map((t, i) => new Date(end - (preTasks.length - i) * 0.5 * DAY));
+  const out = known.slice();
+  for (let i = 0; i < out.length; i++){
+    if (out[i] != null) continue;
+    let j = i; while (j < out.length && out[j] == null) j++;
+    const lo = i > 0 ? out[i - 1] : (known.find(Boolean) - DAY), hi = j < out.length ? out[j] : Math.max(lo + HOUR * (j - i + 1), end);
+    for (let k = i; k < j; k++) out[k] = lo + (hi - lo) * (k - i + 1) / (j - i + 1);
+    i = j - 1;
+  }
+  for (let i = 1; i < out.length; i++) if (out[i] <= out[i - 1]) out[i] = out[i - 1] + 20 * 60000;
+  return out.map(x => new Date(x));
+}
 function shipTimeline(s){
   const deal = s.dealId && OP.deal(s.dealId); if (!deal) return null;
   const q = (s.quoteId && OP.quote(s.quoteId)) || (deal.quoteIds || []).map(OP.quote).filter(Boolean).slice(-1)[0];
@@ -418,18 +309,19 @@ function buildDetail(s, cfg, seed){
   const combo = COMBOS[s.serviceId];
   const ids = teamIds(s);
   s.responsibilities = assignResponsibilities(ids, seed);
-  const plan = planDates(combo, cfg.done, cfg.lead);
+  const list = comboTasks(s, combo);
+  const plan = planDates(combo, cfg.done, cfg.lead, list);
   const completedCount = Math.min(cfg.done, plan.vis.length);
   const fromWorkbook = msFromWorkbook;
-  const preTasks = combo.tasks.filter(t => !isProgressStage(t.stage));
+  const preTasks = list.filter(t => !isProgressStage(t.stage));
   const tl = shipTimeline(s);
   // Booking must start after the last Pre-Booking step: shift the plan later if needed
   if (tl && tl.last){ const minStart = tl.last.getTime() + 0.5 * DAY; const first = plan.due[0].getTime() - 0.25 * DAY;
     if (first < minStart){ const delta = minStart - first; plan.due = plan.due.map(d => new Date(d.getTime() + delta)); } }
   const firstDue = plan.due[0].getTime();
+  const preAt = preTimes(preTasks, tl, firstDue);
   const pre = preTasks.map((t, i) => {
-    const real = tl && tl[PRE_KEY[t.task]];
-    const completedAt = real || new Date(firstDue - (preTasks.length - i) * 0.5 * DAY - 2 * HOUR);
+    const completedAt = preAt[i];
     const dueDate = new Date(completedAt.getTime() + 2 * HOUR);
     return fromWorkbook(t, { status:'Completed', dueDate, completedAt, completedBy: t.owner, completedSlaHealth:'Healthy' }); });
   const prog = plan.vis.map((t, i) => {
@@ -581,10 +473,9 @@ SH.ensure = ensure;
    tasks, overseas leg = agent pickup/delivery tasks), plus job open/close.
    ========================================================================== */
 const SVC_NAME = { fcl:'Ocean Freight FCL', lcl:'Ocean Freight LCL', air:'Air Freight', roro:'Ocean Freight Ro-Ro', haul:'Haulage', customs:'Customs Brokerage' };
-const TIER1 = { OI:'Ocean Import', OE:'Ocean Export', AI:'Air Import', AE:'Air Export', RR:'Auto Import', HL:'Haulage' };
 function svcKindOf(label){
   const l = String(label || '').toLowerCase();
-  if (/ro-?ro|vehicle/.test(l)) return 'roro'; if (/air/.test(l)) return 'air'; if (/lcl|consol|groupage/.test(l)) return 'lcl';
+  if (/ro-?ro|vehicle|auto/.test(l)) return 'roro'; if (/air/.test(l)) return 'air'; if (/lcl|consol|groupage/.test(l)) return 'lcl';
   if (/fcl|ocean|sea/.test(l)) return 'fcl'; if (/haul|truck/.test(l)) return 'haul'; if (/custom|clear|brokerage/.test(l)) return 'customs';
   return null;
 }
@@ -601,57 +492,110 @@ function rfqForShipment(s){
   // without a quote only trust the deal's RFQ when it is the same kind of job
   return (D.rfqs || []).filter(x => x.dealId === d.id || (d.rfqIds || []).includes(x.id)).find(x => rfqCompatible(x, s) && (!x.quoteIds || !x.quoteIds.length || !(D.shipments || []).some(o => o !== s && o.quoteId && x.quoteIds.includes(o.quoteId)))) || null;
 }
+/* The workbook's own classifier ("How a shipment is classified", first match wins):
+   1 car by ocean, freight only, not an export → Auto Import (AI-OF-AUTO)
+   2 air → VAAS (VA-AF / H / CBT / AFH / AFCBT / HCBT / FULL, import or export)
+   3 ocean export → OneExport (OE-OF / H / CBT / OFH / OFCBT / HCBT / FULL)
+   4 ocean freight only → FreightSaver (FS-OF)
+   5 import with haulage or customs → OneImport (OI-H / OI-CBT / OI-HCBT; no freight module)
+   6 anything else (e.g. cross-trade landside) → VAAS · Other (VA-OTHER) */
+function workbookCode({ mode, route, car, F, H, C }){
+  const pick = (pre, fr) => F && H && C ? pre + '-FULL' : pre + '-' + [F ? fr : '', H ? 'H' : '', C ? 'CBT' : ''].join('');
+  if (!F && !H && !C) return 'VA-OTHER';
+  if (car && mode === 'ocean' && F && !H && !C && route !== 'export') return 'AI-OF-AUTO';
+  if (mode === 'air') return pick('VA', 'AF') + (route === 'export' ? '-EXPORT' : '-IMPORT');
+  if (route === 'export') return pick('OE', 'OF');
+  if (F && !H && !C) return 'FS-OF';
+  if (route === 'import') return H && C ? 'OI-HCBT' : H ? 'OI-H' : 'OI-CBT';
+  return 'VA-OTHER';
+}
+SH.workbookCode = workbookCode;
 function rfqCombination(r, s){
   const k = svcKindOf(r.service); if (!k) return null;
   const extras = [...(r.additionalServices || []), ...(r.services || [])].map(String);
-  const dir = /export/i.test(r.shipmentType || '') ? 'Export' : /import/i.test(r.shipmentType || '') ? 'Import'
-    : isNg(r.origin) && !isNg(r.destination) ? 'Export' : !isNg(r.origin) && isNg(r.destination) ? 'Import' : (shipmentType(s) === 'Export' ? 'Export' : 'Import');
+  const ngO = isNg(r.origin), ngD = isNg(r.destination);
+  let route = /export/i.test(r.shipmentType || '') ? 'export' : /import/i.test(r.shipmentType || '') ? 'import'
+    : ngO && !ngD ? 'export' : !ngO && ngD ? 'import' : (shipmentType(s) === 'Export' ? 'export' : 'import');
+  if (k === 'haul' && !ngO && !ngD) route = 'cross';
   const F = !['haul','customs'].includes(k);
   const C = k === 'customs' || extras.some(x => /custom|clear|brokerage|nafdac|permit|paar|form m/i.test(x));
-  const localSide = dir === 'Import' ? 'destination' : 'origin';
   let where = null;
   if (k !== 'haul'){
     const hx = extras.filter(x => /haul|truck|pickup|warehouse/i.test(x));
     if (r.haulage && r.haulage.where) where = r.haulage.where;
-    else if (hx.length){ const o = hx.some(x => /origin|pickup/i.test(x)), d = hx.some(x => /destination|warehouse|deliver/i.test(x)); where = o && d ? 'both' : o ? 'origin' : d ? 'destination' : localSide; }
+    else if (hx.length){ const o = hx.some(x => /origin|pickup/i.test(x)), d = hx.some(x => /destination|warehouse|deliver/i.test(x)); where = o && d ? 'both' : o ? 'origin' : d ? 'destination' : (route === 'export' ? 'origin' : 'destination'); }
   }
-  const hLocal = !!where && (where === 'both' || where === localSide), hForeign = !!where && (where === 'both' || where !== localSide);
-  const kind = k === 'haul' ? 'HL' : k === 'roro' ? 'RR' : (k === 'air' || (k === 'customs' && /Air/.test(s.mode))) ? (dir === 'Export' ? 'AE' : 'AI') : (dir === 'Export' ? 'OE' : 'OI');
-  const domestic = k === 'haul' && isNg(r.origin) && isNg(r.destination);
-  const comps = (F ? 'F' : '') + (C ? 'C' : '') + (hLocal || k === 'haul' ? 'H' : '');
+  const H = k === 'haul' || !!where;
+  const mode = k === 'air' || (k === 'customs' && /Air/.test(s.mode)) ? 'air' : 'ocean';
+  const id = workbookCode({ mode, route, car: k === 'roro', F, H, C });
   const label = [SVC_NAME[k], ...(C && k !== 'customs' ? ['Customs Brokerage'] : []), ...(where ? [`Haulage (${where === 'both' ? 'origin & destination' : where})`] : [])].join(' + ');
-  let id = null;
-  if (k === 'haul') id = domestic ? null : 'VA-OTHER';
-  else if (!hForeign) id = Object.keys(COMBOS).find(cid => { const c = COMBOS[cid]; return !cid.startsWith('RFQ-') && c.kind === kind && c.comps === comps && !(c.opts || {}).invoice; }) || null;
-  if (!id){ id = `RFQ-${kind}-${comps || 'X'}${hForeign ? '-X' : ''}${domestic ? '-D' : ''}`; if (!COMBOS[id]) makeCombo(id, TIER1[kind], label, kind, comps, { hForeign, domestic }); }
-  return { id, label, kind, dir, rfqId: r.id };
+  return { id, label, rfqId: r.id };
 }
 SH.rfqCombination = (s) => { const r = rfqForShipment(s); return r ? rfqCombination(r, s) : null; };
-/* Rewrite a shipment's Progress tasks to its RFQ combination. Keeps the state of
-   tasks that stay, adds missing ones as Not Started, files removed ones in
-   s.removedTasks. Returns true only when something changed (idempotent). */
+/* old prototype task names → workbook names (cosmetic renames keep their state) */
+const RENAMED = {
+  'Open job file and confirm service scope': ['File entry and activation','Build shipment on Back Office','Build shipment on platform','Gate 1: open file; assign Clearing Officer; record ETA and free time','Open file; assign Clearing Officer'],
+  'QA check of job file (Gate 1)': ['Gate 1: assign file to the Clearing Officer','Gate 1: open file; assign Clearing Officer; record ETA and free time','Open file; assign Clearing Officer','Assign file to Ops officer'],
+  'Confirm booking with the shipping line': ['Book freight with carrier or origin agent; get booking confirmation','Book vehicle with carrier (RoRo or container); get booking confirmation'],
+  'Book space with the shipping line': ['Place booking; get booking confirmation and ERO'],
+  'Book airline space': ['Book with airline; get booking and AWB number'],
+  'Confirm airline booking with origin agent': ['Book air freight with airline or origin agent; get AWB'],
+  'Receive Form M and PAAR from customer': ['Obtain and validate Form M; check permits','Obtain Form M and apply for PAAR on the customer\'s behalf'],
+  'Upload regulatory permits (NAFDAC / SON)': ['Customer provides pre-shipment documents'],
+  'Register NXP and book export inspection': ['Share NXP / Proforma Invoice','Share NXP / Proforma Invoice and export permits'],
+  'Receive shipping instruction from customer': ['Send CI and PL to Neroli for NESS; get SI from client'],
+  'Collect shipping documents from the shipper': ['Submit SI; get draft BL; customer confirms'],
+  'Confirm haulage rate with vendor': ['Allocate vendor and truck'],
+  'Assign truck and driver': ['Pick up empty container or triangulate','Load containers for dispatch to the warehouse'],
+  'Deliver cargo to consignee': ['Deliver; check seal and cargo; get signed proof of delivery','Deliver cargo to customer'],
+  'Final invoice': ['Issue customer invoice','Issue final invoice'],
+  'Issue final invoice': ['Final invoice','Issue customer invoice'],
+  'Reconcile vendor costs against quote': ['Reconcile costs against quote'],
+  'Inspect vehicles at discharge (VIN check)': ['Collect vehicle documents'],
+};
+/* Rewrite a shipment's Progress tasks to its workbook combination (from its RFQ, or
+   its current service id). Keeps the state of tasks that stay (and of cosmetic
+   renames), adds missing ones as Not Started, files removed ones in s.removedTasks.
+   Returns true only when something changed, so repeated runs are no-ops. */
 function applyCombination(s){
   if (!s || !s.milestones) return false;
-  const r = rfqForShipment(s); if (!r) return false;
-  const c = rfqCombination(r, s); if (!c) return false;
-  const want = COMBOS[c.id].tasks.filter(t => isProgressStage(t.stage));
+  const r = rfqForShipment(s);
+  const c = r ? rfqCombination(r, s) : null;
+  const id = c && COMBOS[c.id] ? c.id : COMBOS[s.serviceId] ? s.serviceId : null;
+  if (!id) return false;
+  const label = c ? c.label : (s.combination || null);
+  const list = comboTasks(s, COMBOS[id]);
+  const want = list.filter(t => isProgressStage(t.stage));
   const have = progress(s);
-  const same = s.serviceId === c.id && have.length === want.length && have.every((m, i) => m.name === want[i].task && m.stage === want[i].stage);
-  if (same){ if (s.combination === c.label && s.rfqId === r.id) return false; s.combination = c.label; s.rfqId = r.id; return true; }
+  const same = s.serviceId === id && have.length === want.length && have.every((m, i) => m.name === want[i].task && m.stage === want[i].stage && m.responsibility === want[i].owner && (m.slaLabel || null) === (want[i].sla || null));
+  if (same){ if ((s.combination || null) === label && (s.rfqId || null) === (r ? r.id : (s.rfqId || null))) return false; s.combination = label; if (r) s.rfqId = r.id; return true; }
   const byName = new Map(have.map(m => [m.name, m]));
+  const wantNames = new Set(want.map(t => t.task));
+  have.forEach(m => { if (wantNames.has(m.name)) return; const to = (RENAMED[m.name] || []).find(n => wantNames.has(n) && !byName.has(n)); if (to){ byName.set(to, m); m.renamedFrom = m.name; } });
   let prevDue = null;
+  const used = new Set();
   const next = want.map(t => {
     const old = byName.get(t.task);
-    if (old){ if (old.no !== t.no) old.no = t.no; if (old.stage !== t.stage) old.stage = t.stage; prevDue = old.dueDate || prevDue; return old; }
+    if (old && !used.has(old)){ used.add(old);
+      Object.assign(old, { name:t.task, no:t.no, stage:t.stage, responsibility:t.owner, module:t.module, slaLabel:t.sla, slaNotSetReason:t.sla_not_set_reason, documents:t.documents || [],
+        expectedOutcome:t.expected_outcome || '', worksWith:t.works_with || [], handsOffTo:t.hands_off_to || [], draft:t.status === 'Draft', condition:t.condition, lekkiVariant:t.lekki_variant });
+      prevDue = old.dueDate || prevDue; return old; }
     const due = new Date(Math.max(prevDue ? prevDue.getTime() + 12 * HOUR : 0, nowMs() + DAY));
     due.setMinutes(due.getMinutes() < 30 ? 0 : 30, 0, 0); prevDue = due;
     return msFromWorkbook(t, { status:'Not Started', dueDate: due, completedBy:'', completedAt:null, completedSlaHealth:null });
   });
-  const dropped = have.filter(m => !want.some(t => t.task === m.name));
+  const dropped = have.filter(m => !used.has(m));
   if (dropped.length) s.removedTasks = [...(s.removedTasks || []), ...dropped.map(m => ({ name:m.name, status:m.status, completedAt:m.completedAt || null, completedBy:m.completedBy || '',
-    flags:(m.flagHistory || []).length, comments:(m.comments || []).length, removedAt:new Date(), reason:`Not part of ${c.label}` }))];
-  s.milestones = [...s.milestones.filter(m => !isProgressStage(m.stage)), ...next];
-  s.serviceId = c.id; s.combination = c.label; s.rfqId = r.id;
+    flags:(m.flagHistory || []).length, comments:(m.comments || []).length, removedAt:new Date(), reason:`Not part of ${COMBOS[id].tier1_product} · ${COMBOS[id].tier2_service_combination}` }))];
+  // Prospecting / Pre-Booking: workbook list, keeping done state by name (all done once a shipment exists)
+  const oldPre = s.milestones.filter(m => !isProgressStage(m.stage)), preByName = new Map(oldPre.map(m => [m.name, m]));
+  const preList = list.filter(t => !isProgressStage(t.stage));
+  const firstDue = next.length && next[0].dueDate ? next[0].dueDate.getTime() : nowMs();
+  const preAt = preTimes(preList, shipTimeline(s), Math.min(firstDue, s.activatedAt ? new Date(s.activatedAt).getTime() + 0.3 * DAY : firstDue));
+  const pre = preList.map((t, i) => { const o = preByName.get(t.task); if (o){ Object.assign(o, { no:t.no, stage:t.stage, responsibility:t.owner, slaLabel:t.sla }); return o; }
+    return msFromWorkbook(t, { status:'Completed', dueDate:new Date(preAt[i].getTime() + 2 * HOUR), completedAt:preAt[i], completedBy:t.owner, completedSlaHealth:'Healthy' }); });
+  s.milestones = [...pre, ...next];
+  s.serviceId = id; s.combination = label; if (r) s.rfqId = r.id;
   return true;
 }
 SH.applyCombination = applyCombination;
@@ -886,9 +830,10 @@ function quoteMode(q){
   return { mode: exp ? 'Ocean Export' : 'Ocean Import', serviceType: /LCL/.test(svc) ? 'LCL' : 'FCL' };
 }
 function defaultCombo(mode, serviceType, svc){
-  if (serviceType === 'Ro-Ro') return 'AI-OF-AUTO';
-  if (/Clearance/.test(svc || '')) return mode === 'Ocean Export' ? 'OE-CBT' : mode === 'Air Import' ? 'VA-CBT-IMPORT' : mode === 'Air Export' ? 'VA-CBT-EXPORT' : 'OI-CBT';
-  return { 'Ocean Import':'OI-HCBT', 'Ocean Export':'OE-OFCBT', 'Air Import':'VA-AFCBT-IMPORT', 'Air Export':'VA-AFCBT-EXPORT', 'Haulage':'VA-OTHER' }[mode];
+  const route = /Export/.test(mode) ? 'export' : /Import/.test(mode) ? 'import' : 'cross';
+  const customs = /Clearance|Customs|Brokerage/i.test(svc || '');
+  if (mode === 'Haulage') return workbookCode({ mode:'ocean', route:'cross', F:false, H:true, C:false });
+  return workbookCode({ mode: /Air/.test(mode) ? 'air' : 'ocean', route, car: serviceType === 'Ro-Ro', F: !customs, H: !customs && route !== 'cross' && serviceType !== 'Ro-Ro' && !/LCL/.test(serviceType || ''), C: customs || (route !== 'cross' && serviceType !== 'Ro-Ro') });
 }
 const portFromRfq = v => { const m = String(v || '').match(/\(([A-Z]{5})\)/); const p = m && PORTS.find(x => x.code === m[1]); return p ? p.name : String(v || '').replace(/,.*$/, ''); };
 const locFromRfq = v => String(v || '').replace(/\s*\([A-Z]{5}\)/, '');
@@ -1141,7 +1086,7 @@ function panePropay(pane, ctx){
 }
 
 /* ---------------- Progress ---------------- */
-const productBadge = s => { const t = productOf(s).tier1; return /Import/.test(t) ? 'OneImport' : /Export/.test(t) ? 'OneExport' : t === 'Haulage' ? 'OneHaulage' : t; };
+const productBadge = s => productOf(s).tier1;
 const OWNER_SHORT = r => String(r || '').replace(/ Manager$/, ' Manager').replace('Customer Success Officer', 'CX Officer').replace('Documentation Officer / Admin', 'Documentation Officer').replace('QA Manager', 'QA Officer');
 const dueStamp = d => d ? `${dmy(d)} • ${hm(d)}` : '—';
 function paneProgress(pane, ctx){
@@ -1177,7 +1122,7 @@ function taskRow(s, m){
   const role = OWNER_SHORT(m.responsibility);
   const ownerCell = isExternal(m.responsibility) ? `<span class="sh-own">External · ${esc(m.responsibility)}</span>`
     : owners.length ? `<span class="sh-own">${esc(owners.map(o => o.name).join(', '))} · ${esc(role)}</span>` : `<span class="sh-own un">Unassigned · ${esc(role)}</span>`;
-  const status = done ? `<span class="chip chip-green sh-chip-sm">Completed</span>${m.completedSlaHealth === 'Breached' ? '<div class="sh-hist bad">After breach</div>' : m.completedSlaHealth === 'At-Risk' ? '<div class="sh-hist warn">While at risk</div>' : ''}` : '<span class="chip chip-blue sh-chip-sm">Not Started</span>';
+  const status = done ? `<span class="chip chip-green sh-chip-sm">Completed</span>${m.completedBy ? `<div class="xs muted">by ${esc(m.completedBy)}${m.autoCompleted ? ' · auto' : ''}</div>` : ''}${m.completedSlaHealth === 'Breached' ? '<div class="sh-hist bad">After breach</div>' : m.completedSlaHealth === 'At-Risk' ? '<div class="sh-hist warn">While at risk</div>' : ''}` : '<span class="chip chip-blue sh-chip-sm">Not Started</span>';
   return `<tr class="${cls}">
     <td><b class="sh-tn">${esc(m.name)}</b>${m.flagged ? ` <span class="chip chip-red sh-chip-xs" title="${flags} blocker flag${flags === 1 ? '' : 's'}">${OP.icon('flag', 10)}${flags}</span>` : ''}${m.draft ? ' <span class="chip chip-gold chip-sq sh-chip-xs" title="Not yet in an SOP: written from the nearest SOP for the team to check">Draft</span>' : ''}</td>
     <td>${ownerCell}</td>
@@ -1496,6 +1441,25 @@ function openTeam(ctx){
 
 /* ---------------- Status ---------------- */
 const NEXT_STATUS = { Pending:['Active','Cancelled'], Active:['Delivered','Cancelled','Pending'], Delivered:['Pending'], Cancelled:['Pending'] };   // back to Pending: rare reset (e.g. re-recording a demo)
+/* the workbook's first job-open task for this combination */
+const JOB_OPEN = ['File entry and activation','Build shipment on Back Office','Build shipment on platform','Gate 1: open file; assign Clearing Officer; record ETA and free time','Open file; assign Clearing Officer','Open job file and confirm service scope'];
+const jobOpenTask = s => { const pr = progress(s); for (const n of JOB_OPEN){ const m = pr.find(x => x.name === n); if (m) return m; } return pr[0] || null; };
+SH.jobOpenTask = jobOpenTask;
+function autoOpenJob(s){
+  const m = jobOpenTask(s); if (!m || m.status === 'Completed') return null;
+  const me = OP.me() || {}, at = now();
+  Object.assign(m, { status:'Completed', completedBy: me.name || 'Operations', completedById: me.id || null, completedAt: at, completedSlaHealth: liveHealth(m.dueDate), autoCompleted: true });
+  m.comments = [...(m.comments || []), { text:'Completed automatically when the shipment went Active', by: me.name || 'Operations', at }];
+  return m;
+}
+function undoAutoOpenJob(s){
+  const m = progress(s).find(x => x.autoCompleted); if (!m) return null;
+  const me = OP.me() || {};
+  Object.assign(m, { status:'Not Started', completedBy:'', completedById:null, completedAt:null, completedSlaHealth:null, autoCompleted:false });
+  m.comments = [...(m.comments || []), { text:'Reopened automatically when the shipment went back to Pending', by: me.name || 'Operations', at: now() }];
+  return m;
+}
+SH.autoOpenJob = autoOpenJob; SH.undoAutoOpenJob = undoAutoOpenJob;
 const canStatus = () => { const p = OP.persona && OP.persona(); return p ? ['ops','hoo','ceo'].includes(p.id) || (p.permissions || []).includes('*') : canEdit(); };
 SH.canStatus = canStatus;
 const NO_STATUS = "Your role can't update shipment status";
@@ -1504,7 +1468,7 @@ function openStatus(ctx){
   if (!canStatus()) return OP.toast(NO_STATUS, 'error');
   const next = NEXT_STATUS[s.status] || [];
   if (!next.length) return OP.toast(`${s.id} is ${s.status} — no further status changes.`, 'error');
-  const what = v => v === 'Active' ? 'Records today as the start date. Ops takes over and the booking step’s SLA clock stops.' : v === 'Delivered' ? 'Records today as the actual delivery date.' : v === 'Pending' ? 'Resets the job to Pending: the recorded start date (and delivery date) are hidden and the booking step’s SLA clock starts again.' : 'Stops all work on this job.';
+  const what = v => v === 'Active' ? `Records today as the start date and completes “${(jobOpenTask(s) || {}).name || 'the job-open task'}” as you. Ops takes over and the booking step’s SLA clock stops.` : v === 'Delivered' ? 'Records today as the actual delivery date.' : v === 'Pending' ? 'Resets the job to Pending: the recorded start date (and delivery date) are hidden and the booking step’s SLA clock starts again.' : 'Stops all work on this job.';
   OP.modal({ title:'Update shipment status', sub:`${s.id} is ${s.status}.`,
     body:`<div class="stack"><div class="field"><label for="sh-st">New status</label><select class="select" id="sh-st">${OP.options(next, next[0])}</select><span class="hint" id="sh-st-hint">${what(next[0])}</span></div>
       <div class="field"><label for="sh-st-note">Note (optional)</label><textarea class="textarea" id="sh-st-note" rows="3" placeholder="Add context for this status change…"></textarea></div></div>`,
@@ -1513,12 +1477,13 @@ function openStatus(ctx){
       const v = root.querySelector('#sh-st').value, note = root.querySelector('#sh-st-note').value.trim();
       const today = OP.fmt.iso(new Date());
       s.status = v;
-      if (v === 'Active'){ s.startDate = today; s.activatedAt = now(); if (s.tracking && s.tracking[0] && !s.tracking.some(t => t.done)) Object.assign(s.tracking[0], { done:true, at:now(), auto:true }); }
+      if (v === 'Active'){ s.startDate = today; s.activatedAt = now(); if (s.tracking && s.tracking[0] && !s.tracking.some(t => t.done)) Object.assign(s.tracking[0], { done:true, at:now(), auto:true }); autoOpenJob(s); }
       if (v === 'Pending'){
         // keep the old dates on record, but hide them from the table and detail page
         (s.previousDates ||= []).push({ startDate: s.startDate || null, actualDeliveryDate: s.actualDeliveryDate || null, resetAt: new Date(), by: OP.me().name });
         s.startDate = null; s.actualDeliveryDate = null; s.activatedAt = null;
         (s.tracking || []).forEach(t => { if (t.auto) { t.done = false; t.at = null; delete t.auto; } });
+        undoAutoOpenJob(s);
       }
       if (v === 'Delivered'){ s.actualDeliveryDate = today; if (!s.startDate) s.startDate = today; }
       s.statusLog.push({ status:v, note, by:OP.me().name, at:new Date() });

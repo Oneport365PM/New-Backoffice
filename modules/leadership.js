@@ -135,7 +135,10 @@ const STAGES = ['Prospect','Pre-Booking','Booking','Post Booking'];
 const SEG_W = [16, 23, 23, 38];
 const DONE_ST = st => st === 'done' || st === 'late';
 const teamOf = role => /Sales/.test(role || '') ? 'Sales' : /Pricing|Commercial/.test(role || '') ? 'Commercial' : /Finance/.test(role || '') ? 'Finance' : (role === 'Customer' || /external/.test(role || '')) ? 'Customer' : 'Operations';
-const PRE_SHORT = { 'Log enquiry and qualify the lead':'Customer contacted', 'Run customer finance review':'Finance review', 'Request rates from pricing':'RFQ', 'Issue quote to customer':'Quote issued', 'Receive quote acceptance and hand over to Ops':'Quote accepted' };
+const PRE_SHORT = { 'Customer qualified (check 1)':'Finance review', 'Customer qualified (check 2)':'Qualified', 'RFQ logged':'RFQ', 'RFQ: confirm scope (compliant or controlled)':'RFQ',
+  'Quote sent to customer':'Quote issued', 'Credit and terms':'Credit & payment terms',
+  'Accept or reject quote; move accepted job to Ops stage':'Quote accepted', 'Accept or reject quote on Logitude / BO 2.0; move accepted job to Ops stage':'Quote accepted',
+  'Accept or reject quote (compliant, benchmark or compromise); move accepted job to Ops stage':'Quote accepted' };
 const pad2 = n => String(n).padStart(2, '0');
 function stamp(d){ d = OP.fmt.toDate(d); if (!d || isNaN(d)) return '—'; const t = d.getHours() || d.getMinutes() ? `, ${pad2(d.getHours())}:${pad2(d.getMinutes())}` : ''; return d.toLocaleDateString('en-GB', { day:'numeric', month:'short' }) + t; }
 const uname = id => (OP.user(id) || {}).name || '—';
@@ -164,7 +167,7 @@ function recordsFor(deal, s){
 }
 const ESC_MAP = {
   'Customer contacted': [['opp','deal']], 'Qualified': [['qualify','deal'],['review','deal']], 'Finance review': [['qualify','deal'],['review','deal']],
-  'RFQ': [['rfq','deal']], 'Rate request': [['quote','rfq']], 'Margin gate': [['margin','quote']], 'Quote issued': [['quote','rfq'],['approve','quote']],
+  'RFQ': [['rfq','deal']], 'Rate request': [['quote','rfq']], 'Quoting': [['quote','rfq']], 'Margin gate': [['margin','quote']], 'Quote issued': [['quote','rfq'],['approve','quote']],
   'Quote accepted': [['accept','quote']], 'Credit & payment terms': [['credit','quote']], 'Job opened': [['booking','ship']], 'Booking': [['booking','ship']],
 };
 function escInfo(name, ids){
@@ -225,7 +228,7 @@ function shipmentModel(s){
   const preSteps = stages[1].steps, lastPre = preSteps.length ? preSteps[preSteps.length - 1].at : null;
   const opened = s.activatedAt || OP.fmt.toDate(s.created);
   const creditAt = lastPre && opened ? new Date(lastPre.getTime() + Math.max(0, opened - lastPre) / 2) : opened;
-  preSteps.push({ name:'Credit & payment terms', team:'Finance', owner:'Finance', status:'done', at:creditAt, href: deal ? OP.link('crm', 'deal', deal.id) : null, tasks:[] });
+  // 'Credit and terms' comes from the workbook's Pre-Booking list
   const ids = recordsFor(deal, s);
   stages.forEach(st => applyEsc(st.steps, ids));
   const rfqRec = rfqId ? OP.rfq(rfqId) : deal && (deal.rfqIds || []).map(OP.rfq).filter(Boolean).slice(-1)[0];
