@@ -5903,6 +5903,10 @@ const LIB = {
   'Inspect vehicles at discharge (VIN check)': ['Clearing Officer','Shipments',null,['Vehicle inspection report'],'Every VIN matched to the manifest and damage recorded',['Terminal Operator (external)'],['Clearing Officer'],{draft:true, slaNotSetReason:'Depends on terminal discharge schedule'}],
   'Load trucks at origin terminal': ['Transport Officer','Shipments','Within 24 hours of truck assignment',['Waybill'],'Cargo loaded and sealed',['Terminal Operator (external)'],['Clearing Officer']],
   'Clear border at Kraké / Seme': ['Clearing Officer','Shipments',null,['ECOWAS transit declaration'],'Trucks cleared at the border without demurrage',['Transport Officer'],['Transport Officer'],{draft:true, slaNotSetReason:'Border dwell time not yet agreed'}],
+  'Arrange origin pickup with overseas agent': ['Vendor Manager','Shipments','Within 24 hours of booking',['Pickup order'],'Overseas agent confirms the pickup date and truck at origin',['Operations Manager'],['Operations Manager']],
+  'Confirm origin pickup and cargo receipt': ['Customer Success Officer','Shipments','Within 24 hours of pickup',['Cargo receipt'],'Cargo collected from the shipper and received at the origin terminal',['Vendor Manager'],['Operations Manager']],
+  'Arrange destination delivery with overseas agent': ['Vendor Manager','Shipments','Before vessel or flight arrival',['Delivery order'],'Overseas agent booked to deliver to the consignee',['Operations Manager'],['Customer Success Officer']],
+  'Confirm delivery to consignee at destination': ['Customer Success Officer','Shipments','Within 48 hours of arrival',['Proof of delivery'],'Consignee signs for the cargo at destination',['Vendor Manager'],['Finance']],
   'Deliver cargo to consignee': ['Transport Officer','Shipments','Within 48 hours of release',['Waybill','Delivery Order'],'Cargo delivered and signed for by the consignee',['Customer'],['Transport Manager']],
   'Return empty; get EIR; claim deposit refund': ['Transport Manager','Expenses','Within free days of delivery',['EIR'],'Empty returned, EIR filed and deposit refund claimed',['Finance'],['Finance']],
   'Obtain waybill from driver': ['Transport Officer','Documents','Within 24 hours of delivery',['Waybill'],'Signed waybill on file',['Transport Manager'],['Finance']],
@@ -5926,10 +5930,16 @@ function composeTasks(kind, comps, opts={}){
   const ocean = ['OI','OE','RR'].includes(kind), imp = ['OI','AI','RR'].includes(kind);
   const B = ['Open job file and confirm service scope'], P = [];
   if (kind === 'HL'){
-    B.push('Confirm haulage rate with vendor','Assign truck and driver','Prepare ECOWAS transit documents','QA check of job file (Gate 1)');
-    P.push('Load trucks at origin terminal','Clear border at Kraké / Seme','Deliver cargo to consignee','Obtain waybill from driver','Reconcile vendor costs against quote','Final invoice');
+    if (opts.domestic){
+      B.push('Confirm haulage rate with vendor','Assign truck and driver','QA check of job file (Gate 1)');
+      P.push('Load trucks at origin terminal','Deliver cargo to consignee','Obtain waybill from driver','Reconcile vendor costs against quote','Issue final invoice');
+    } else {
+      B.push('Confirm haulage rate with vendor','Assign truck and driver','Prepare ECOWAS transit documents','QA check of job file (Gate 1)');
+      P.push('Load trucks at origin terminal','Clear border at Kraké / Seme','Deliver cargo to consignee','Obtain waybill from driver','Reconcile vendor costs against quote','Final invoice');
+    }
     return { B, P };
   }
+  const X = !!opts.hForeign;
   if (F){
     if (kind === 'OI' || kind === 'RR') B.push('Confirm booking with the shipping line','Collect shipping documents from the shipper');
     if (kind === 'OE') B.push('Receive shipping instruction from customer','Book space with the shipping line');
@@ -5938,8 +5948,10 @@ function composeTasks(kind, comps, opts={}){
   }
   if (C){ if (imp) B.push('Receive Form M and PAAR from customer','Upload regulatory permits (NAFDAC / SON)'); else B.push('Register NXP and book export inspection'); }
   if (H) B.push('Confirm haulage rate with vendor','Assign truck and driver');
+  if (X) B.push(imp ? 'Arrange origin pickup with overseas agent' : 'Arrange destination delivery with overseas agent');
   B.push('QA check of job file (Gate 1)');
   if (imp){
+    if (X) P.push('Confirm origin pickup and cargo receipt');
     if (F) P.push(ocean ? 'Track vessel; send ETA updates to customer' : 'Track flight; send ETA to customer');
     if (!C) P.push('Arrival notice to consignee');
     if (C) P.push(ocean ? 'Clear cargo: FA, IA, exit note, gate pass' : 'Obtain exit and gate pass');
@@ -5959,6 +5971,7 @@ function composeTasks(kind, comps, opts={}){
     if (F) P.push(ocean ? 'Loading on vessel' : 'Confirm flight departure to customer');
     if (F) P.push(ocean ? 'Obtain and pay freight invoice' : 'Obtain airline invoice and pay');
     if (F && ocean) P.push('Approve and dispatch OBL / FECD to shipper');
+    if (X) P.push('Confirm delivery to consignee at destination');
     if (C) P.push('Reconcile vendor costs against quote');
     if (H) P.push('Obtain waybill from driver');
     P.push(opts.invoice || 'Issue final invoice');
@@ -5999,7 +6012,7 @@ const COMBO_DEFS = [
 ];
 const SPAN = { OI:21, RR:21, OE:14, AI:5, AE:4, HL:4 };
 const COMBOS = {};
-COMBO_DEFS.forEach(([id, tier1, tier2, kind, comps, opts={}]) => {
+function makeCombo(id, tier1, tier2, kind, comps, opts={}){
   const { B, P } = composeTasks(kind, comps.split(''), opts);
   let no = 0;
   const mk = (stage, name) => { const L = LIB[name]; const x = L[7] || {};
@@ -6012,8 +6025,10 @@ COMBO_DEFS.forEach(([id, tier1, tier2, kind, comps, opts={}]) => {
   COMBOS[id] = { service_id:id, tier1_product:tier1, tier2_service_combination:tier2, kind, direction: KIND_DIR[kind],
     source_status: opts.draft ? 'Draft — written from the nearest SOP' : 'SOP signed off',
     end_to_end_sla: opts.draft ? null : { clock_starts:{ task_no: post[0].no }, clock_stops:{ task_no: stop.no }, range_calendar_days:{ min: Math.round(SPAN[kind]*0.6), max: SPAN[kind] } },
-    tasks };
-});
+    tasks, comps, opts };
+  return COMBOS[id];
+}
+COMBO_DEFS.forEach(([id, tier1, tier2, kind, comps, opts={}]) => makeCombo(id, tier1, tier2, kind, comps, opts));
 D.serviceWorkbook = { service_combinations: Object.values(COMBOS) };
 SH.COMBOS = COMBOS;
 
@@ -6126,6 +6141,10 @@ function shipTimeline(s){
   return tl;
 }
 
+const msFromWorkbook = (t, extra) => Object.assign({ id: makeId('ms'), no: t.no, stage: t.stage, name: t.task, responsibility: t.owner, module: t.module, slaLabel: t.sla,
+  slaNotSetReason: t.sla_not_set_reason, documents: t.documents || [], expectedOutcome: t.expected_outcome || '', worksWith: t.works_with || [], handsOffTo: t.hands_off_to || [],
+  draft: t.status === 'Draft', condition: t.condition, lekkiVariant: t.lekki_variant, comment: '', flagged: false, flagHistory: [], comments: [] }, extra);
+
 /* ---------------- shipment detail builder ---------------- */
 const TRANSSHIP = s => /China|Singapore|India|Hong Kong/.test(s.origin) ? 'Port Klang, Malaysia' : /USA|Brazil/.test(s.origin) ? 'Algeciras, Spain' : 'Tanger Med, Morocco';
 function buildTracking(s, seed){
@@ -6164,9 +6183,7 @@ function buildDetail(s, cfg, seed){
   s.responsibilities = assignResponsibilities(ids, seed);
   const plan = planDates(combo, cfg.done, cfg.lead);
   const completedCount = Math.min(cfg.done, plan.vis.length);
-  const fromWorkbook = (t, extra) => Object.assign({ id: makeId('ms'), no: t.no, stage: t.stage, name: t.task, responsibility: t.owner, module: t.module, slaLabel: t.sla,
-    slaNotSetReason: t.sla_not_set_reason, documents: t.documents || [], expectedOutcome: t.expected_outcome || '', worksWith: t.works_with || [], handsOffTo: t.hands_off_to || [],
-    draft: t.status === 'Draft', condition: t.condition, lekkiVariant: t.lekki_variant, comment: '', flagged: false, flagHistory: [], comments: [] }, extra);
+  const fromWorkbook = msFromWorkbook;
   const preTasks = combo.tasks.filter(t => !isProgressStage(t.stage));
   const tl = shipTimeline(s);
   // Booking must start after the last Pre-Booking step: shift the plan later if needed
@@ -6314,9 +6331,111 @@ function ensure(s){
   buildDetail(s, { done:0, lead:1, activatedAt: s.status === 'Active' ? now() : null, docs:0 }, D.shipments.indexOf(s) + 3);
   if (!s.activatedAt && s.status !== 'Active') s.activatedAt = null;
   s.tracking.forEach(t => { t.done = false; t.at = null; });
+  try { applyCombination(s); } catch(e){ console.error(e); }
   return s;
 }
 SH.ensure = ensure;
+
+/* ==========================================================================
+   RFQ job combination → Service Delivery tasks
+   The tasks are exactly the workbook blocks for the combination chosen on the
+   RFQ: freight (ocean FCL/LCL, Ro-Ro, air; import or export), customs
+   brokerage when selected, haulage when selected (Nigerian leg = trucking
+   tasks, overseas leg = agent pickup/delivery tasks), plus job open/close.
+   ========================================================================== */
+const SVC_NAME = { fcl:'Ocean Freight FCL', lcl:'Ocean Freight LCL', air:'Air Freight', roro:'Ocean Freight Ro-Ro', haul:'Haulage', customs:'Customs Brokerage' };
+const TIER1 = { OI:'Ocean Import', OE:'Ocean Export', AI:'Air Import', AE:'Air Export', RR:'Auto Import', HL:'Haulage' };
+function svcKindOf(label){
+  const l = String(label || '').toLowerCase();
+  if (/ro-?ro|vehicle/.test(l)) return 'roro'; if (/air/.test(l)) return 'air'; if (/lcl|consol|groupage/.test(l)) return 'lcl';
+  if (/fcl|ocean|sea/.test(l)) return 'fcl'; if (/haul|truck/.test(l)) return 'haul'; if (/custom|clear|brokerage/.test(l)) return 'customs';
+  return null;
+}
+const isNg = v => /Nigeria|Lagos|Apapa|Tin Can|Onne|Lekki|Port Harcourt|Abuja|Kano|Ogun|Agbara|\bNG[A-Z]{3}\b/i.test(String(v || ''));
+function rfqCompatible(r, s){
+  const k = svcKindOf(r.service); if (!k) return false;
+  if (k === 'air') return /Air/.test(s.mode); if (k === 'haul') return s.mode === 'Haulage'; return /Ocean/.test(s.mode);
+}
+function rfqForShipment(s){
+  const q = s.quoteId && OP.quote(s.quoteId), r = q && OP.rfq(q.rfqId);
+  if (r) return r;
+  if (s.rfqId && OP.rfq(s.rfqId)) return OP.rfq(s.rfqId);
+  const d = s.dealId && OP.deal(s.dealId); if (!d) return null;
+  // without a quote only trust the deal's RFQ when it is the same kind of job
+  return (D.rfqs || []).filter(x => x.dealId === d.id || (d.rfqIds || []).includes(x.id)).find(x => rfqCompatible(x, s) && (!x.quoteIds || !x.quoteIds.length || !(D.shipments || []).some(o => o !== s && o.quoteId && x.quoteIds.includes(o.quoteId)))) || null;
+}
+function rfqCombination(r, s){
+  const k = svcKindOf(r.service); if (!k) return null;
+  const extras = [...(r.additionalServices || []), ...(r.services || [])].map(String);
+  const dir = /export/i.test(r.shipmentType || '') ? 'Export' : /import/i.test(r.shipmentType || '') ? 'Import'
+    : isNg(r.origin) && !isNg(r.destination) ? 'Export' : !isNg(r.origin) && isNg(r.destination) ? 'Import' : (shipmentType(s) === 'Export' ? 'Export' : 'Import');
+  const F = !['haul','customs'].includes(k);
+  const C = k === 'customs' || extras.some(x => /custom|clear|brokerage|nafdac|permit|paar|form m/i.test(x));
+  const localSide = dir === 'Import' ? 'destination' : 'origin';
+  let where = null;
+  if (k !== 'haul'){
+    const hx = extras.filter(x => /haul|truck|pickup|warehouse/i.test(x));
+    if (r.haulage && r.haulage.where) where = r.haulage.where;
+    else if (hx.length){ const o = hx.some(x => /origin|pickup/i.test(x)), d = hx.some(x => /destination|warehouse|deliver/i.test(x)); where = o && d ? 'both' : o ? 'origin' : d ? 'destination' : localSide; }
+  }
+  const hLocal = !!where && (where === 'both' || where === localSide), hForeign = !!where && (where === 'both' || where !== localSide);
+  const kind = k === 'haul' ? 'HL' : k === 'roro' ? 'RR' : (k === 'air' || (k === 'customs' && /Air/.test(s.mode))) ? (dir === 'Export' ? 'AE' : 'AI') : (dir === 'Export' ? 'OE' : 'OI');
+  const domestic = k === 'haul' && isNg(r.origin) && isNg(r.destination);
+  const comps = (F ? 'F' : '') + (C ? 'C' : '') + (hLocal || k === 'haul' ? 'H' : '');
+  const label = [SVC_NAME[k], ...(C && k !== 'customs' ? ['Customs Brokerage'] : []), ...(where ? [`Haulage (${where === 'both' ? 'origin & destination' : where})`] : [])].join(' + ');
+  let id = null;
+  if (k === 'haul') id = domestic ? null : 'VA-OTHER';
+  else if (!hForeign) id = Object.keys(COMBOS).find(cid => { const c = COMBOS[cid]; return !cid.startsWith('RFQ-') && c.kind === kind && c.comps === comps && !(c.opts || {}).invoice; }) || null;
+  if (!id){ id = `RFQ-${kind}-${comps || 'X'}${hForeign ? '-X' : ''}${domestic ? '-D' : ''}`; if (!COMBOS[id]) makeCombo(id, TIER1[kind], label, kind, comps, { hForeign, domestic }); }
+  return { id, label, kind, dir, rfqId: r.id };
+}
+SH.rfqCombination = (s) => { const r = rfqForShipment(s); return r ? rfqCombination(r, s) : null; };
+/* Rewrite a shipment's Progress tasks to its RFQ combination. Keeps the state of
+   tasks that stay, adds missing ones as Not Started, files removed ones in
+   s.removedTasks. Returns true only when something changed (idempotent). */
+function applyCombination(s){
+  if (!s || !s.milestones) return false;
+  const r = rfqForShipment(s); if (!r) return false;
+  const c = rfqCombination(r, s); if (!c) return false;
+  const want = COMBOS[c.id].tasks.filter(t => isProgressStage(t.stage));
+  const have = progress(s);
+  const same = s.serviceId === c.id && have.length === want.length && have.every((m, i) => m.name === want[i].task && m.stage === want[i].stage);
+  if (same){ if (s.combination === c.label && s.rfqId === r.id) return false; s.combination = c.label; s.rfqId = r.id; return true; }
+  const byName = new Map(have.map(m => [m.name, m]));
+  let prevDue = null;
+  const next = want.map(t => {
+    const old = byName.get(t.task);
+    if (old){ if (old.no !== t.no) old.no = t.no; if (old.stage !== t.stage) old.stage = t.stage; prevDue = old.dueDate || prevDue; return old; }
+    const due = new Date(Math.max(prevDue ? prevDue.getTime() + 12 * HOUR : 0, nowMs() + DAY));
+    due.setMinutes(due.getMinutes() < 30 ? 0 : 30, 0, 0); prevDue = due;
+    return msFromWorkbook(t, { status:'Not Started', dueDate: due, completedBy:'', completedAt:null, completedSlaHealth:null });
+  });
+  const dropped = have.filter(m => !want.some(t => t.task === m.name));
+  if (dropped.length) s.removedTasks = [...(s.removedTasks || []), ...dropped.map(m => ({ name:m.name, status:m.status, completedAt:m.completedAt || null, completedBy:m.completedBy || '',
+    flags:(m.flagHistory || []).length, comments:(m.comments || []).length, removedAt:new Date(), reason:`Not part of ${c.label}` }))];
+  s.milestones = [...s.milestones.filter(m => !isProgressStage(m.stage)), ...next];
+  s.serviceId = c.id; s.combination = c.label; s.rfqId = r.id;
+  return true;
+}
+SH.applyCombination = applyCombination;
+function recomputeCombinations(){
+  let n = 0;
+  (D.shipments || []).forEach(s => { ensure(s); if (applyCombination(s)) n++; });
+  return n;
+}
+SH.recomputeCombinations = recomputeCombinations;
+let recomputing = false;
+function recomputeAndRefresh(){
+  if (recomputing) return; recomputing = true;
+  try {
+    const n = recomputeCombinations();
+    if (n){ OP.queueSave && OP.queueSave(); const mod = OP.current && OP.current.mod;
+      if ((mod === 'shipments' || mod === 'leadership') && !document.querySelector('.op-overlay,.op-drawer-wrap')) OP.refresh(); }
+  } finally { recomputing = false; }
+}
+setTimeout(recomputeAndRefresh, 0);                       // after every module has loaded its seed RFQs
+try { OP.sync && OP.sync.whenReady && OP.sync.whenReady.then(() => setTimeout(recomputeAndRefresh, 0)); } catch(e){}
+OP.on('data', p => { if (p && ['rfq','quote','shipment','deal','restore'].includes(p.type)) setTimeout(recomputeAndRefresh, 0); });
 const ensureAll = () => D.shipments.forEach(ensure);
 SH.ensureAll = ensureAll;
 
@@ -6614,6 +6733,7 @@ function openCreate(kind){
       D.shipments.push(s);
       buildDetail(s, { done:0, lead:1, activatedAt:null, docs:0 }, D.shipments.length + 2);
       s.tracking.forEach(t => { t.done = false; t.at = null; });
+      applyCombination(s);
       close();
       emitShip(id);
       OP.notify({ text:`Shipment ${id} opened for ${s.customer}.`, href:OP.link('shipments', id) });
@@ -6795,7 +6915,7 @@ function paneProgress(pane, ctx){
   pane.innerHTML = `<div class="sh-prog">
     <div class="card sh-sd">
       <div class="sh-sd-head"><div><h3>Service Delivery</h3><p>Milestones for this shipment. Completion is logged manually.</p></div>
-        <span class="sh-prodbadge" title="${esc(p.tier1)} · ${esc(p.tier2)}">${esc(productBadge(s))}</span></div>
+        <span class="sh-prodbadge" title="${esc(s.combination || (p.tier1 + ' · ' + p.tier2))}">${esc(productBadge(s))}</span></div>
       <div class="table-wrap sh-tablebox"><table class="tbl sh-tasks">
         <thead><tr><th>Task</th><th>Owner</th><th>Due Date &amp; Time</th><th>Status</th><th>Actions</th></tr></thead>
         <tbody>${tasks.map(m => taskRow(s, m)).join('') || emptyRow(5, 'No milestones for this shipment.')}</tbody></table></div>
