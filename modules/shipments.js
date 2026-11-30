@@ -375,7 +375,7 @@ function buildTracking(s, seed){
   else if (k === 'AI' || k === 'AE') tpl = [T('Haulage','Cargo picked up from shipper',s.origin),T('Terminal','Received at export warehouse',s.pol),T('Flight','Flight departed',s.pol),T('Flight','Flight arrived',s.pod),T('Terminal','Released from import warehouse',s.pod),T('Haulage','Delivered to consignee',s.destination)];
   else tpl = [T('Haulage','Trucks loaded at origin terminal',s.pol),T('Haulage','Departed origin',s.origin),T('Terminal','Border crossing · Sanvee Condji / Hillacondji','Togo–Benin border'),T('Haulage','Arrived at destination',s.destination),T('Haulage','Cargo offloaded at consignee',s.destination)];
   const ratio = cfg => { const pr = progress(s); return pr.length ? pr.filter(m => m.status === 'Completed').length / pr.length : 0; };
-  const count = (s.status === 'Delivered' || s.status === 'Completed') ? tpl.length : s.status === 'Cancelled' ? 1 : Math.max(1, Math.min(tpl.length - 1, Math.round(ratio() * (tpl.length - 1)) + (seed % 2)));
+  const count = (s.status === 'Delivered' || s.status === 'Completed') ? tpl.length : s.status === 'Cancelled' ? 1 : s.status === 'Pending' ? 0 : Math.max(1, Math.min(tpl.length - 1, Math.round(ratio() * (tpl.length - 1)) + (seed % 2)));
   const gap = /Ocean/.test(s.mode) ? 2.5 * DAY : 9 * HOUR;
   return tpl.map((t, i) => Object.assign(t, { done: i < count, at: i < count ? new Date(nowMs() - (count - i) * gap) : null }));
 }
@@ -1021,54 +1021,49 @@ function panePropay(pane, ctx){
 }
 
 /* ---------------- Progress ---------------- */
+const productBadge = s => { const t = productOf(s).tier1; return /Import/.test(t) ? 'OneImport' : /Export/.test(t) ? 'OneExport' : t === 'Haulage' ? 'OneHaulage' : t; };
+const OWNER_SHORT = r => String(r || '').replace(/ Manager$/, ' Manager').replace('Customer Success Officer', 'CX Officer').replace('Documentation Officer / Admin', 'Documentation Officer').replace('QA Manager', 'QA Officer');
+const dueStamp = d => d ? `${dmy(d)} • ${hm(d)}` : '—';
 function paneProgress(pane, ctx){
   const s = ctx.s, p = productOf(s);
-  const rows = [];
-  PROGRESS_STAGES.forEach(stage => {
-    const ms = s.milestones.filter(m => m.stage === stage); if (!ms.length) return;
-    const done = ms.filter(m => m.status === 'Completed').length;
-    rows.push(`<tr class="sh-stage-row"><td colspan="5"><span class="stage-no ${done === ms.length ? 'dark' : ''}">${stage === 'Booking' ? 1 : 2}</span><b>${stage}</b><span class="small muted">${done} of ${ms.length} done</span></td></tr>`);
-    ms.forEach(m => rows.push(taskRow(s, m)));
-  });
-  const tr = s.tracking;
+  const tasks = progress(s).slice().sort((a, b) => a.no - b.no);
+  const tr = s.tracking || [];
+  const tracked = tr.some(ev => ev.done);
   pane.innerHTML = `<div class="sh-prog">
-    <div class="card">
-      <div class="card-head"><div><h3>Service Delivery</h3><div class="small muted">Booking and Post-Booking tasks for this service combination, from the OnePort Service Workbook. Completion is logged manually.</div></div>
-        <span class="chip chip-grey chip-sq">${esc(p.tier1)} · ${esc(p.tier2)}</span></div>
-      <div class="sh-legend small"><span><i class="sh-bar bad"></i>Breached</span><span><i class="sh-bar warn"></i>At risk (due within 2 days)</span><span>${OP.icon('flag', 12)} Blocker flagged</span></div>
-      <div class="table-wrap sh-flat"><table class="tbl sh-tasks">
-        <thead><tr><th>Task</th><th>Owner</th><th>Due Date &amp; Time</th><th>Status</th><th class="actions">Actions</th></tr></thead>
-        <tbody>${rows.join('')}</tbody></table></div>
+    <div class="card sh-sd">
+      <div class="sh-sd-head"><div><h3>Service Delivery</h3><p>Milestones for this shipment. Completion is logged manually.</p></div>
+        <span class="sh-prodbadge" title="${esc(p.tier1)} · ${esc(p.tier2)}">${esc(productBadge(s))}</span></div>
+      <div class="table-wrap sh-tablebox"><table class="tbl sh-tasks">
+        <thead><tr><th>Task</th><th>Owner</th><th>Due Date &amp; Time</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>${tasks.map(m => taskRow(s, m)).join('') || emptyRow(5, 'No milestones for this shipment.')}</tbody></table></div>
     </div>
-    <div class="card card-pad">
-      <div class="card-title" style="margin-bottom:2px">Shipment Tracking</div>
-      <div class="xs muted" style="margin-bottom:18px">Powered by <b class="ink2">OneTrack365</b></div>
-      <div class="sh-timeline">${tr.map((ev, i) => `
+    <div class="card sh-trk">
+      <h3>Shipment Tracking</h3>
+      <div class="sh-trk-sub">Powered by <b>OneTrack365</b></div>
+      ${tracked ? `<div class="sh-timeline">${tr.map((ev, i) => `
         <div class="sh-tl ${ev.done ? '' : 'pending'}">
           <div class="sh-tl-rail"><span class="sh-tl-dot">${OP.icon(SRC_ICON[ev.source], 13)}</span>${i < tr.length - 1 ? '<span class="sh-tl-line"></span>' : ''}</div>
           <div class="sh-tl-body"><div class="row-tight" style="flex-wrap:wrap"><span class="chip chip-sq sh-chip-sm ${SRC_TAG[ev.source]}">${ev.source}</span><span class="sh-tl-title">${esc(ev.label)}</span></div>
             <div class="xs muted">${esc(ev.location || '—')} · ${ev.at ? fmtDT(ev.at) : 'Pending'}</div></div>
-        </div>`).join('')}</div>
+        </div>`).join('')}</div>`
+      : `<div class="sh-trk-empty">${OP.icon('box', 30, 1.4)}<b>No shipments yet</b><span>Your tracked shipments will appear here</span></div>`}
     </div></div>`;
 }
 function taskRow(s, m){
   const owners = resolveOwners(s, m.responsibility), done = m.status === 'Completed';
   const live = done ? null : liveHealth(m.dueDate);
   const cls = !done && live === 'Breached' ? 'sh-breached' : !done && live === 'At-Risk' ? 'sh-atrisk' : '';
-  const hist = done && m.completedSlaHealth === 'Breached' ? '<div class="sh-hist bad">After breach</div>' : done && m.completedSlaHealth === 'At-Risk' ? '<div class="sh-hist warn">Completed while at risk</div>' : '';
   const flags = (m.flagHistory || []).length;
-  const ownerCell = (isExternal(m.responsibility) ? '<span class="chip chip-grey chip-sq sh-chip-sm">External</span>'
-    : owners.length ? `<div class="sh-owners">${owners.map(o => `<span class="who">${OP.avatar(o)}<span class="nm">${esc(o.name.split(' ')[0])}</span></span>`).join('')}</div>` : '<span class="sh-unassigned">Unassigned</span>')
-    + `<div class="xs muted" style="margin-top:4px">${esc(m.responsibility)}</div>`;
+  const role = OWNER_SHORT(m.responsibility);
+  const ownerCell = isExternal(m.responsibility) ? `<span class="sh-own">External · ${esc(m.responsibility)}</span>`
+    : owners.length ? `<span class="sh-own">${esc(owners.map(o => o.name).join(', '))} · ${esc(role)}</span>` : `<span class="sh-own un">Unassigned · ${esc(role)}</span>`;
+  const status = done ? `<span class="chip chip-green sh-chip-sm">Completed</span>${m.completedSlaHealth === 'Breached' ? '<div class="sh-hist bad">After breach</div>' : m.completedSlaHealth === 'At-Risk' ? '<div class="sh-hist warn">While at risk</div>' : ''}` : '<span class="chip chip-blue sh-chip-sm">Not Started</span>';
   return `<tr class="${cls}">
-    <td><div class="sh-tname"><span class="sh-tno">${m.no}</span><div><b>${esc(m.name)}</b>${m.draft ? ' <span class="chip chip-gold chip-sq sh-chip-xs" title="Not yet in an SOP: written from the nearest SOP for the team to check">Draft</span>' : ''}${m.flagged ? ` <span class="chip chip-red sh-chip-xs">${OP.icon('flag', 10)}${flags} flag${flags === 1 ? '' : 's'}</span>` : ''}
-      ${m.condition ? `<div class="xs muted">Only if: ${esc(m.condition)}</div>` : ''}</div></div></td>
+    <td><b class="sh-tn">${esc(m.name)}</b>${m.flagged ? ` <span class="chip chip-red sh-chip-xs" title="${flags} blocker flag${flags === 1 ? '' : 's'}">${OP.icon('flag', 10)}${flags}</span>` : ''}${m.draft ? ' <span class="chip chip-gold chip-sq sh-chip-xs" title="Not yet in an SOP: written from the nearest SOP for the team to check">Draft</span>' : ''}</td>
     <td>${ownerCell}</td>
-    <td class="nowrap"><div class="${cls ? 'strong' : ''}">${fmtDue(m.dueDate)}</div><div class="xs muted sh-sla">${m.slaLabel ? esc(m.slaLabel) : 'SLA not set'}</div></td>
-    <td>${done ? OP.chip('Completed', 'green') : OP.chip('Not Started', 'grey')}${hist}</td>
-    <td class="actions"><div class="row-tight" style="justify-content:flex-end">
-      ${done ? `<span class="green" title="Completed">${OP.icon('check', 18, 2.4)}</span>` : `<button class="btn btn-outline btn-xs" data-act="task" data-id="${m.id}" ${gate()}>Mark Complete</button>`}
-      <button class="btn btn-ghost btn-icon" data-act="task" data-id="${m.id}" title="View task details" aria-label="View task details">${OP.icon('eye', 16)}</button></div></td>
+    <td class="nowrap"><div>${dueStamp(m.dueDate)}</div><div class="xs muted sh-sla">${m.slaLabel ? esc(m.slaLabel) : 'SLA not set'}</div></td>
+    <td>${status}</td>
+    <td><button class="btn btn-ghost btn-icon sh-eye" data-act="task" data-id="${m.id}" title="View task details" aria-label="View ${esc(m.name)}">${OP.icon('eye', 17)}</button></td>
   </tr>`;
 }
 
@@ -1398,7 +1393,7 @@ function openStatus(ctx){
       const v = root.querySelector('#sh-st').value, note = root.querySelector('#sh-st-note').value.trim();
       const today = OP.fmt.iso(new Date());
       s.status = v;
-      if (v === 'Active'){ s.startDate = today; s.activatedAt = now(); }
+      if (v === 'Active'){ s.startDate = today; s.activatedAt = now(); if (s.tracking && s.tracking[0] && !s.tracking.some(t => t.done)) Object.assign(s.tracking[0], { done:true, at:now() }); }
       if (v === 'Delivered'){ s.actualDeliveryDate = today; if (!s.startDate) s.startDate = today; }
       s.statusLog.push({ status:v, note, by:OP.me().name, at:new Date() });
       close(); emitShip(s.id); refreshDetail(ctx);
