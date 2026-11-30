@@ -298,9 +298,17 @@ function track(r){
   if (r.lost) return `<div class="ld-track lost">${SEG_W.map((w, i) => `<span class="ld-seg" style="flex:${w}">${i === 0 ? `<span class="ld-lostchip">${OP.icon('x', 12, 2.6)}${esc(r.kind === 'deal' ? 'Lost' : r.lostLabel)}</span>` : ''}</span>`).join('')}</div>`;
   return `<div class="ld-track">${r.stages.map((st, i) => `<span class="ld-seg ${st.state}" style="flex:${SEG_W[i]}">${st.state === 'progress' ? `<span class="ld-stepchip" title="${esc(r.curStep)}">${esc(r.curStep)}</span>` : ''}</span>`).join('')}</div>`;
 }
+function rowDotTitle(r){
+  const steps = r.stages.flatMap(st => st.steps);
+  const open = steps.filter(x => !DONE_ST(x.status) && sevOf(x)).sort((a, b) => sevOf(b) - sevOf(a))[0];
+  const hist = steps.filter(x => histLvl(x)).sort((a, b) => histLvl(b) - histLvl(a))[0];
+  if (open) return `${sevOf(open) === 2 ? 'Breached' : 'At risk'} · ${open.name}`;
+  if (hist) return `${hist.esc.level === 2 ? 'Breached' : 'At risk'} earlier · ${hist.name}`;
+  return r.dot === 'red' ? 'Breached' : 'At risk';
+}
 function rowHtml(r){
   return `<div class="ld-row" data-key="${esc(r.key)}" tabindex="0" role="button" aria-label="Open ${esc(r.primary)}${r.kind === 'shipment' ? ' · ' + esc(r.id) : ''}">
-    <div class="ld-who"><div class="ld-id"><span class="ld-pid">${esc(r.primary)}</span>${r.child ? `<span class="ld-child ${r.noDeal ? 'nodeal' : ''}">· ${esc(r.child)}</span>` : ''}${r.dot ? `<span class="ld-dot ${r.dot}" title="${r.dot === 'red' ? 'Breached (L2)' : 'At risk (L1)'}"></span>` : ''}</div><div class="ld-cust">${esc(r.customer)}</div></div>
+    <div class="ld-who"><div class="ld-id"><span class="ld-pid">${esc(r.primary)}</span>${r.child ? `<span class="ld-child ${r.noDeal ? 'nodeal' : ''}">· ${esc(r.child)}</span>` : ''}${r.dot ? `<span class="ld-dot ${r.dot}" title="${esc(rowDotTitle(r))}"></span>` : ''}</div><div class="ld-cust">${esc(r.customer)}</div></div>
     ${track(r)}</div>`;
 }
 function drawList(root){
@@ -517,13 +525,14 @@ function scorecard(r){
       <p class="xs muted">${esc(t.rfqId)} · ${esc(d.q.id)} · Pricing: ${esc(t.owner)} · SLA ${esc(d.sla)} (price & submit)</p>`;
   }
   // 3 · cost variance
-  let cv;
+  let cv, cvRows = null;
   if (!d.cats || !Object.keys(d.cats).length) cv = `<p class="small muted">No quoted costs or payables yet.</p>`;
   else {
     const rows = Object.entries(d.cats).map(([cat, b]) => {
       const state = !b.lines ? 'unquoted' : !b.paid ? 'unbilled' : 'ok';
       return { cat, b, state, v: state === 'unbilled' ? 0 : b.actual - b.quoted, pct: b.quoted ? (b.actual - b.quoted) / b.quoted : 1 };
     }).sort((a, b) => (a.state === 'unbilled') - (b.state === 'unbilled') || Math.abs(b.v) - Math.abs(a.v));
+    cvRows = rows;
     const total = rows.filter(x => x.state !== 'unbilled').reduce((n, x) => n + x.v, 0);
     cv = (r.kind === 'shipment' ? varChart(rows) : '') + `<div class="ld-vtable"><table>
       <thead><tr><th>Category</th><th>Quoted</th><th>Actual</th><th>Variance</th><th>Vendor(s)</th></tr></thead>
@@ -532,47 +541,135 @@ function scorecard(r){
         <td>${esc([...x.b.vendors].map(v => 'Quoted: ' + v).concat([...x.b.payVendors]).join(' · ') || '—')}</td></tr>`).join('')}</tbody></table></div>
       ${r.kind === 'shipment' ? `<div class="ld-vtotal small">${d.final || !d.unbilled ? 'Total variance' : 'Variance so far (billed categories only)'}: <b class="${!(d.final || !d.unbilled) ? '' : total > 0 ? 'red' : 'green'}">${total > 0 ? '+' : total < 0 ? '−' : ''}${usd(Math.abs(total))}</b></div>` : '<p class="xs muted">Actual: no shipment yet.</p>'}`;
   }
-  return `<section class="ld-score" aria-label="Job scorecard">
-    <div class="ld-score-h"><h4>Job scorecard</h4>${badge}</div>
-    <div class="ld-cards">
-      <div class="ld-sc"><div class="ld-sc-h">Gross profit &amp; margin</div>${gp}</div>
-      <div class="ld-sc"><div class="ld-sc-h">Quote turnaround</div>${tat}</div>
-      <div class="ld-sc"><div class="ld-sc-h">Cost variance</div>${cv}</div>
-    </div></section>`;
+  // tile summaries for the redesigned drawer
+  const A = d.actual && d.actual.sell != null ? d.actual : null;
+  const complete = d.final || !d.unbilled;
+  const mDiff = A && A.margin != null && d.quoted && d.quoted.margin != null ? A.margin - d.quoted.margin : null;
+  const tiles = {
+    margin: { big: A ? pctTxt(A.margin) : '—', small: d.quoted ? `Quoted ${pctTxt(d.quoted.margin)}${A && !complete ? ' · so far' : ''}` : 'No quote yet',
+      status: !A || !complete || mDiff == null ? 'none' : mDiff < -0.02 ? 'bad' : mDiff >= 0 ? 'ok' : 'warn', tag: r.kind !== 'shipment' ? 'Quote only' : d.final ? 'Final' : 'Provisional' },
+    tat: d.tat ? { big: human(d.tat.total), small: `SLA ${human(d.slaMs)} · ${(d.esc || {}).level === 2 ? 'Breached L2' : (d.esc || {}).level === 1 ? 'At risk L1' : 'On time'}${d.tat.open ? ' · still open' : ''}`,
+      status: (d.esc || {}).level === 2 ? 'bad' : (d.esc || {}).level === 1 ? 'warn' : 'ok' } : { big:'—', small:'No RFQ yet', status:'none' },
+    cv: { big:'—', small: r.kind === 'shipment' ? 'No approved costs yet' : 'No shipment yet', status:'none' },
+  };
+  if (cvRows && cvRows.some(x => x.state !== 'unbilled')){
+    const tot = cvRows.filter(x => x.state !== 'unbilled').reduce((n, x) => n + x.v, 0), unq = cvRows.filter(x => x.state === 'unquoted').length;
+    tiles.cv = { big: `${tot > 0 ? '+' : tot < 0 ? '−' : ''}${usd(Math.abs(tot))}`, small: `${complete ? 'total' : 'so far'}${unq ? ` · ${unq} unquoted cost${unq === 1 ? '' : 's'}` : ''}`,
+      status: complete ? (tot > 0.5 ? 'bad' : 'ok') : 'none', sign: tot > 0.5 ? 'over' : tot < -0.5 ? 'under' : '' };
+  }
+  return { d, badge, gp, tat, cv, tiles, cvRows: cvRows || [], A, complete };
 }
 
+/* ---------------- drawer: 5-second read, details on demand ---------------- */
+const DUI = new Map();                                   // per job: which tile / expansions are open (survives live redraws)
+const dui = key => { if (!DUI.has(key)) DUI.set(key, { tile:null, steps:false, legend:false, more:false }); return DUI.get(key); };
+const BAD = ['breached','overdue'], WARN = ['atrisk','waiting','soon'];
+const sevOf = x => BAD.includes(x.status) ? 2 : WARN.includes(x.status) ? 1 : 0;
+const histLvl = x => DONE_ST(x.status) && x.esc ? x.esc.level : 0;
+function issueText(x){
+  if (x.esc && x.esc.level && !DONE_ST(x.status)) return `${x.esc.level === 2 ? 'breached' : 'at risk'} (L${x.esc.level} → ${x.esc.recipient}, ${escAgo(x.esc.at).replace(' ago', '')})`;
+  if (x.status === 'overdue') return `overdue${x.due ? ' by ' + dur(nowMs() - x.due.getTime()) : x.overBy ? ' by ' + dur(x.overBy) : ''}`;
+  if (x.status === 'waiting') return `waiting on someone${x.flag ? ` (${x.flag.note})` : x.waiting ? ` (${x.waiting})` : ''}`;
+  if (x.status === 'soon') return `due ${x.due ? when(x.due) : 'soon'}`;
+  if (x.status === 'breached') return 'breached'; if (x.status === 'atrisk') return 'at risk';
+  return x.status;
+}
+function analyseDrawer(r, sc){
+  const steps = r.stages.flatMap(st => st.steps);
+  // one entry per escalation (two steps can share one engine step, e.g. Job opened + Booking)
+  const uniq = list => { const seen = new Set(); return list.filter(x => { const k = x.esc && x.esc.level ? `${x.esc.level}|${x.esc.recipient}|${+x.esc.at}` : 'n:' + x.name; if (seen.has(k)) return false; seen.add(k); return true; }); };
+  const open = r.lost ? [] : uniq(steps.filter(x => !DONE_ST(x.status) && sevOf(x)).sort((a, b) => sevOf(b) - sevOf(a)));
+  const earlier = r.lost ? [] : uniq(steps.filter(x => histLvl(x)).sort((a, b) => histLvl(b) - histLvl(a)));
+  const s = r.kind === 'shipment' ? r.ref : null;
+  const delivered = !!s && (s.status === 'Delivered' || s.status === 'Completed');
+  const health = r.lost ? ['lost', r.kind === 'deal' ? 'Lost' : 'Cancelled'] : delivered ? ['done', 'Delivered']
+    : open.some(x => sevOf(x) === 2) ? ['bad', 'Breached'] : open.length ? ['warn', 'At risk'] : ['ok', 'On track'];
+  // one-sentence verdict, worst issue first
+  const parts = [];
+  if (r.lost) parts.push(`${r.lostLabel}.`);
+  else if (open.length) parts.push(`${open[0].name} is ${issueText(open[0])}.${open.length > 1 ? ` ${open.length - 1} more open issue${open.length > 2 ? 's' : ''}.` : ''}`);
+  if (earlier.length) parts.push(`${earlier[0].name} ${earlier[0].esc.level === 2 ? 'breached' : 'was at risk'} earlier${earlier.length > 1 ? ` (+${earlier.length - 1} more)` : ''}.`);
+  const q = sc.d.quoted;
+  const mTxt = !q ? 'No quote yet.' : `Margin ${pctTxt(q.margin)} quoted; ${sc.A ? `${pctTxt(sc.A.margin)} ${sc.complete ? 'actual' : 'so far'}` : r.kind === 'shipment' ? 'no approved costs yet' : 'no shipment yet'}.`;
+  let verdict;
+  if (!parts.length && !r.lost) verdict = `${delivered ? 'Delivered' : 'On track'} — no escalations; ${!q ? 'no quote yet.' : `margin ${pctTxt(q.margin)} quoted${sc.A ? `, ${pctTxt(sc.A.margin)} ${sc.complete ? 'actual' : 'so far'}` : r.kind === 'shipment' ? ', no approved costs yet' : ''}.`}`;
+  else verdict = `${delivered ? 'Delivered. ' : ''}${parts.join(' ')} ${mTxt}`;
+  // needs attention
+  const att = [];
+  open.forEach(x => att.push({ sev: sevOf(x), text: `${x.name} — ${issueText(x)}`, href: x.href || null, act: x.href ? null : 'steps' }));
+  earlier.forEach(x => att.push({ sev: x.esc.level === 2 ? 2 : 1, text: `${x.name} — ${x.esc.level === 2 ? 'breached' : 'at risk'} earlier (L${x.esc.level}), now done`, href: x.href || null, act: x.href ? null : 'steps' }));
+  if (s && !r.lost){
+    const names = new Set(open.map(x => x.name));
+    S().progress(s).filter(m => m.status !== 'Completed' && m.dueDate && m.dueDate.getTime() < nowMs() && !names.has(m.name))
+      .forEach(m => att.push({ sev:2, text:`Task overdue ${dur(nowMs() - m.dueDate.getTime())}: ${m.name}`, href: OP.link('shipments', s.id, 'progress') }));
+  }
+  sc.cvRows.filter(x => x.state === 'unquoted' && x.v > 0.5).forEach(x => att.push({ sev:1, text:`Unquoted cost: ${x.cat} +${usd(x.v)}`, act:'tile:cv' }));
+  if (delivered) sc.cvRows.filter(x => x.state === 'unbilled').forEach(x => att.push({ sev:1, text:`Not billed after delivery: ${x.cat}`, act:'tile:cv' }));
+  return { health, verdict: verdict.trim(), att, open, delivered };
+}
+function stepper(r){
+  return `<ol class="ld-stepper">${r.stages.map((st, i) => {
+    const sev = st.steps.reduce((m, x) => Math.max(m, !DONE_ST(x.status) ? sevOf(x) : histLvl(x)), 0);
+    const all = st.total && st.done >= st.total;
+    const cls = r.lost ? 'lost' : sev === 2 ? 'bad' : sev === 1 ? 'warn' : all ? 'ok' : st.done ? 'part' : 'todo';
+    return `<li class="ld-sp ${cls} ${!r.lost && i === r.curStage ? 'cur' : ''}"><span class="ld-sp-bar"></span><span class="ld-sp-l">${esc(st.label)}</span><span class="ld-sp-n">${st.done}/${st.total}</span></li>`; }).join('')}</ol>`;
+}
 function openDrawer(key, root){
   let r = allRows().find(x => x.key === key); if (!r) return;
-  const dr = OP.drawer({ title:'', width:600, onClose(){ if (live.drawer && live.drawer.key === key) live.drawer = null; }, body:'<div class="ld-dbody"></div>', foot:'<div class="ld-dfoot small muted">Times in Lagos time (WAT). Sales-to-booking steps follow the SLA escalation engine: L1 → Head of …, L2 → CEO.</div>',
+  const dr = OP.drawer({ title:'', width:560, onClose(){ if (live.drawer && live.drawer.key === key) live.drawer = null; }, body:'<div class="ld-dbody ld-v2"></div>', foot:'<div class="ld-dfoot">Times in WAT · demo SLAs run in minutes</div>',
     onOpen(w){ w.querySelector('.op-drawer').classList.add('ld-drawer'); } });
+  let att = [];
   const draw = () => {
     r = allRows().find(x => x.key === key) || r;
-    const w = dr.root, cur = r.stages[Math.min(r.curStage, 3)];
-    w.querySelector('.op-drawer-head > div').innerHTML = `<h3 class="ld-dtitle">${esc(r.primary)}</h3><div class="ld-dsub">${esc(r.customer)}${r.noDeal ? ' · <span class="ld-nodeal">No deal linked</span>' : ''}</div>
-      ${(() => { const deal = r.kind === 'deal' ? r.ref : (r.ref.dealId && OP.deal(r.ref.dealId)); const sibs = deal ? (deal.shipmentIds || []).filter(x => x !== r.id && OP.shipment(x)) : [];
-        const items = r.linked.concat(r.kind === 'deal' ? (deal.shipmentIds || []).filter(x => OP.shipment(x)).map(x => ['Shipment', x, OP.link('shipments', x)]) : []);
-        return items.length ? `<div class="ld-linked"><span class="ld-lk">Linked records</span>${items.map(([t, id, h], i) => `${i ? `<span class="ld-arrow">→</span>` : ''}<a href="${h}" title="${t}">${esc(id)}</a>`).join('')}${sibs.length ? `<span class="ld-sibs">also ${sibs.map(x => `<a href="${OP.link('shipments', x)}">${esc(x)}</a>`).join(', ')}</span>` : ''}</div>` : ''; })()}`;
-    const curLabel = r.lost ? r.lostLabel : r.curStage > 3 ? 'Complete' : `${cur.label} · ${r.curStep}`;
+    const u = dui(key), sc = scorecard(r), A = analyseDrawer(r, sc); att = A.att;
+    const w = dr.root;
+    const deal = r.kind === 'deal' ? r.ref : (r.ref.dealId && OP.deal(r.ref.dealId));
+    const links = r.linked.map(([t, id, h]) => [t === 'Shipment' ? 'Job' : t, id, h]).concat(r.kind === 'deal' && deal ? (deal.shipmentIds || []).filter(x => OP.shipment(x)).map(x => ['Job', x, OP.link('shipments', x)]) : []);
+    const mm = String(r.route || '').match(/^(.*?)\s*\((ocean|air|road)\)$/);
+    const route = mm ? mm[1] : (r.route || '—'), mode = mm ? mm[2][0].toUpperCase() + mm[2].slice(1) : '';
+    w.querySelector('.op-drawer-head > div').innerHTML = `
+      <div class="ld-h1row"><h3 class="ld-dtitle">${esc(r.primary)}</h3><span class="ld-health h-${A.health[0]}">${esc(A.health[1])}</span></div>
+      <div class="ld-dsub">${esc(r.customer)}${r.noDeal ? ' · No deal linked' : ''}</div>
+      <div class="ld-meta">${[esc(route), mode, `Owner ${esc(r.owner)}`, `Opened ${(OP.fmt.toDate(r.createdAt || r.created) || new Date()).toLocaleDateString('en-GB', { day:'numeric', month:'short' })}`].filter(Boolean).join(' · ')}${links.length ? ` · <span class="ld-mlinks">${links.map(([t, id, h]) => `<a href="${h}" title="${esc(id)}">${t}</a>`).join(' · ')} ↗</span>` : ''}</div>`;
+    const tiles = [['margin','Margin', sc.tiles.margin], ['tat','Quote turnaround', sc.tiles.tat], ['cv','Cost variance', sc.tiles.cv]];
+    const panel = u.tile === 'margin' ? sc.gp : u.tile === 'tat' ? sc.tat : u.tile === 'cv' ? sc.cv : '';
+    const nAtt = A.att.length, shown = u.more ? A.att : A.att.slice(0, 3);
+    const curStep = r.stages.flatMap(st => st.steps).find(x => x.current);
+    const total = r.stages.reduce((n, st) => n + st.steps.length, 0);
     w.querySelector('.ld-dbody').innerHTML = `
-      <div class="ld-facts">
-        <div><div class="k">Route</div><div class="v">${esc(r.route || '—')}</div></div>
-        <div><div class="k">${r.kind === 'deal' ? 'Deal value' : 'Sell value'}</div><div class="v gold strong">${r.value ? OP.fmt.money(r.value, r.currency) : '—'}</div></div>
-        <div><div class="k">${esc(r.ownerLabel)}</div><div class="v">${esc(r.owner)}</div></div>
-        <div><div class="k">Created</div><div class="v">${stamp(r.createdAt || r.created)}</div></div>
-      </div>
-      <div class="ld-pills"><span class="ld-pill ${r.lost ? 'lost' : 'dark'}">${esc(curLabel)}</span><span class="ld-pill soft">${r.doneCount} of ${r.total} done</span>
-        ${r.kind === 'shipment' ? `<a class="ld-pill link-pill" href="${OP.link('shipments', r.id, 'progress')}">Open shipment ${OP.icon('arrowRight', 13)}</a>` : `<a class="ld-pill link-pill" href="${OP.link('crm', 'deal', r.id)}">Open deal ${OP.icon('arrowRight', 13)}</a>`}</div>
-      ${scorecard(r)}
-      <div class="ld-dlegend"><span><i class="ld-circ done sm"></i>Completed</span><span><i class="ld-circ progress sm"></i>In progress</span><span><i class="ld-circ breached sm"></i>Breached (L2)</span><span><i class="ld-circ atrisk sm"></i>At risk (L1)</span><span><i class="ld-circ todo sm"></i>Not started</span></div>
-      ${r.stages.map(st => `<section class="ld-stage">
-        <div class="ld-stagehead">${st.href ? `<a class="ld-stagelink" href="${st.href}">${esc(st.label)} ${OP.icon('chevRight', 15, 2.4)}</a>` : `<span class="ld-stagelink">${esc(st.label)}</span>`}
-          <span class="ld-pbar"><i style="width:${st.total ? st.done / st.total * 100 : 0}%"></i></span><span class="small ink2 nowrap">${st.done} of ${st.total}</span></div>
-        ${st.steps.map(x => stepRow(r, x)).join('')}</section>`).join('')}`;
+      <p class="ld-verdict">${esc(A.verdict)}</p>
+      <div class="ld-tiles" role="group" aria-label="Job scorecard">${tiles.map(([k, lbl, t]) => `
+        <button class="ld-tile ${u.tile === k ? 'on' : ''}" data-tile="${k}" aria-expanded="${u.tile === k}" aria-controls="ld-tilepanel">
+          <span class="ld-tl">${lbl}${k === 'margin' ? ` <span class="ld-tag">${esc(t.tag)}</span>` : ''}<i class="ld-sdot s-${t.status}"></i></span>
+          <span class="ld-tb ${k === 'cv' && t.status !== 'none' ? 'c-' + (t.status === 'bad' ? 'bad' : 'ok') : ''}">${esc(t.big)}</span>
+          <span class="ld-ts">${esc(t.small)}</span></button>`).join('')}</div>
+      ${u.tile ? `<div class="ld-tilepanel" id="ld-tilepanel">${panel}</div>` : ''}
+      ${nAtt ? `<section class="ld-att" aria-label="Needs attention"><div class="ld-sech">Needs attention</div><ul>${shown.map((x, i) => `<li>${x.href ? `<a href="${x.href}"` : `<button data-att="${i}"`} class="ld-attrow"><i class="ld-sdot s-${x.sev === 2 ? 'bad' : 'warn'}"></i><span>${esc(x.text)}</span>${x.href ? '</a>' : '</button>'}</li>`).join('')}</ul>
+        ${nAtt > 3 ? `<button class="ld-textbtn" data-more>${u.more ? 'Show less' : `+${nAtt - 3} more`}</button>` : ''}</section>` : ''}
+      <section class="ld-prog" aria-label="Progress"><div class="ld-sech">Progress</div>
+        ${stepper(r)}
+        <div class="ld-now">${r.lost ? esc(r.lostLabel) : A.delivered ? `Delivered${curStep ? ` · ${r.stages.flatMap(st => st.steps).filter(x => !DONE_ST(x.status) && x.status !== 'unset').length} step(s) still open` : ''}` : curStep ? `Now: ${esc(r.stages[curStep.si].label)} · ${esc(curStep.name)}${curStep.owner && curStep.owner !== '—' ? ` · ${esc(curStep.owner)}` : ''}` : 'All steps complete'}</div>
+        <div class="ld-progbtns"><button class="ld-textbtn" data-steps aria-expanded="${u.steps}">${u.steps ? 'Hide steps' : `Show all steps (${total})`}</button><button class="ld-textbtn" data-legend aria-expanded="${u.legend}">ⓘ Key</button></div>
+        ${u.legend ? `<div class="ld-dlegend"><span><i class="ld-circ done sm"></i>Completed</span><span><i class="ld-circ progress sm"></i>In progress</span><span><i class="ld-circ breached sm"></i>Breached (L2)</span><span><i class="ld-circ atrisk sm"></i>At risk (L1)</span><span><i class="ld-circ todo sm"></i>Not started</span></div>` : ''}
+        ${u.steps ? `<div class="ld-allsteps">${r.stages.map(st => `<section class="ld-stage">
+          <div class="ld-stagehead">${st.href ? `<a class="ld-stagelink" href="${st.href}">${esc(st.label)} ${OP.icon('chevRight', 15, 2.4)}</a>` : `<span class="ld-stagelink">${esc(st.label)}</span>`}
+            <span class="ld-pbar"><i style="width:${st.total ? st.done / st.total * 100 : 0}%"></i></span><span class="small ink2 nowrap">${st.done} of ${st.total}</span></div>
+          ${st.steps.map(x => stepRow(r, x)).join('')}</section>`).join('')}</div>` : ''}
+      </section>`;
   };
   draw();
   live.drawer = { key, draw };
   dr.root.querySelector('.op-drawer-body').addEventListener('click', e => {
-    if (e.target.closest('[data-survey]') && r.kind === 'shipment'){ r.ref.surveyResponse = { at:S().now() }; OP.emit('data', { type:'shipment', id:r.id }); draw(); drawList(root); OP.toast('Survey response recorded'); }
+    const u = dui(key);
+    if (e.target.closest('[data-survey]') && r.kind === 'shipment'){ r.ref.surveyResponse = { at:S().now() }; OP.emit('data', { type:'shipment', id:r.id }); draw(); drawList(root); OP.toast('Survey response recorded'); return; }
+    const t = e.target.closest('[data-tile]'); if (t){ u.tile = u.tile === t.dataset.tile ? null : t.dataset.tile; draw(); return; }
+    if (e.target.closest('[data-more]')){ u.more = !u.more; draw(); return; }
+    if (e.target.closest('[data-steps]')){ u.steps = !u.steps; draw(); return; }
+    if (e.target.closest('[data-legend]')){ u.legend = !u.legend; draw(); return; }
+    const a = e.target.closest('[data-att]');
+    if (a){ const x = att[+a.dataset.att]; if (!x) return;
+      if (x.act === 'steps'){ u.steps = true; draw(); dr.root.querySelector('.ld-allsteps')?.scrollIntoView({ block:'start', behavior:'smooth' }); }
+      else if (x.act && x.act.startsWith('tile:')){ u.tile = x.act.slice(5); draw(); } }
   });
 }
 
