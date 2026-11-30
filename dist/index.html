@@ -2124,6 +2124,9 @@ button.qt-ver:hover{border-color:var(--rail)}
 .ld-col-tasks .ld-step{grid-template-columns:28px minmax(0,1.3fr) minmax(0,.9fr) minmax(0,.75fr) max-content}
 .ld-col-tasks .ld-step .chip{white-space:nowrap}
 
+/* stage pills sit at the top of the Task overview column */
+.ld-col-tasks > .ld-pills{margin:0 0 14px}
+
 </style>
 <div class="app">
   <nav class="rail" aria-label="Modules">
@@ -9958,7 +9961,7 @@ function recordsFor(deal, s){
   return ids;
 }
 const ESC_MAP = {
-  'Customer contacted': [['opp','deal']], 'Qualified': [['qualify','deal'],['review','deal']], 'Finance review': [['qualify','deal'],['review','deal']],
+  'Customer contacted': [['opp','deal']], 'Qualified': [['qualify','deal']], 'Finance review': [['review','deal']],
   'RFQ': [['rfq','deal']], 'Rate request': [['quote','rfq']], 'Quoting': [['quote','rfq']], 'Margin gate': [['margin','quote']], 'Quote issued': [['quote','rfq'],['approve','quote']],
   'Quote accepted': [['accept','quote']], 'Credit & payment terms': [['credit','quote']], 'Job opened': [['booking','ship']], 'Booking': [['booking','ship']],
 };
@@ -10317,7 +10320,7 @@ function scorecard(r){
       return { cat, b, state, v: state === 'unbilled' ? 0 : b.actual - b.quoted, pct: b.quoted ? (b.actual - b.quoted) / b.quoted : 1 };
     }).sort((a, b) => (a.state === 'unbilled') - (b.state === 'unbilled') || Math.abs(b.v) - Math.abs(a.v));
     const total = rows.filter(x => x.state !== 'unbilled').reduce((n, x) => n + x.v, 0);
-    cv = (r.kind === 'shipment' ? varChart(rows) : '') + `<div class="ld-vtable"><table>
+    cv = `<div class="ld-vtable"><table>
       <thead><tr><th>Category</th><th>Quoted</th><th>Actual</th><th>Variance</th><th>Vendor(s)</th></tr></thead>
       <tbody>${rows.map(x => `<tr class="${x.state}"><td>${esc(x.cat)}</td><td>${x.b.lines ? usd(x.b.quoted) : '—'}</td><td>${x.b.paid ? usd(x.b.actual) : '—'}</td>
         <td class="${x.state === 'unbilled' ? 'muted' : x.v > 0 ? 'red' : 'green'}">${x.state === 'unbilled' ? 'Not billed yet' : x.state === 'unquoted' ? `+${usd(x.v)} · Unquoted cost` : `${x.v > 0 ? '+' : x.v < 0 ? '−' : ''}${usd(Math.abs(x.v))} (${x.v >= 0 ? '+' : ''}${(x.pct * 100).toFixed(0)}%)`}</td>
@@ -10352,11 +10355,10 @@ function openDrawer(key, root){
         <div><div class="k">${esc(r.ownerLabel)}</div><div class="v">${esc(r.owner)}</div></div>
         <div><div class="k">Created</div><div class="v">${stamp(r.createdAt || r.created)}</div></div>
       </div>
-      <div class="ld-pills"><span class="ld-pill ${r.lost ? 'lost' : 'dark'}">${esc(curLabel)}</span><span class="ld-pill soft">${r.doneCount} of ${r.total} done</span>
-        ${r.kind === 'shipment' ? `<a class="ld-pill link-pill" href="${OP.link('shipments', r.id, 'progress')}">Open shipment ${OP.icon('arrowRight', 13)}</a>` : `<a class="ld-pill link-pill" href="${OP.link('crm', 'deal', r.id)}">Open deal ${OP.icon('arrowRight', 13)}</a>`}</div>
       <div class="ld-cols">
       <div class="ld-col ld-col-score">${scorecard(r)}</div>
-      <div class="ld-col ld-col-tasks"><div class="ld-score-h"><h4>Task overview</h4></div>
+      <div class="ld-col ld-col-tasks"><div class="ld-pills"><span class="ld-pill ${r.lost ? 'lost' : 'dark'}">${esc(curLabel)}</span><span class="ld-pill soft">${r.doneCount} of ${r.total} done</span>
+        ${r.kind === 'shipment' ? `<a class="ld-pill link-pill" href="${OP.link('shipments', r.id, 'progress')}">Open shipment ${OP.icon('arrowRight', 13)}</a>` : `<a class="ld-pill link-pill" href="${OP.link('crm', 'deal', r.id)}">Open deal ${OP.icon('arrowRight', 13)}</a>`}</div><div class="ld-score-h"><h4>Task overview</h4></div>
       <div class="ld-dlegend"><span><i class="ld-circ done sm"></i>Completed</span><span><i class="ld-circ progress sm"></i>In progress</span><span><i class="ld-circ breached sm"></i>Breached (L2)</span><span><i class="ld-circ atrisk sm"></i>At risk (L1)</span><span><i class="ld-circ todo sm"></i>Not started</span></div>
       ${r.stages.map(st => `<section class="ld-stage">
         <div class="ld-stagehead">${st.href ? `<a class="ld-stagelink" href="${st.href}">${esc(st.label)} ${OP.icon('chevRight', 15, 2.4)}</a>` : `<span class="ld-stagelink">${esc(st.label)}</span>`}

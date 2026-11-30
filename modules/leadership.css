@@ -209,3 +209,6 @@
 .ld-col-tasks .ld-step .chip{font-size:11.5px;padding:3px 8px}
 .ld-col-tasks .ld-step{grid-template-columns:28px minmax(0,1.3fr) minmax(0,.9fr) minmax(0,.75fr) max-content}
 .ld-col-tasks .ld-step .chip{white-space:nowrap}
+
+/* stage pills sit at the top of the Task overview column */
+.ld-col-tasks > .ld-pills{margin:0 0 14px}
