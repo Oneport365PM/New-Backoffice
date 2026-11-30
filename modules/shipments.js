@@ -862,7 +862,7 @@ function openCreate(kind){
 /* ==========================================================================
    Detail view
    ========================================================================== */
-const TABS = [['overview','Overview'],['progress','Progress'],['documents','Documents'],['propay','Propay'],['communications','Communications']];
+const TABS = [['overview','Overview'],['progress','Progress'],['documents','Documents'],['propay','Propay']];
 function renderDetail(root, id, tab){
   const s = ensure(OP.shipment(id));
   if (!s){ OP.setCrumbs([{ label:'Shipments', href:OP.link('shipments') }, { label:id }]);
@@ -879,22 +879,20 @@ function renderDetail(root, id, tab){
   root.addEventListener('click', e => onDetailClick(e, ctx));
 }
 function drawTabs(ctx){
-  const s = ctx.s, counts = { documents:s.documents.length, communications:groupThreads(s.communications).length };
-  OP.qs('#sh-tabs', ctx.root).innerHTML = TABS.map(([k, l]) => `<button class="tab ${ui.tab === k ? 'on' : ''}" data-tab="${k}">${l}${counts[k] != null ? ` <span class="count">(${counts[k]})</span>` : ''}</button>`).join('');
+  OP.qs('#sh-tabs', ctx.root).innerHTML = TABS.map(([k, l]) => `<button class="tab ${ui.tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('');
 }
 function drawHeader(ctx){
   const s = ctx.s, co = OP.company(s.companyId);
   OP.qs('#sh-head', ctx.root).innerHTML = `
     <div class="sh-head-row">
       <div class="sh-head-id"><h1>${esc(s.id)}</h1>${statusChip(s.status)}</div>
-      <button class="btn btn-primary btn-sm" data-act="actions">Actions${OP.icon('chevDown', 15)}</button>
+      <button class="btn btn-primary btn-sm" data-act="actions" aria-haspopup="menu">Actions${OP.icon('chevDown', 15)}</button>
     </div>
     <div class="sh-strip">
       <div class="sh-cell"><div class="k">Customer</div><div class="v">${co ? `<a class="sh-plain" href="${OP.link('crm','company',co.id)}">${esc(s.customer)}</a>` : esc(s.customer)}</div></div>
       <div class="sh-cell"><div class="k">Transport mode</div><div class="v">${esc(transportLabel(s))}</div></div>
       <div class="sh-cell"><div class="k">Port of loading</div><div class="v" title="${esc(s.pol || '')}">${esc(portCode(s.pol))}</div></div>
       <div class="sh-cell"><div class="k">Port of discharge</div><div class="v" title="${esc(s.pod || '')}">${esc(portCode(s.pod))}</div></div>
-      <div class="sh-cell"><div class="k">SLA</div><div class="v">${slaChip(slaOf(s), true)}</div></div>
     </div>`;
 }
 function drawPane(ctx){
@@ -912,12 +910,15 @@ function onDetailClick(e, ctx){
   const a = act.dataset.act;
   if (a === 'simulate') return openSimulate(ctx);
   if (a === 'actions'){ const g = fn => () => canEdit() ? fn(ctx) : OP.toast(NO_EDIT, 'error');
-    return OP.menu(act, [
-    { label:'Shipment Team', icon:'users', onClick:g(openTeam) },
-    { label:'Update Shipment Status', icon:'check', onClick:g(openStatus) },
-    { label:'Edit Shipment', icon:'edit', onClick:g(openEdit) },
-    '-',
-    { label:'Simulate Communication', icon:'message', onClick:() => openSimulate(ctx) } ]); }
+    const next = NEXT_STATUS[s.status] || [];
+    const m = OP.menu(act, [
+      { label: next.length ? `Update status (${next.join(' / ')})` : 'Update status', icon:'check', onClick:() => openStatus(ctx) },
+      { label:'Shipment Team', icon:'users', onClick:g(openTeam) },
+      { label:'Edit Shipment', icon:'edit', onClick:g(openEdit) } ]);
+    const sb = m.querySelector('button');
+    if (!canStatus() || !next.length){ sb.disabled = true; sb.classList.add('sh-menu-off'); sb.title = !canStatus() ? NO_STATUS : `No further status changes from ${s.status}`; sb.setAttribute('aria-disabled', 'true'); }
+    if (!canEdit()) [...m.querySelectorAll('button')].slice(1).forEach(b => { b.disabled = true; b.classList.add('sh-menu-off'); b.title = NO_EDIT; });
+    return; }
   if (a === 'team') return openTeam(ctx);
   if (a === 'add-container') return openContainer(ctx, null);
   if (a === 'edit-container') return openContainer(ctx, act.dataset.id);
@@ -944,32 +945,43 @@ function paneOverview(pane, ctx){
   const kv = (k, v, sub) => `<div><div class="k">${k}</div><div class="v">${v}${sub ? `<div class="sh-vsub">${sub}</div>` : ''}</div></div>`;
   const team = teamIds(s);
   const resp = uid => (s.responsibilities || {})[uid] || [];
+  const rfq = q ? OP.rfq(q.rfqId) : deal && (deal.rfqIds || []).map(OP.rfq).filter(Boolean).slice(-1)[0];
+  const contact = (deal && OP.contact(deal.contactId)) || (D.contacts || []).find(k => k.companyId === s.companyId);
+  const place = (loc, port) => { if (!loc) return '—'; const [city, ...rest] = String(loc).split(','); const code = portCode(port); return `${city.trim()}${code && code !== '—' && code !== port ? ` (${code})` : ''}${rest.length ? ' ' + rest.join(',').trim() : ''}`; };
+  const hasH = /H/.test((s.serviceId || '').split('-').slice(1).join('')) || /FULL|OTHER/.test(s.serviceId || '');
+  const exp = shipmentType(s) === 'Export';
+  const pickup = s.pickupLocation || (hasH && exp ? `${cityOf(s.origin)} — shipper's warehouse` : '—');
+  const delivery = s.deliveryLocation || (hasH && !exp ? `${cityOf(s.destination)} — consignee's warehouse` : '—');
+  const branch = { LOS:'Lagos', PHC:'Port Harcourt', ABV:'Abuja', KAN:'Kano' }[String(s.id).slice(2, 5)] || 'Lagos';
+  const goodsType = rfq && rfq.containers && rfq.containers[0] ? rfq.containers[0].cls : (s.goodsType || '—');
   pane.innerHTML = `
     <div class="sh-ov">
       <div class="card card-pad">
         <div class="card-title">Shipment Details</div><p class="small muted sh-cap">Core reference data for this job.</p>
-        <div class="kv">
-          ${kv('Customer', s.companyId ? `<a class="link" href="${OP.link('crm','company',s.companyId)}">${esc(s.customer)}</a>` : esc(s.customer))}
-          ${kv('Linked deal', deal ? `<a class="link" href="${OP.link('crm','deal',deal.id)}">${esc(deal.id)}</a>` : '<span class="muted">Not linked</span>', deal ? esc(deal.product) : '')}
-          ${kv('Quote reference', q ? `<a class="link" href="${OP.link('quotes',q.id)}">${esc(q.id)}</a>` : '<span class="muted">Not linked</span>', q ? `${esc(q.status)} · ${OP.fmt.money(D.quoteTotal(q), q.currency)}` : '')}
-          ${kv('Payables', `<a class="link" href="${OP.link('shipments',s.id,'propay')}">View payables</a>`, s.budget ? `Budget ${OP.fmt.money(s.budget, s.currency)} · Sell ${OP.fmt.money(s.sell, s.currency)}` : '')}
-          ${kv('Bill of Lading (B/L)', esc(s.bl || '—'))}
-          ${kv('Product (Tier 1)', esc(p.tier1))}
-          ${kv('Service Combination (Tier 2)', esc(p.tier2), `${esc(s.serviceId)} · ${esc(p.sourceStatus)}`)}
-          ${kv('Transport Mode', esc(s.mode))}
-          ${kv('Shipment Type', esc(shipmentType(s)))}
-          ${kv('Service Type', esc(s.serviceType))}
+        <div class="kv sh-kv">
+          ${kv('Customer', s.companyId ? `<a class="link" href="${OP.link('crm','company',s.companyId)}">${esc(s.customer)}</a>` : esc(s.customer), deal ? `Deal <a class="link" href="${OP.link('crm','deal',deal.id)}">${esc(deal.id)}</a>` : '')}
+          ${kv('Booking contact', esc(contact ? contact.name : '—'))}
+          ${kv('Quote reference', q ? `<a class="link" href="${OP.link('quotes',q.id)}">${esc(q.id)}</a>` : '—')}
+          ${kv('Bill of lading', esc(s.bl || '—'))}
+          ${kv('Shipment type', esc(shipmentType(s)))}
+          ${kv('Transport mode', esc(transportLabel(s)))}
+          ${kv('Service type', esc(s.serviceType || '—'))}
           ${kv('Incoterm', esc(s.incoterm || '—'))}
-          ${kv('Carrier', esc(s.carrier || '—'), s.vessel ? esc(s.vessel) : '')}
-          ${kv('Origin', esc(s.origin || '—'))}
-          ${kv('Destination', esc(s.destination || '—'))}
-          ${kv('Cargo / equipment', esc(s.containers || '—'))}
-          ${kv('Port of Loading', esc(portCode(s.pol)), esc(s.pol || ''))}
-          ${kv('Port of Discharge', esc(portCode(s.pod)), esc(s.pod || ''))}
-          ${kv('First set to Active', s.activatedAt ? fmtDT(s.activatedAt) : 'Not yet')}
-          ${kv('ETD', OP.fmt.dateLong(s.etd))}
-          ${kv('ETA', OP.fmt.dateLong(s.eta))}
-          ${kv('Created', OP.fmt.date(s.created))}
+          ${kv('Origin', esc(place(s.origin, s.pol)))}
+          ${kv('Destination', esc(place(s.destination, s.pod)))}
+          ${kv('ETD', s.etd ? dmy(s.etd) : '—')}
+          ${kv('ETA', s.eta ? dmy(s.eta) : '—')}
+          ${kv('Start date', s.startDate ? dmy(s.startDate) : '—')}
+          ${kv('Actual delivery date', s.actualDeliveryDate ? dmy(s.actualDeliveryDate) : '—')}
+          ${kv('SLA status', slaChip(slaOf(s), true))}
+          ${kv('Pickup location', esc(pickup))}
+          ${kv('Delivery location', esc(delivery))}
+          ${kv('Branch', esc(branch))}
+          ${kv('Mode of booking', esc(s.bookingMode || 'Backoffice'))}
+          ${kv('Booked', dmy(s.created))}
+          ${kv('Goods type', esc(goodsType))}
+          ${kv('Commodity', esc((rfq && rfq.commodity) || s.commodity || '—'))}
+          ${kv('Goods value', esc((rfq && rfq.goodsValue) || s.goodsValue || '—'))}
         </div>
         ${s.statusLog.length ? `<div class="sh-statuslog"><div class="label">Status notes</div>${s.statusLog.slice().reverse().map(l => `<div class="sh-log">${OP.avatar(userByName(l.by) || null)}<div><div class="small"><b>${esc(l.by)}</b> set status to <b>${esc(l.status)}</b> · <span class="muted">${fmtDT(l.at)}</span></div>${l.note ? `<div class="small ink2">${esc(l.note)}</div>` : ''}</div></div>`).join('')}</div>` : ''}
       </div>
@@ -981,13 +993,13 @@ function paneOverview(pane, ctx){
           <div class="sh-member ${i === 0 ? 'primary' : ''}">
             ${i === 0 ? `<span class="sh-crown" title="Primary owner">${OP.icon('crown', 16)}</span>` : ''}
             ${OP.avatar(u, i === 0 ? 'av-md' : '')}
-            <div class="sh-mname"><div class="${i === 0 ? 'strong' : ''}">${esc(u.name)}</div><div class="xs muted">${resp(uid).length ? esc(resp(uid).join(' · ')) : 'No responsibilities yet'}</div></div>
+            <div class="sh-mname"><div class="${i === 0 ? 'strong' : ''}">${esc(u.name)}</div><div class="xs muted">${esc(resp(uid)[0] || u.role)}${resp(uid).length > 1 ? ` <span title="${esc(resp(uid).join(', '))}">+${resp(uid).length - 1}</span>` : ''}</div></div>
           </div>`; }).join('')}
         ${team.length < 2 ? '<div class="sh-divider"></div><div class="small muted">No supporting owners.</div>' : ''}
       </div>
     </div>
     <div class="card sh-gap">
-      <div class="card-head"><div><h3>${OP.icon('box', 16)} Containers</h3><div class="small muted">Equipment assigned to this shipment.</div></div>
+      <div class="card-head"><div><h3>Containers</h3><div class="small muted">Containers assigned to this shipment.</div></div>
         <button class="btn btn-primary btn-sm" data-act="add-container" ${gate()}>${OP.icon('plus', 16)}Add Container</button></div>
       <div class="table-wrap sh-flat"><table class="tbl">
         <thead><tr><th>Container Number</th><th>Size</th><th>Type</th><th>Seal Number</th><th>Weight</th><th class="actions">Actions</th></tr></thead>
@@ -1368,19 +1380,30 @@ function openTeam(ctx){
 }
 
 /* ---------------- Status ---------------- */
+const NEXT_STATUS = { Pending:['Active','Cancelled'], Active:['Delivered','Cancelled'], Delivered:[], Cancelled:[] };
+const canStatus = () => { const p = OP.persona && OP.persona(); return p ? ['ops','hoo','ceo'].includes(p.id) || (p.permissions || []).includes('*') : canEdit(); };
+SH.canStatus = canStatus;
+const NO_STATUS = "Your role can't update shipment status";
 function openStatus(ctx){
   const s = ctx.s;
-  OP.modal({ title:'Update Shipment Status', sub:'Set the overall status of this job.',
-    body:`<div class="stack"><div class="field"><label for="sh-st">Shipment status</label><select class="select" id="sh-st">${OP.options(['Pending','Active','Completed','Cancelled'], s.status)}</select></div>
-      <div class="field"><label for="sh-st-note">Notes (optional)</label><textarea class="textarea" id="sh-st-note" rows="3" placeholder="Add context for this status change…"></textarea></div></div>`,
-    actions:[{ label:'Cancel' }, { label:'Save', kind:'primary', onClick:(close, root) => {
+  if (!canStatus()) return OP.toast(NO_STATUS, 'error');
+  const next = NEXT_STATUS[s.status] || [];
+  if (!next.length) return OP.toast(`${s.id} is ${s.status} — no further status changes.`, 'error');
+  const what = v => v === 'Active' ? 'Records today as the start date. Ops takes over and the booking step’s SLA clock stops.' : v === 'Delivered' ? 'Records today as the actual delivery date.' : 'Stops all work on this job.';
+  OP.modal({ title:'Update shipment status', sub:`${s.id} is ${s.status}.`,
+    body:`<div class="stack"><div class="field"><label for="sh-st">New status</label><select class="select" id="sh-st">${OP.options(next, next[0])}</select><span class="hint" id="sh-st-hint">${what(next[0])}</span></div>
+      <div class="field"><label for="sh-st-note">Note (optional)</label><textarea class="textarea" id="sh-st-note" rows="3" placeholder="Add context for this status change…"></textarea></div></div>`,
+    onOpen(root){ root.querySelector('#sh-st').onchange = e => { root.querySelector('#sh-st-hint').textContent = what(e.target.value); }; },
+    actions:[{ label:'Cancel' }, { label:'Update status', kind:'primary', onClick:(close, root) => {
       const v = root.querySelector('#sh-st').value, note = root.querySelector('#sh-st-note').value.trim();
-      if (v === s.status && !note) return close();
-      s.status = v; if (v === 'Active' && !s.activatedAt) s.activatedAt = now();
-      s.statusLog.push({ status:v, note, by:OP.me().name, at:now() });
+      const today = OP.fmt.iso(new Date());
+      s.status = v;
+      if (v === 'Active'){ s.startDate = today; s.activatedAt = now(); }
+      if (v === 'Delivered'){ s.actualDeliveryDate = today; if (!s.startDate) s.startDate = today; }
+      s.statusLog.push({ status:v, note, by:OP.me().name, at:new Date() });
       close(); emitShip(s.id); refreshDetail(ctx);
-      if (v !== 'Active') OP.notify({ text:`${s.id} (${s.customer}) marked ${v}.`, href:OP.link('shipments', s.id) });
-      OP.toast(`Shipment status updated to ${v}`);
+      OP.notify({ text:`${s.id} (${s.customer}) is now ${v}.`, href:OP.link('shipments', s.id) });
+      OP.toast(v === 'Active' ? `${s.id} is Active — start date ${dmy(today)}` : v === 'Delivered' ? `${s.id} delivered on ${dmy(today)}` : `Shipment status updated to ${v}`);
     } }] });
 }
 

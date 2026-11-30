@@ -233,7 +233,7 @@ function shipmentModel(s){
   return finish({ kind:'shipment', key:'s:' + s.id, id:s.id, primary: deal ? deal.id : s.id, child: deal ? s.id : 'No deal', noDeal: !deal,
     linked: [rfqRec && ['RFQ', rfqRec.id, OP.link('rfq', rfqRec.id)], qRec && ['Quote', qRec.id, OP.link('quotes', qRec.id)], ['Shipment', s.id, OP.link('shipments', s.id)]].filter(Boolean), ref:s, customer:s.customer, route:`${s.route} (${modeWord(s)})`, value:s.sell, currency:s.currency || 'USD',
     owner: deal ? uname(deal.ownerId) : (ops ? ops.name : '—'), ownerLabel: deal ? 'Deal owner' : 'Ops owner', ownerId: deal ? deal.ownerId : s.ownerId, created: deal ? deal.created : s.created, createdAt: deal ? S().dealTimeline(deal, null, null).created : null,
-    lost: s.status === 'Cancelled', lostLabel:'Cancelled', complete: s.status === 'Completed', stages, status: s.status });
+    lost: s.status === 'Cancelled', lostLabel:'Cancelled', complete: s.status === 'Completed' || s.status === 'Delivered', stages, status: s.status });
 }
 
 const DEAL_ORDER = { prospect:0, contacted:1, qualified:2, quote:3, closed:4 };

@@ -367,7 +367,7 @@ function drawEmbed(el, v){
   if (!s) { el.innerHTML = `<div class="ex"><div class="card"><div class="empty"><h3>Shipment not found</h3></div></div></div>`; return; }
   const t = shipTotals(v.id), isP = v.ledger === 'payables';
   const lines = shipPayables(v.id), recs = D.receivables.filter(r => r.shipmentId === v.id);
-  const closed = ['Cancelled','Completed'].includes(s.status);
+  const closed = ['Cancelled','Completed','Delivered'].includes(s.status);
   el.innerHTML = `<div class="ex ex-embed">
     <section class="card card-pad ex-figs">${costChart(t.sell, t.budget, t.actual, { label:`Shipment figures in ${st.currency}`, open:t.pending, openNote: t.pending ? `${money(Math.round(fromUSD(t.pendingValue, st.currency)), st.currency)} awaiting approval` : '' })}</section>
     <section class="card ex-card">
@@ -391,7 +391,7 @@ function drawEmbed(el, v){
   drawEmbedTable(el, v, { lines, recs, closed, s });
 }
 function drawEmbedTable(el, v, ctx){
-  const s = OP.shipment(v.id), closed = ['Cancelled','Completed'].includes(s.status);
+  const s = OP.shipment(v.id), closed = ['Cancelled','Completed','Delivered'].includes(s.status);
   const tb = OP.qs('[data-etable]', el), foot = OP.qs('[data-efoot]', el), redraw = () => drawEmbedTable(el, v);
   const any = v.ledger === 'payables' ? shipPayables(v.id).length : D.receivables.some(r => r.shipmentId === v.id);
   if (v.ledger === 'payables') {
@@ -661,7 +661,7 @@ function payModal(rec){
 /* ---------- raise payment request (Operations) ---------- */
 function openRaise(shipmentId){
   if (!can('expenses.request')) return OP.toast(NO.request, 'error');
-  const ships = D.shipments.filter(s => !['Cancelled','Completed'].includes(s.status) || s.id === shipmentId);
+  const ships = D.shipments.filter(s => !['Cancelled','Completed','Delivered'].includes(s.status) || s.id === shipmentId);
   const m = OP.modal({ title:'Raise payment request', sub:'Finance approves it before anyone pays the vendor.', size:'wide', sticky:true, body:`
     <form class="form-grid ex-raise" novalidate>
       <div class="field"><label for="ex-r-ship">Shipment <span class="req">*</span></label><select class="select" id="ex-r-ship" name="shipmentId" required>${OP.options(ships.map(s=>({value:s.id,label:`${s.id} · ${s.customer}`})), shipmentId || '', 'Select shipment')}</select><span class="hint">A payable can't exist without a shipment.</span></div>

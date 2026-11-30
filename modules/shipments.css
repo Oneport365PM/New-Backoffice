@@ -219,3 +219,16 @@
   .sh-head .sh-cell:nth-child(odd){padding-left:0;border-left:0}
 }
 .sh-propay{min-width:0}
+/* round 5: live list/detail */
+.sh-search{max-width:480px;flex:0 1 480px}
+.sh-list thead th{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;padding:14px 16px}
+.sh-list tbody td{padding:14px 16px;font-size:13.5px}
+.sh-list .sh-cust{max-width:220px;font-weight:400;color:var(--ink-2)}
+.sh-listwrap .sh-foot{background:var(--surface-2)}
+.sh-mini{height:32px!important;width:auto!important;min-width:64px;padding:0 30px 0 10px!important;background-position:right 8px center!important;font-size:13px!important;margin:0 6px}
+.sh-head .sh-strip{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.sh-kv{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 24px;border-top:1px solid var(--line);padding-top:18px;margin:0 -22px;padding-left:22px;padding-right:22px}
+.sh-kv .k{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.sh-kv .v{font-weight:400}
+@media (max-width:760px){.sh-kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sh-menu-off{opacity:.45;cursor:not-allowed!important}
