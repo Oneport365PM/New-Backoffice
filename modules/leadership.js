@@ -498,7 +498,7 @@ function scorecard(r){
     const complete = d.final || !d.unbilled;                       // every quoted line billed, or the job is closed
     const diff = A && A.margin != null && d.quoted.margin != null ? A.margin - d.quoted.margin : null;
     const cls = !complete || diff == null ? '' : diff < -0.02 ? 'bad' : diff >= 0 ? 'good' : '';
-    const actLbl = complete ? 'Actual' : 'Actual so far';
+    const actLbl = complete || !A ? 'Actual' : 'Actual so far';
     gp = `<div class="ld-mg">Quoted <b>${pctTxt(d.quoted.margin)}</b>${r.kind === 'shipment' ? ` <span class="ld-arrow2">→</span> ${actLbl} <b class="${A ? cls : 'none'}">${A ? pctTxt(A.margin) : '—'}</b>${A && !complete ? ` <span class="small muted">(${d.unbilled} of ${d.lines} quoted line${d.lines === 1 ? '' : 's'} not billed yet)</span>` : ''}` : ''}</div>
       <div class="ld-mrow small"><span>Sell (quoted) <b>${usd(d.quoted.sell)}</b></span><span>Cost <b>${usd(d.quoted.cost)}</b>${A ? ` → <b>${usd(A.cost)}</b>` : ''}</span><span>GP <b>${usd(d.quoted.gp)}</b>${A ? ` → <b>${usd(A.gp)}</b>` : ''}</span></div>
       ${gpChart(d)}
@@ -530,7 +530,7 @@ function scorecard(r){
       <tbody>${rows.map(x => `<tr class="${x.state}"><td>${esc(x.cat)}</td><td>${x.b.lines ? usd(x.b.quoted) : '—'}</td><td>${x.b.paid ? usd(x.b.actual) : '—'}</td>
         <td class="${x.state === 'unbilled' ? 'muted' : x.v > 0 ? 'red' : 'green'}">${x.state === 'unbilled' ? 'Not billed yet' : x.state === 'unquoted' ? `+${usd(x.v)} · Unquoted cost` : `${x.v > 0 ? '+' : x.v < 0 ? '−' : ''}${usd(Math.abs(x.v))} (${x.v >= 0 ? '+' : ''}${(x.pct * 100).toFixed(0)}%)`}</td>
         <td>${esc([...x.b.vendors].map(v => 'Quoted: ' + v).concat([...x.b.payVendors]).join(' · ') || '—')}</td></tr>`).join('')}</tbody></table></div>
-      ${r.kind === 'shipment' ? `<div class="ld-vtotal small">${d.final || !d.unbilled ? 'Total variance' : 'Variance so far (billed categories only)'}: <b class="${total > 0 ? 'red' : 'green'}">${total > 0 ? '+' : total < 0 ? '−' : ''}${usd(Math.abs(total))}</b></div>` : '<p class="xs muted">Actual: no shipment yet.</p>'}`;
+      ${r.kind === 'shipment' ? `<div class="ld-vtotal small">${d.final || !d.unbilled ? 'Total variance' : 'Variance so far (billed categories only)'}: <b class="${!(d.final || !d.unbilled) ? '' : total > 0 ? 'red' : 'green'}">${total > 0 ? '+' : total < 0 ? '−' : ''}${usd(Math.abs(total))}</b></div>` : '<p class="xs muted">Actual: no shipment yet.</p>'}`;
   }
   return `<section class="ld-score" aria-label="Job scorecard">
     <div class="ld-score-h"><h4>Job scorecard</h4>${badge}</div>
