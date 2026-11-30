@@ -113,6 +113,17 @@ const hist = (q, text, by = meId()) => (q.history = q.history || []).push({ at: 
     r20.quoteIds = r20.quoteIds || []; r20.quoteIds.push('Q-26-11-019'); if (r20.status === 'New') { r20.status = 'Pricing'; r20.pricingOwnerId = r20.pricingOwnerId || 'u-ea'; }
     const d = D.deals.find(x => x.id === r20.dealId); if (d) { d.quoteIds = d.quoteIds || []; d.quoteIds.push('Q-26-11-019'); }
   }
+  const r15 = D.rfqs.find(r => r.id === 'RFQ-26-11-015');   // Manuchar: approved and Ready, so Sales can send it live to the customer persona
+  if (r15 && !D.quotes.some(q => q.id === 'Q-26-11-018')) {
+    D.quotes.push({ id:'Q-26-11-018', rfqId:r15.id, dealId:r15.dealId, companyId:r15.companyId, ownerId:r15.ownerId, preparedById:'u-ea', status:'Ready', issued:'2026-11-28T12:00', validDays:12, validUntil:'2026-12-10', currency:'USD',
+      sections:['Ocean Freight','Other Charges'],
+      charges:[{ section:'Ocean Freight', desc:'Maersk ocean freight 20FT', basis:'Per container', unit:'20FT', qty:3, cost:1850, margin:.1591, sell:2200, cur:'USD', carrier:'Maersk', route:'DKAAR → NGAPP', transit:'21 days', comment:'' },
+               { section:'Other Charges', desc:'Customs clearance', basis:'Per BL', unit:'BL', qty:1, cost:380, margin:.1739, sell:460, cur:'USD', comment:'' }],
+      terms:'Rates valid for cargo loaded within validity. Subject to space and equipment availability. Local charges at destination as per carrier tariff.', carrier:'Maersk', transit:'21 days',
+      approval:{ status:'Approved', kind:'normal', by:'u-ka', decidedAt:'2026-11-28T15:30', requestedBy:'u-ea', at:'2026-11-28T12:05' } });
+    r15.quoteIds = r15.quoteIds || []; r15.quoteIds.push('Q-26-11-018');
+    const d = D.deals.find(x => x.id === r15.dealId); if (d) { d.quoteIds = d.quoteIds || []; d.quoteIds.push('Q-26-11-018'); }
+  }
   const r22 = D.rfqs.find(r => r.id === 'RFQ-26-11-022');
   if (r22 && !D.quotes.some(q => q.id === 'Q-26-11-022')) {   // approved and ready for Sales to send
     D.quotes.push({ id:'Q-26-11-022', rfqId:r22.id, dealId:r22.dealId, companyId:r22.companyId, ownerId:r22.ownerId, preparedById:'u-se', status:'Ready', issued:'2026-11-27T15:10', validDays:9, validUntil:'2026-12-06', currency:'USD',
@@ -265,7 +276,7 @@ function paintList(lp, activeId){
 }
 
 /* ---------- right pane ---------- */
-const STATUS_OPTS = [['Draft','Draft'],['approval','Pending approval'],['Ready','Ready · approved'],['Sent','Sent · awaiting customer'],['Accepted','Accepted'],['Declined','Declined'],['Expired','Expired']];
+const STATUS_OPTS = [['Draft','Draft'],['approval','Pending approval'],['Ready','Ready · approved'],['Sent','Sent – Awaiting Customer'],['Accepted','Accepted'],['Declined','Declined'],['Expired','Expired']];
 const curOf = q => q.status === 'Draft' && needsApproval(q) ? 'approval' : q.status;
 function allowed(q, t){
   if (!q || isCust()) return false;
@@ -700,8 +711,8 @@ function pane(rp, q, r){
 /* ---------- customer persona: the quote link view ---------- */
 function customerPane(rp, q, r){
   const lp = lapsed(q), t = totals(q), me = OP.me();
-  const banner = q.status === 'Accepted' ? `<div class="qt-call ok">${I('check',16,2.2)}<div><b>You accepted this quote${q.acceptedAt?` on ${OP.fmt.dateLong(q.acceptedAt)}`:''}.</b> Our team will contact you to book the shipment.</div></div>`
-    : q.status === 'Declined' ? `<div class="qt-call bad">${I('thumbDown',16)}<div><b>You declined this quote${q.declineReason?`: ${esc(q.declineReason)}`:''}.</b> ${esc(q.declineNote||'')} Thank you for letting us know.</div></div>`
+  const banner = q.status === 'Accepted' ? `<div class="qt-call ok">${I('check',16,2.2)}<div><b>${q.acceptedVia === 'recorded by sales' ? 'Your acceptance was recorded by our team' : 'You accepted this quote'}${q.acceptedAt?` on ${OP.fmt.dateLong(q.acceptedAt)}`:''}.</b> Our team will contact you to book the shipment.</div></div>`
+    : q.status === 'Declined' ? `<div class="qt-call bad">${I('thumbDown',16)}<div><b>${q.declinedVia === 'quote link' ? 'You declined this quote' : 'Our team recorded that you declined this quote'}${q.declineReason?`: ${esc(q.declineReason)}`:''}.</b> ${q.declinedVia === 'quote link' ? esc(q.declineNote||'') + ' Thank you for letting us know.' : 'Contact your account manager if this isn’t right.'}</div></div>`
     : lp ? `<div class="qt-call bad">${I('clock',16)}<div><b>This quote expired on ${OP.fmt.dateLong(validUntil(q))}.</b> Contact your account manager for an updated quote.</div></div>`
     : `<div class="qt-call info">${I('info',16)}<div>Please review the quote and accept or decline it by <b>${OP.fmt.dateLong(validUntil(q))}</b>.</div></div>`;
   rp.innerHTML = `
@@ -910,49 +921,40 @@ function followUpModal(q){
 function sendModal(q){
   if (!guard('quotes.send','send quotes')) return;
   if (q.status !== 'Ready') return OP.toast('Only approved quotes can be sent', 'error');
-  if (lapsed(q)) return OP.toast('Validity date has passed. Edit the quote to set a new date before sending.', 'error');
-  const r = OP.rfq(q.rfqId) || {}, ct = OP.contact(r.contactId), t = totals(q), deal = OP.deal(q.dealId);
+  if (lapsed(q)) return OP.toast('Validity date has passed. Extend it before sending.', 'error');
+  const r = OP.rfq(q.rfqId) || {}, deal = OP.deal(q.dealId), cust = companyName(q.companyId);
   const moveDeal = deal && ['prospect','contacted','qualified'].includes(deal.stage);
-  OP.modal({ title:`Send ${q.id} to customer`, sub:`${companyName(q.companyId)} · ${fm(t.total,q.currency)} · valid until ${OP.fmt.dateLong(validUntil(q))}`,
-    body:`<div class="stack">
-      <div class="field"><label for="sd-to">To <span class="req">*</span></label><input class="input" id="sd-to" type="email" value="${esc(r.email || ct?.email || '')}"><span class="err-msg" hidden>Enter a valid email address.</span></div>
-      <div class="field"><label for="sd-cc">Cc</label><input class="input" id="sd-cc" value="${esc(OP.user(q.ownerId)?.email||'')}"></div>
-      <div class="field"><label for="sd-m">Message</label><textarea class="textarea" id="sd-m">Dear ${esc(ct?.name?.split(' ')[0] || 'customer')},\n\nPlease find our quote ${q.id} for ${esc(routeOf(r))}. It is valid until ${OP.fmt.dateLong(validUntil(q))}.\n\nKind regards,\n${esc(userName(meId()))}</textarea></div>
-      <div class="field"><label for="sd-fu">Follow up on</label><input class="input" id="sd-fu" type="date" min="${OP.fmt.iso(OP.TODAY)}" value="${addDays(OP.TODAY,2)}"></div>
-      <label class="check"><input type="checkbox" id="sd-portal" checked> Also share the quote link in the customer's OnePort365 portal</label>
-      ${moveDeal ? `<div class="qt-note">${I('info',15)}<span>Deal ${deal.id} moves from ${deal.stage[0].toUpperCase()+deal.stage.slice(1)} to Quote Issued.</span></div>` : ''}
-    </div>`,
-    actions:[{label:'Cancel'},{label:'Send quote', kind:'dark', icon:'send', onClick:(close, root) => {
-      const to = root.querySelector('#sd-to').value.trim(), f = root.querySelector('#sd-to').closest('.field');
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { f.classList.add('err'); f.querySelector('.err-msg').hidden = false; return false; }
-      q.status = 'Sent'; q.sentAt = nowIso(); q.sentTo = to; q.portal = root.querySelector('#sd-portal').checked; q.followUp = root.querySelector('#sd-fu').value || null;
-      hist(q, `Sent to ${to}${q.portal?' and shared in the customer portal':''}${q.version>1?` (version ${q.version})`:''}`);
+  OP.modal({ title:`Send ${q.id} to ${cust}?`,
+    body:`<div class="stack"><p class="qt-mini">The customer can then accept or decline it from their quote view.</p>
+      <div class="field"><label for="sd-note">Note (optional)</label><textarea class="textarea" id="sd-note" placeholder="Anything the team should know about this send"></textarea></div></div>`,
+    actions:[{label:'Cancel'},{label:'Send quote', kind:'primary', icon:'send', onClick:(close, root) => {
+      const note = root.querySelector('#sd-note').value.trim();
+      q.status = 'Sent'; q.sentAt = nowIso(); q.sentBy = meId(); q.followUp = q.followUp || addDays(OP.TODAY, 2);
+      hist(q, `Sent to ${cust}: awaiting customer decision${q.version>1?` (version ${q.version})`:''}${note ? ` · ${note}` : ''}`);
       if (r.id && r.status !== 'Cancelled' && r.status !== 'Quoted') { r.status = 'Quoted'; (r.history=r.history||[]).push({ at:nowIso(), by:meId(), text:`Quote ${q.id} sent: status changed to Quoted` }); OP.emit('data', { type:'rfq', id:r.id }); }
       if (deal) {
         deal.quoteIds = deal.quoteIds || []; if (!deal.quoteIds.includes(q.id)) deal.quoteIds.push(q.id);
         if (moveDeal) { const from = deal.stage; deal.stage = 'quote'; OP.emit('data', { type:'deal', id:deal.id, stage:'quote', from, reason:`Quote ${q.id} sent` }); }
         else OP.emit('data', { type:'deal', id:deal.id });
       }
-      close(); done(q, `${q.id} sent to ${to}${moveDeal ? `. ${deal.id} moved to Quote Issued` : ''}`);
+      OP.notify({ text:`${q.id} was sent to ${cust} and is awaiting their decision.`, href:OP.link('quotes',q.id), module:'quotes' });
+      close(); done(q, `${q.id} sent to ${cust} — awaiting their decision`);
     }}]});
 }
 function acceptModal(q){
   if (!guard('quotes.respond','record customer decisions')) return;
   if (lapsed(q)) return OP.toast('Validity has lapsed. Extend it before recording acceptance.', 'error');
-  const others = (OP.rfq(q.rfqId)?.quoteIds||[]).map(OP.quote).filter(o => o && o.id !== q.id && ['Draft','Ready','Sent'].includes(o.status));
-  OP.modal({ title:`Record ${q.id} as accepted`, sub:'Use this when the customer confirms by email, phone or in the portal.',
-    body:`<div class="stack">
-      <div class="field"><label for="ac-d">Accepted on</label><input class="input" id="ac-d" type="date" value="${OP.fmt.iso(OP.TODAY)}" max="${OP.fmt.iso(OP.TODAY)}"></div>
-      <div class="field"><label for="ac-r">Customer reference</label><input class="input" id="ac-r" placeholder="Optional, e.g. PO number or email subject"></div>
-      ${others.length ? `<label class="check"><input type="checkbox" id="ac-x" checked> Expire the other open quote${others.length===1?'':'s'} on this RFQ (${others.map(o=>o.id).join(', ')})</label>` : ''}
-      <div class="qt-note">${I('lock',15)}<span>Accepted quotes are locked. Changes need a new quote.</span></div></div>`,
-    actions:[{label:'Cancel'},{label:'Record accepted', kind:'dark', icon:'thumbUp', onClick:(close, root) => {
-      q.status = 'Accepted'; q.acceptedAt = root.querySelector('#ac-d').value || OP.fmt.iso(OP.TODAY); q.customerRef = root.querySelector('#ac-r').value.trim();
-      hist(q, `Customer accepted the quote${q.customerRef?` (ref ${q.customerRef})`:''}`);
-      if (root.querySelector('#ac-x')?.checked) others.forEach(o => { o.status = 'Expired'; hist(o, `Expired: ${q.id} was accepted instead`); OP.emit('data', { type:'quote', id:o.id }); });
-      OP.notify({ text:`${companyName(q.companyId)} accepted quote ${q.id} (${fm(totals(q).total,q.currency)}). Create the shipment.`, href:OP.link('quotes',q.id), module:'quotes' });
+  const cust = companyName(q.companyId);
+  OP.modal({ title:`Record ${q.id} as accepted?`,
+    body:`<div class="stack"><p class="qt-mini">${esc(cust)} accepted the quote. It becomes read-only and Operations can create the shipment.</p>
+      <div class="field"><label for="ac-note">Note (optional)</label><textarea class="textarea" id="ac-note" placeholder="e.g. Confirmed by email, PO 4471"></textarea></div></div>`,
+    actions:[{label:'Cancel'},{label:'Record accepted', kind:'primary', icon:'thumbUp', onClick:(close, root) => {
+      const note = root.querySelector('#ac-note').value.trim();
+      q.status = 'Accepted'; q.acceptedAt = OP.fmt.iso(OP.TODAY); q.acceptedBy = meId(); q.acceptedVia = 'recorded by sales'; q.customerRef = note || q.customerRef;
+      hist(q, `Customer accepted the quote (recorded by ${userName(meId())})${note ? ` · ${note}` : ''}`);
+      OP.notify({ text:`${cust} accepted quote ${q.id} (${fm(totals(q).total,q.currency)}). Create the shipment.`, href:OP.link('quotes',q.id), module:'quotes' });
       if (q.dealId) OP.emit('data', { type:'deal', id:q.dealId, quoteAccepted:q.id });
-      close(); done(q, `${q.id} accepted. ${userName(q.ownerId)} has been notified.`);
+      close(); done(q, `${q.id} recorded as accepted`);
     }}]});
 }
 function declineModal(q){
@@ -962,7 +964,7 @@ function declineModal(q){
       <div class="field"><label for="dc-n">Additional note</label><textarea class="textarea" id="dc-n" placeholder="Optional, e.g. Found a lower rate from another forwarder for this lane."></textarea></div></div>`,
     actions:[{label:'Cancel'},{label:'Confirm decline', kind:'danger', id:'dc-go', onClick:(close, root) => {
       const reason = root.querySelector('#dc-r').value; if (!reason) return false;
-      q.status = 'Declined'; q.declineReason = reason; q.declineNote = root.querySelector('#dc-n').value.trim(); q.declinedAt = nowIso();
+      q.status = 'Declined'; q.declineReason = reason; q.declineNote = root.querySelector('#dc-n').value.trim(); q.declinedAt = nowIso(); q.declinedVia = 'recorded by sales';
       hist(q, `Customer declined: ${reason}${q.declineNote?` · ${q.declineNote}`:''}`);
       OP.notify({ text:`${companyName(q.companyId)} declined quote ${q.id}: ${reason}.`, href:OP.link('quotes',q.id), module:'quotes' });
       close(); done(q, `${q.id} declined`);
@@ -1010,13 +1012,6 @@ function duplicate(q){
   const deal = OP.deal(n.dealId); if (deal) { deal.quoteIds = deal.quoteIds || []; deal.quoteIds.push(n.id); }
   OP.emit('data', { type:'quote', id:n.id }); OP._renderRail?.();
   OP.toast(`${n.id} created from ${q.id}`); OP.go('quotes', n.id);
-}
-function download(q){
-  const r = OP.rfq(q.rfqId) || {}, t = totals(q);
-  const txt = [`OnePort365 quote ${q.id}${q.version>1?` (v${q.version})`:''}`, `Customer: ${companyName(q.companyId)}`, `Route: ${routeOf(r)} · ${r.service||''}`, `Valid until: ${OP.fmt.dateLong(validUntil(q))}`, '',
-    ...q.charges.map(c => `${c.desc} | ${c.basis} | ${c.qty} × ${fm(c.sell, c.cur||q.currency)} = ${fm(c.sell*c.qty, c.cur||q.currency)}`), '', t.discount?`Discount: −${fm(t.discount,q.currency)}`:'', `Total: ${fm(t.total, q.currency)}`, '', q.terms||'', '', ...TERMS.map((x,i)=>`${i+1}. ${x}`)].filter(x => x !== null).join('\n');
-  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], {type:'text/plain'})); a.download = `${q.id}-customer-copy.txt`; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); } catch(e) {}
-  OP.toast(`Customer copy of ${q.id} downloaded (no cost or margin)`);
 }
 function shipmentModal(q){
   if (!(OP.can('quotes.create') || OP.can('shipments.edit'))) return OP.toast(no('create shipments'), 'error');

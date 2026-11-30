@@ -278,3 +278,4 @@ button.qt-ver:hover{border-color:var(--rail)}
 .qt-sumtbl .num{text-align:right;font-variant-numeric:tabular-nums}
 .qt-in::placeholder{color:var(--muted)}
 .qt-t2.ro tbody td.qt-sellc{color:var(--gold-ink);font-weight:600}
+.qt .qt-mini,.op-modal .qt-mini{margin:0;font-size:13.5px;color:var(--ink-2)}
