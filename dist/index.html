@@ -5955,7 +5955,10 @@ const WB_E2E = {
   AI:{ min:3, max:5, start:'Airline invoice and payment', stop:'Close shipment (Gate 2)' },
 };
 const COMBOS = {};
-Object.entries(WB_COMBOS).forEach(([id, [product, name, dir, idx]]) => {
+/* tasks the user removed from every service combination (and so from Leadership too) */
+const WB_REMOVED = new Set(["Receive order / PO; verify NSW and B'Odogwu logins"]);
+Object.entries(WB_COMBOS).forEach(([id, [product, name, dir, idxAll]]) => {
+  const idx = idxAll.filter(i => !WB_REMOVED.has(WB_TASKS[i][2]));
   const tasks = idx.map((i, n) => { const [st, mod, task, owner, withR, hands, docs, outcome, src, sla, opt, lekki] = WB_TASKS[i];
     return { no:n + 1, stage:WB_STAGE[st], task, owner, module:mod, sla, documents:docs, expected_outcome:outcome, works_with:withR, hands_off_to:hands, source:src,
       status: src === 'Draft' ? 'Draft' : 'Final', condition: opt === 'B' ? 'OnePort handles Form M / PAAR' : opt === 'Lekki' ? 'Lekki only' : null, lekkiOnly: opt === 'Lekki',
