@@ -2127,6 +2127,33 @@ button.qt-ver:hover{border-color:var(--rail)}
 /* stage pills sit at the top of the Task overview column */
 .ld-col-tasks > .ld-pills{margin:0 0 14px}
 
+/* Leadership Tracker — period + KPI tiles */
+.ld-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.ld-title{font-size:22px;font-weight:600;color:var(--rail)}
+.ld-period{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ld-plabel{font-size:13px;color:var(--ink-2);font-weight:500}
+.ld-period .select,.ld-period .input{height:38px;font-size:13px;width:auto}
+.ld-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.ld-kpi{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;box-shadow:var(--shadow-1);min-width:0}
+.ld-klabel{display:flex;white-space:nowrap;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:500;color:var(--ink-2);min-height:30px}
+.ld-kval{font-size:28px;font-weight:600;color:var(--rail);letter-spacing:-.02em;line-height:1.2;margin:4px 0 10px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ld-ksub{font-size:12px;color:var(--muted);line-height:1.45}
+.ld-ksub b{color:var(--ink);font-weight:600}
+.ld-kseg{height:30px;padding:2px}
+.ld-kseg button{padding:0 10px;font-size:12px}
+.ld-kbar{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;background:var(--surface)}
+.ld-kbar span{min-width:4px}
+.ld-kbar span.empty{flex:1;background:var(--grey-chip)}
+.ld-klegend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:9px;font-size:12px;color:var(--ink-2)}
+.ld-klegend span{display:inline-flex;align-items:center;gap:5px}
+.ld-klegend b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.ld-klegend i{display:inline-block;width:8px;height:8px;border-radius:2px}
+.k-pend{background:var(--line-2)} .k-act{background:var(--lime-hover)} .k-del{background:var(--rail)}
+.k-await{background:var(--gold)} .k-acc{background:var(--ok)} .k-dec{background:var(--bad)}
+@media (max-width:1280px){.ld-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){.ld-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ld-kval{font-size:24px}}
+@media (max-width:460px){.ld-kpis{grid-template-columns:1fr}}
+
 </style>
 <div class="app">
   <nav class="rail" aria-label="Modules">
@@ -10086,6 +10113,7 @@ function filtered(rows){
     if (ui.show === 'open' && (r.lost || r.isDone)) return false;
     if (ui.show === 'complete' && !r.isDone) return false;
     if (['breached','atrisk','lost'].includes(ui.show) && r.health !== ui.show) return false;
+    if (typeof inPeriod === 'function' && !inPeriod(r.created)) return false;
     return !q || [r.primary, r.id, ...(r.linked || []).map(x => x[1]), r.customer, r.route, r.owner].some(v => String(v || '').toLowerCase().includes(q));
   });
 }
@@ -10373,6 +10401,90 @@ function openDrawer(key, root){
   });
 }
 
+
+/* ---------------- Leadership Tracker KPIs ----------------
+   Agreed definitions (Leadership Tracker branch):
+   · Total jobs        shipments by status Pending / Active / Delivered (Cancelled not counted) · dated by job created
+   · Total quotes      quotes sent to the customer: Awaiting (Sent) / Accepted / Declined · dated by sent
+   · Quote turnaround  median of RFQ created → quote sent · dated by sent
+   · GP (toggle)       Quoted = accepted sell − quoted cost, every job · Actual = invoiced revenue − approved/paid payables, Delivered jobs
+   · Recognised revenue  actuals only: customer invoices on Delivered jobs (Closed = Delivered) · dated by delivery
+   Period: all time by default, or a custom range. */
+const period = { from:'', to:'' };
+ui.gp = 'quoted';
+const inPeriod = v => { if (!period.from && !period.to) return true; const d = tAt(v); if (!d) return false; const day = OP.fmt.iso(d); return (!period.from || day >= period.from) && (!period.to || day <= period.to); };
+const sentAtOf = q => tAt(q.sentAt) || (['Sent','Accepted','Declined'].includes(q.status) ? tAt(((q.history || []).find(h => /^Sent/.test(h.text)) || {}).at) || tAt(q.issued) : null);
+const usd0 = n => (n < 0 ? '−$' : '$') + OP.fmt.num(Math.round(Math.abs(n)));
+const pct = n => n == null || !isFinite(n) ? '—' : (n * 100).toFixed(1) + '%';
+function median(a){ if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+
+function kpiData(){
+  const rows = allRows().filter(r => r.kind === 'shipment' && r.ref.status !== 'Cancelled');
+  const jobs = { Pending:0, Active:0, Delivered:0 };
+  let qSell = 0, qCost = 0, rev = 0, aCost = 0, delivered = 0, uninvoiced = 0, noCost = 0;
+  rows.forEach(r => {
+    const s = r.ref, st = s.status === 'Completed' ? 'Delivered' : s.status;
+    const d = scoreData(r);
+    if (inPeriod(s.created)){
+      if (st in jobs) jobs[st]++;
+      qSell += d.quoted ? d.quoted.sell : +s.sell || 0;
+      qCost += d.quoted ? d.quoted.cost : +s.budget || 0;
+    }
+    if (st === 'Delivered' && inPeriod(s.actualDeliveryDate)){
+      delivered++;
+      const inv = (D.receivables || []).filter(x => x.shipmentId === s.id).reduce((n, x) => n + toUsd(x.amount, x.currency, d.q), 0);
+      const pays = (D.payables || []).filter(p => p.shipmentId === s.id && COUNTED.includes(p.status));
+      if (!inv) uninvoiced++; if (!pays.length) noCost++;
+      rev += inv; aCost += pays.reduce((n, p) => n + toUsd(p.amount, p.currency, d.q), 0);
+    }
+  });
+  const quotes = { Sent:0, Accepted:0, Declined:0 }, tats = [];
+  (D.quotes || []).forEach(q => {
+    if (!(q.status in quotes)) return;
+    const at = sentAtOf(q); if (!inPeriod(at)) return;
+    quotes[q.status]++;
+    const rfq = OP.rfq(q.rfqId), c = rfq && tAt(rfq.created);
+    if (c && at && at >= c) tats.push(at - c);
+  });
+  const slaStep = (OP.SLA_STEPS || []).find(x => x.id === 'quote');
+  return { jobs, quotes, tat:{ median: median(tats), n: tats.length, sla: slaStep ? slaStep.sla : null },
+    gp:{ quoted:{ gp:qSell - qCost, margin: qSell > 0 ? (qSell - qCost) / qSell : null, n:Object.values(jobs).reduce((a, b) => a + b, 0) },
+         actual:{ gp:rev - aCost, margin: rev > 0 ? (rev - aCost) / rev : null, n:delivered, noCost } },
+    rev:{ amount:rev, delivered, uninvoiced } };
+}
+function statusBar(parts){
+  const total = parts.reduce((n, p) => n + p[1], 0);
+  return `<div class="ld-kbar" role="img" aria-label="${esc(parts.map(p => `${p[0]} ${p[1]}`).join(', '))}">${total ? parts.filter(p => p[1]).map(p => `<span class="${p[2]}" style="flex:${p[1]}" title="${esc(p[0])}: ${p[1]}"></span>`).join('') : '<span class="empty"></span>'}</div>
+    <div class="ld-klegend">${parts.map(p => `<span><i class="${p[2]}"></i>${esc(p[0])} <b>${p[1]}</b></span>`).join('')}</div>`;
+}
+function kpiHtml(){
+  const k = kpiData(), g = k.gp[ui.gp];
+  const nJobs = k.jobs.Pending + k.jobs.Active + k.jobs.Delivered, nQ = k.quotes.Sent + k.quotes.Accepted + k.quotes.Declined;
+  return `
+    <div class="ld-kpi"><div class="ld-klabel">Total jobs</div><div class="ld-kval">${nJobs}</div>
+      ${statusBar([['Pending', k.jobs.Pending, 'k-pend'], ['Active', k.jobs.Active, 'k-act'], ['Delivered', k.jobs.Delivered, 'k-del']])}</div>
+    <div class="ld-kpi"><div class="ld-klabel">Total quotes</div><div class="ld-kval">${nQ}</div>
+      ${statusBar([['Awaiting', k.quotes.Sent, 'k-await'], ['Accepted', k.quotes.Accepted, 'k-acc'], ['Declined', k.quotes.Declined, 'k-dec']])}</div>
+    <div class="ld-kpi"><div class="ld-klabel">Quote turnaround</div><div class="ld-kval">${k.tat.median == null ? '—' : human(k.tat.median)}</div>
+      <div class="ld-ksub">Median, RFQ created → quote sent</div>
+      <div class="ld-ksub">${k.tat.n} quote${k.tat.n === 1 ? '' : 's'} sent${k.tat.sla ? ` · SLA ${esc(k.tat.sla)}` : ''}</div></div>
+    <div class="ld-kpi"><div class="ld-klabel">Gross profit
+        <div class="seg light ld-kseg" role="group" aria-label="Quoted or actual gross profit"><button type="button" data-gp="quoted" class="${ui.gp === 'quoted' ? 'on' : ''}" aria-pressed="${ui.gp === 'quoted'}">Quoted</button><button type="button" data-gp="actual" class="${ui.gp === 'actual' ? 'on' : ''}" aria-pressed="${ui.gp === 'actual'}">Actual</button></div></div>
+      <div class="ld-kval">${g.n ? usd0(g.gp) : '—'}</div>
+      <div class="ld-ksub">Margin <b>${g.n ? pct(g.margin) : '—'}</b></div>
+      <div class="ld-ksub">${ui.gp === 'quoted' ? `Quoted sell − quoted cost · ${g.n} job${g.n === 1 ? '' : 's'}` : `Invoiced − approved & paid costs · ${g.n} delivered job${g.n === 1 ? '' : 's'}${g.noCost ? ` · ${g.noCost} with no approved costs yet` : ''}`}</div></div>
+    <div class="ld-kpi"><div class="ld-klabel">Recognised revenue</div><div class="ld-kval">${k.rev.delivered ? usd0(k.rev.amount) : '—'}</div>
+      <div class="ld-ksub">Actual: invoiced on delivered jobs</div>
+      <div class="ld-ksub">${k.rev.delivered} delivered job${k.rev.delivered === 1 ? '' : 's'}${k.rev.uninvoiced ? ` · ${k.rev.uninvoiced} not invoiced yet` : ''}</div></div>`;
+}
+function drawKpis(root){ const box = root.querySelector('#ld-kpis'); if (box) box.innerHTML = kpiHtml(); }
+function periodHtml(){
+  const custom = !!(period.from || period.to) || ui.custom;
+  return `<div class="ld-period"><span class="ld-plabel">Period</span>
+    <select class="select" id="ld-per" aria-label="Period"><option value="all" ${custom ? '' : 'selected'}>All time</option><option value="custom" ${custom ? 'selected' : ''}>Custom range</option></select>
+    ${custom ? `<input class="input" type="date" id="ld-from" aria-label="From" value="${esc(period.from)}" max="${esc(period.to)}"><span class="muted">to</span><input class="input" type="date" id="ld-to" aria-label="To" value="${esc(period.to)}" min="${esc(period.from)}">` : ''}</div>`;
+}
+
 let timer = null;
 const live = { root:null, drawer:null };
 OP.register('leadership', {
@@ -10383,6 +10495,8 @@ OP.register('leadership', {
     if (!OP.can('leadership.view')){ root.innerHTML = `<div class="empty"><div class="e-ico">${OP.icon('lock', 24)}</div><h3>No access to Leadership View</h3><p>Your role can't view leadership dashboards. Switch to a Leadership or Super Admin user to see it.</p></div>`; return; }
     if (!OP.ship){ root.innerHTML = `<div class="empty"><div class="e-ico">${OP.icon('brain', 24)}</div><h3>Milestone data isn't loaded</h3><p>The Shipments module provides the task data this view reads.</p></div>`; return; }
     root.innerHTML = `
+      <div class="ld-top"><h2 class="ld-title">Leadership Tracker</h2><div id="ld-perbox">${periodHtml()}</div></div>
+      <div class="ld-kpis" id="ld-kpis"></div>
       <div class="card ld-card">
         <div class="ld-cardhead"><h2>Shipments</h2>
           <div class="ld-tools">
@@ -10392,12 +10506,22 @@ OP.register('leadership', {
         <div id="ld-list"></div>
       </div>`;
     live.root = root; live.drawer = null;
-    drawList(root);
+    drawKpis(root); drawList(root);
+    const redraw = () => { drawKpis(root); drawList(root); };
+    const bindPeriod = () => {
+      const box = root.querySelector('#ld-perbox'); box.innerHTML = periodHtml();
+      box.querySelector('#ld-per').onchange = e => { ui.custom = e.target.value === 'custom'; if (!ui.custom){ period.from = period.to = ''; } bindPeriod(); redraw(); };
+      const f = box.querySelector('#ld-from'), t = box.querySelector('#ld-to');
+      if (f) f.onchange = () => { period.from = f.value; t.min = f.value; redraw(); };
+      if (t) t.onchange = () => { period.to = t.value; f.max = t.value; redraw(); };
+    };
+    bindPeriod();
+    root.querySelector('#ld-kpis').addEventListener('click', e => { const b = e.target.closest('[data-gp]'); if (b){ ui.gp = b.dataset.gp; drawKpis(root); } });
     root.querySelector('#ld-q').oninput = e => { ui.q = e.target.value; drawList(root); };
     root.addEventListener('click', e => { const r = e.target.closest('.ld-row[data-key]'); if (r) openDrawer(r.dataset.key, root); });
     root.addEventListener('keydown', e => { const r = e.target.closest && e.target.closest('.ld-row[data-key]'); if (r && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); openDrawer(r.dataset.key, root); } });
     clearInterval(timer);
-    timer = setInterval(() => { if (!document.body.contains(root)){ clearInterval(timer); return; } if (!document.querySelector('.op-drawer-wrap,.op-overlay')) drawList(root); }, 60000);
+    timer = setInterval(() => { if (!document.body.contains(root)){ clearInterval(timer); return; } if (!document.querySelector('.op-drawer-wrap,.op-overlay')){ drawKpis(root); drawList(root); } }, 60000);
   },
 });
 // live: escalations firing (and shipment/deal changes) update the list and an open drawer in place
@@ -10406,6 +10530,7 @@ OP.on('data', p => {
   if (live.drawer){ try { live.drawer.draw(); } catch(e){ console.error(e); } }
   const a = document.activeElement;
   if (a && live.root.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+  drawKpis(live.root);
   if (!document.querySelector('.op-overlay')) drawList(live.root);
 });
 })();
