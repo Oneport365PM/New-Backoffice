@@ -1481,16 +1481,17 @@ const NO_STATUS = "Your role can't update shipment status";
 /* ---------------- Activation: Ops confirms the service combination ----------------
    The RFQ holds the first combination, but scope can change through pricing and the
    customer conversation (e.g. the accepted quote drops haulage). When Ops moves a job
-   from Pending to Active they confirm, or change, the combination for THIS shipment.
-   The RFQ keeps its own combination; the shipment's confirmed one now drives the
-   Booking and Post-Booking milestones (applyCombination reads s.serviceConfirmation). */
+   from Pending to Active, the status modal shows the combination with a Change button
+   (a compact version of the workbook classifier: mode, route, cargo, services). The
+   RFQ keeps its own combination; the shipment's confirmed one drives its Booking and
+   Post-Booking milestones (applyCombination reads s.serviceConfirmation). */
 function serviceBase(s){
   const r = rfqForShipment(s), c = r ? rfqCombination(r, s) : null;
   const route = c ? c.route : shipmentType(s) === 'Export' ? 'export' : shipmentType(s) === 'Import' ? 'import' : 'cross';
   const mode = c ? c.mode : /Air/.test(s.mode) ? 'air' : 'ocean';
   const car = c ? c.car : s.serviceType === 'Ro-Ro';
   const kind = c && c.kind && !['haul','customs'].includes(c.kind) ? c.kind : mode === 'air' ? 'air' : car ? 'roro' : /LCL/i.test(s.serviceType || '') ? 'lcl' : 'fcl';
-  return { r, c, route, mode, car, freightName: SVC_NAME[kind] };
+  return { r, c, route, mode, car, kind };
 }
 function servicesOfId(id){   // fallback when there is no RFQ: read the services off the workbook id
   if (/-FULL/.test(id)) return { F:true, H:true, C:true };
@@ -1502,103 +1503,102 @@ function comboPlan(s, id){
   const c = COMBOS[id]; if (!c) return null;
   const tasks = comboTasks(s, c).filter(t => isProgressStage(t.stage));
   const docs = [...new Set(tasks.flatMap(t => t.documents || []))];
-  const people = new Map(); tasks.forEach(t => people.set(t.owner, (people.get(t.owner) || 0) + 1));
-  return { c, tasks, booking: tasks.filter(t => t.stage === 'Booking').length, post: tasks.filter(t => t.stage === 'Post-Booking').length,
-    docs, people: [...people.entries()].sort((a, b) => b[1] - a[1]) };
+  const people = new Set(tasks.map(t => t.owner));
+  return { c, tasks, booking: tasks.filter(t => t.stage === 'Booking').length, post: tasks.filter(t => t.stage === 'Post-Booking').length, docs, people: [...people] };
 }
-const svcLabel = (b, v) => [v.F ? b.freightName : '', v.C ? 'Customs Brokerage' : '', v.H ? 'Haulage' : ''].filter(Boolean).join(' + ') || '—';
-function openActivate(ctx, note){
-  const s = ctx.s, b = serviceBase(s);
-  const rfqSvc = b.c ? { F:b.c.F, H:b.c.H, C:b.c.C } : servicesOfId(s.serviceId);
+const freightName = (b, v) => v.mode === 'air' ? SVC_NAME.air : v.car ? SVC_NAME.roro : ['fcl','lcl'].includes(b.kind) ? SVC_NAME[b.kind] : 'Ocean Freight';
+const svcLabel = (b, v) => [v.F ? freightName(b, v) : '', v.C ? 'Customs Brokerage' : '', v.H ? 'Haulage' : ''].filter(Boolean).join(' + ') || '—';
+const comboName = id => COMBOS[id] ? `${COMBOS[id].tier1_product} · ${COMBOS[id].tier2_service_combination}` : '—';
+const comboIdOf = v => workbookCode({ mode:v.mode, route:v.route, car: v.mode === 'ocean' && v.car, F:v.F, H:v.H, C:v.C });
+
+/* state for the combination component in the status modal */
+function activationState(s){
+  const b = serviceBase(s);
+  const rfqV = { mode:b.mode, route:b.route, car:b.car, ...(b.c ? { F:b.c.F, H:b.c.H, C:b.c.C } : servicesOfId(s.serviceId)) };
   const rfqId = b.c && COMBOS[b.c.id] ? b.c.id : s.serviceId;
-  const prev = s.serviceConfirmation;                 // after a reset to Pending, start from what Ops confirmed last time
-  const st = { change: !!(prev && prev.changed), v: prev ? { ...prev.services } : { ...rfqSvc } };
-  const idOf = v => workbookCode({ mode:b.mode, route:b.route, car:b.car, F:v.F, H:v.H, C:v.C });
-  const name = id => COMBOS[id] ? `${COMBOS[id].tier1_product} · ${COMBOS[id].tier2_service_combination}` : id;
-  const pick = () => st.change ? st.v : rfqSvc;
-  const body = () => {
-    const v = pick(), id = st.change ? idOf(v) : rfqId, any = v.F || v.H || v.C;
-    return `<div class="stack sh-act">
-      <div class="sh-act-src"><div class="xs muted">${b.r ? `From the RFQ · <a class="link" href="${OP.link('rfq', b.r.id)}">${esc(b.r.id)}</a>` : 'Current combination (no RFQ linked)'}</div>
-        <div class="strong">${esc(b.c ? b.c.label : svcLabel(b, rfqSvc))}</div><div class="small muted">${esc(name(rfqId))}</div></div>
-      <p class="small ink2" style="margin:0">Is this still the job you're about to execute? Scope can change after the RFQ — check it against the accepted quote${s.quoteId ? ` (<a class="link" href="${OP.link('quotes', s.quoteId)}">${esc(s.quoteId)}</a>)` : ''}. The RFQ keeps its own combination either way.</p>
-      <div class="sh-act-opts" role="radiogroup" aria-label="Service combination">
-        <label class="sh-act-opt ${!st.change ? 'on' : ''}"><input type="radio" name="sh-act-m" value="keep" ${!st.change ? 'checked' : ''}><span><b>Keep this combination</b><span class="xs muted">Build the milestones from the RFQ combination.</span></span></label>
-        <label class="sh-act-opt ${st.change ? 'on' : ''}"><input type="radio" name="sh-act-m" value="change" ${st.change ? 'checked' : ''}><span><b>Change the combination</b><span class="xs muted">Select the services OnePort will actually handle on this shipment.</span></span></label>
-      </div>
-      ${st.change ? `<div class="sh-act-svcs">
-        <label class="check"><input type="checkbox" data-svc="F" ${v.F ? 'checked' : ''}>${esc(b.freightName)}</label>
-        <label class="check"><input type="checkbox" data-svc="C" ${v.C ? 'checked' : ''}>Customs Brokerage</label>
-        <label class="check"><input type="checkbox" data-svc="H" ${v.H ? 'checked' : ''}>Haulage</label></div>` : ''}
-      <div class="sh-act-res ${any && COMBOS[id] ? '' : 'bad'}">${any && COMBOS[id] ? `<span class="xs muted">Workbook combination</span><b>${esc(name(id))}</b>${st.change && id !== rfqId ? '<span class="chip chip-gold">Changed from RFQ</span>' : ''}` : 'Select at least one service.'}</div>
-    </div>`;
-  };
-  OP.modal({ title:'Confirm service combination', sub:`Step 1 of 2 · ${s.id} · ${s.customer}`, size:'wide', body: body(),
-    onOpen(root){
-      const box = root.querySelector('.op-modal-body');
-      const draw = () => { box.innerHTML = body(); };
-      box.addEventListener('change', e => {
-        if (e.target.name === 'sh-act-m'){ st.change = e.target.value === 'change'; draw(); }
-        else if (e.target.dataset.svc){ st.v[e.target.dataset.svc] = e.target.checked; draw(); }
-      });
-    },
-    actions:[{ label:'Cancel' }, { label:'Continue', kind:'primary', onClick:(close) => {
-      const v = pick(), id = st.change ? idOf(v) : rfqId;
-      if (!(v.F || v.H || v.C) || !COMBOS[id]) return OP.toast('Select at least one service', 'error');
-      close();
-      openActivateConfirm(ctx, { id, services:{ ...v }, label: st.change ? svcLabel(b, v) : (b.c ? b.c.label : svcLabel(b, v)), changed: st.change && id !== rfqId,
-        rfqId: b.r ? b.r.id : null, rfqServiceId: rfqId, rfqLabel: b.c ? b.c.label : null }, note);
-    } }] });
+  const prev = s.serviceConfirmation;   // after a reset to Pending, start from what Ops confirmed last time
+  return { b, rfqV, rfqId, rfqLabel: b.c ? b.c.label : svcLabel(b, rfqV), v: prev && prev.v ? { ...prev.v } : { ...rfqV }, open:false };
 }
-function openActivateConfirm(ctx, pick, note){
-  const s = ctx.s, P = comboPlan(s, pick.id);
+function comboBox(st){
+  const id = comboIdOf(st.v), ok = (st.v.F || st.v.H || st.v.C) && COMBOS[id], changed = ok && id !== st.rfqId;
+  const chip = (row, val, label, on) => `<button type="button" class="sh-cc-chip ${on ? 'on' : ''}" data-row="${row}" data-val="${val}" aria-pressed="${on}">${label}</button>`;
+  return `<div class="sh-cc">
+    <div class="sh-cc-head"><div class="sh-cc-main"><span class="xs muted">Service combination${st.b.r ? ` · from <a class="link" href="${OP.link('rfq', st.b.r.id)}">${esc(st.b.r.id)}</a>` : ''}</span>
+      <b>${ok ? esc(comboName(id)) : 'Select at least one service'}</b>
+      <span class="small ink2">${esc(svcLabel(st.b, st.v))}${changed ? ' <span class="chip chip-gold">Changed from RFQ</span>' : ''}</span></div>
+      <button type="button" class="btn btn-outline btn-sm sh-cc-tog" aria-expanded="${st.open}">${OP.icon(st.open ? 'x' : 'edit', 14)}${st.open ? 'Close' : 'Change'}</button></div>
+    ${st.open ? `<div class="sh-cc-pick">
+      <div class="sh-cc-row"><span>Mode</span>${chip('mode','ocean','Ocean', st.v.mode === 'ocean')}${chip('mode','air','Air', st.v.mode === 'air')}</div>
+      <div class="sh-cc-row"><span>Route</span>${chip('route','import','Import into Nigeria', st.v.route === 'import')}${chip('route','export','Export out of Nigeria', st.v.route === 'export')}${chip('route','cross','Cross-trade (neither end Nigeria)', st.v.route === 'cross')}</div>
+      ${st.v.mode === 'ocean' ? `<div class="sh-cc-row"><span>Cargo</span>${chip('car','0','General cargo', !st.v.car)}${chip('car','1','Automobile', !!st.v.car)}</div>` : ''}
+      <div class="sh-cc-row"><span>Services we provide</span>${chip('F','1','Freight', st.v.F)}${chip('H','1','Haulage', st.v.H)}${chip('C','1','Customs &amp; docs', st.v.C)}</div>
+      ${changed ? `<button type="button" class="link sh-cc-reset">Reset to the RFQ combination</button>` : ''}
+    </div>` : ''}
+  </div>`;
+}
+function bindComboBox(box, st){
+  const draw = () => { box.innerHTML = comboBox(st); };
+  box.onclick = e => {
+    if (e.target.closest('.sh-cc-tog')){ st.open = !st.open; return draw(); }
+    if (e.target.closest('.sh-cc-reset')){ st.v = { ...st.rfqV }; return draw(); }
+    const c = e.target.closest('.sh-cc-chip'); if (!c) return;
+    const { row, val } = c.dataset;
+    if (row === 'mode' || row === 'route') st.v[row] = val; else if (row === 'car') st.v.car = val === '1'; else st.v[row] = !st.v[row];
+    draw();
+  };
+  draw();
+}
+function activate(ctx, st, note){
+  const s = ctx.s, me = OP.me() || {}, today = OP.fmt.iso(new Date());
+  const id = comboIdOf(st.v), P = comboPlan(s, id), changed = id !== st.rfqId, label = svcLabel(st.b, st.v);
+  s.serviceConfirmation = { id, label, v:{ ...st.v }, changed, rfqId: st.b.r ? st.b.r.id : null, rfqServiceId: st.rfqId, rfqLabel: st.rfqLabel,
+    tasks:P.tasks.length, documents:P.docs.length, people:P.people.length, by: me.name || 'Operations', byId: me.id || null, at: new Date() };
+  applyCombination(s);
+  s.status = 'Active'; s.startDate = today; s.activatedAt = now();
+  if (s.tracking && s.tracking[0] && !s.tracking.some(t => t.done)) Object.assign(s.tracking[0], { done:true, at:now(), auto:true });
+  autoOpenJob(s);
+  const cn = `Service combination confirmed: ${comboName(id)}${changed ? ` (changed from RFQ: ${st.rfqLabel})` : ''}`;
+  s.statusLog.push({ status:'Active', note: [cn, note].filter(Boolean).join(' · '), by: me.name, at: new Date() });
+  emitShip(s.id); refreshDetail(ctx);
+  OP.notify({ text:`${s.id} (${s.customer}) is now Active · ${COMBOS[id].tier2_service_combination}.`, href: OP.link('shipments', s.id) });
   const stat = (n, l, sub) => `<div class="sh-act-stat"><b>${n}</b><span>${l}</span>${sub ? `<em>${sub}</em>` : ''}</div>`;
-  OP.modal({ title:'Confirm shipment activation', sub:`Step 2 of 2 · ${s.id} · ${s.customer}`, size:'wide',
+  OP.modal({ title:'Shipment activated', sub:`${s.id} · ${s.customer} is now Active · start date ${dmy(today)}`, size:'wide',
     body:`<div class="stack sh-act">
-      <div class="sh-act-res"><span class="xs muted">Service combination for this shipment</span><b>${esc(P.c.tier1_product)} · ${esc(P.c.tier2_service_combination)}</b>
-        <span class="chip ${pick.changed ? 'chip-gold' : 'chip-green'}">${pick.changed ? 'Changed from RFQ' : 'Same as RFQ'}</span></div>
-      <div class="small ink2">${esc(pick.label)}${pick.changed && pick.rfqLabel ? ` <span class="muted">· RFQ had ${esc(pick.rfqLabel)}</span>` : ''}</div>
+      <div class="sh-act-ok">${OP.icon('check', 22, 2.6)}</div>
+      <div class="sh-act-res"><span class="xs muted">Service combination for this shipment</span><b>${esc(comboName(id))}</b>
+        <span class="chip ${changed ? 'chip-gold' : 'chip-green'}">${changed ? 'Changed from RFQ' : 'Same as RFQ'}</span></div>
+      <div class="small ink2">${esc(label)}${changed ? ` <span class="muted">· RFQ had ${esc(st.rfqLabel)}</span>` : ''}</div>
       <div class="sh-act-stats">
         ${stat(P.tasks.length, 'Tasks', `Booking ${P.booking} · Post-Booking ${P.post}`)}
         ${stat(P.docs.length, 'Documents', 'to upload')}
         ${stat(P.people.length, 'People', 'roles involved')}
-      </div>
-      <div class="sh-act-lists">
-        <div><div class="sh-act-lh">People</div><ul>${P.people.map(([o, n]) => `<li><span>${esc(o)}</span><span class="muted">${n} task${n === 1 ? '' : 's'}</span></li>`).join('')}</ul></div>
-        <div><div class="sh-act-lh">Documents</div><ul>${P.docs.map(d => `<li><span>${esc(d)}</span></li>`).join('') || '<li class="muted">No documents in the workbook for these tasks.</li>'}</ul></div>
-      </div>
-      <p class="xs muted" style="margin:0">From the OnePort Service Workbook. Confirming records today as the start date, builds the Booking and Post-Booking milestones from this combination and completes the job-open task as you.</p>
-    </div>`,
-    actions:[{ label:'Back', onClick:(close) => { close(); openActivate(ctx, note); } }, { label:'Confirm activation', kind:'primary', icon:'check', onClick:(close) => {
-      const me = OP.me() || {}, today = OP.fmt.iso(new Date());
-      s.serviceConfirmation = { id:pick.id, label:pick.label, services:pick.services, changed:pick.changed, rfqId:pick.rfqId, rfqServiceId:pick.rfqServiceId, rfqLabel:pick.rfqLabel,
-        tasks:P.tasks.length, documents:P.docs.length, people:P.people.length, by:me.name || 'Operations', byId:me.id || null, at:new Date() };
-      applyCombination(s);
-      s.status = 'Active'; s.startDate = today; s.activatedAt = now();
-      if (s.tracking && s.tracking[0] && !s.tracking.some(t => t.done)) Object.assign(s.tracking[0], { done:true, at:now(), auto:true });
-      autoOpenJob(s);
-      const cn = `Service combination confirmed: ${P.c.tier1_product} · ${P.c.tier2_service_combination}${pick.changed ? ` (changed from RFQ: ${pick.rfqLabel || COMBOS[pick.rfqServiceId]?.tier2_service_combination || '—'})` : ''}`;
-      s.statusLog.push({ status:'Active', note: [cn, note].filter(Boolean).join(' · '), by:me.name, at:new Date() });
-      close(); emitShip(s.id); refreshDetail(ctx);
-      OP.notify({ text:`${s.id} (${s.customer}) is now Active · ${P.c.tier2_service_combination}.`, href:OP.link('shipments', s.id) });
-      OP.toast(`${s.id} is Active — ${P.tasks.length} tasks built from ${P.c.tier1_product} · ${P.c.tier2_service_combination}`);
-    } }] });
+      </div></div>`,
+    actions:[{ label:'Done', kind:'primary' }] });
 }
-SH.openActivate = openActivate;
 
+const NEXT_STATUS_NOTE = 'Records today as the start date and completes the job-open task as you. The tasks are built from the service combination below.';
 function openStatus(ctx){
   const s = ctx.s;
   if (!canStatus()) return OP.toast(NO_STATUS, 'error');
   const next = NEXT_STATUS[s.status] || [];
   if (!next.length) return OP.toast(`${s.id} is ${s.status} — no further status changes.`, 'error');
-  const what = v => v === 'Active' && s.status === 'Pending' ? 'Next: confirm the service combination for this job, then review the tasks, documents and people before activating.' : v === 'Active' ? `Records today as the start date and completes “${(jobOpenTask(s) || {}).name || 'the job-open task'}” as you. Ops takes over and the booking step’s SLA clock stops.` : v === 'Delivered' ? 'Records today as the actual delivery date.' : v === 'Pending' ? 'Resets the job to Pending: the recorded start date (and delivery date) are hidden and the booking step’s SLA clock starts again.' : 'Stops all work on this job.';
-  OP.modal({ title:'Update shipment status', sub:`${s.id} is ${s.status}.`,
+  const activating = v => v === 'Active' && s.status === 'Pending';
+  const what = v => activating(v) ? NEXT_STATUS_NOTE : v === 'Active' ? `Records today as the start date and completes “${(jobOpenTask(s) || {}).name || 'the job-open task'}” as you. Ops takes over and the booking step’s SLA clock stops.` : v === 'Delivered' ? 'Records today as the actual delivery date.' : v === 'Pending' ? 'Resets the job to Pending: the recorded start date (and delivery date) are hidden and the booking step’s SLA clock starts again.' : 'Stops all work on this job.';
+  const st = s.status === 'Pending' ? activationState(s) : null;
+  OP.modal({ title:'Update shipment status', sub:`${s.id} is ${s.status}.`, size: st ? 'wide' : '',
     body:`<div class="stack"><div class="field"><label for="sh-st">New status</label><select class="select" id="sh-st">${OP.options(next, next[0])}</select><span class="hint" id="sh-st-hint">${what(next[0])}</span></div>
+      ${st ? `<div id="sh-cc" ${activating(next[0]) ? '' : 'hidden'}></div>` : ''}
       <div class="field"><label for="sh-st-note">Note (optional)</label><textarea class="textarea" id="sh-st-note" rows="3" placeholder="Add context for this status change…"></textarea></div></div>`,
-    onOpen(root){ root.querySelector('#sh-st').onchange = e => { root.querySelector('#sh-st-hint').textContent = what(e.target.value); }; },
+    onOpen(root){
+      const cc = root.querySelector('#sh-cc'); if (cc) bindComboBox(cc, st);
+      root.querySelector('#sh-st').onchange = e => { root.querySelector('#sh-st-hint').textContent = what(e.target.value); if (cc) cc.hidden = !activating(e.target.value); };
+    },
     actions:[{ label:'Cancel' }, { label:'Update status', kind:'primary', onClick:(close, root) => {
       const v = root.querySelector('#sh-st').value, note = root.querySelector('#sh-st-note').value.trim();
-      if (v === 'Active' && s.status === 'Pending'){ close(); return openActivate(ctx, note); }   // Ops confirms the service combination first
+      if (activating(v)){
+        if (!(st.v.F || st.v.H || st.v.C) || !COMBOS[comboIdOf(st.v)]) return OP.toast('Select at least one service', 'error');
+        close(); return activate(ctx, st, note);
+      }
       const today = OP.fmt.iso(new Date());
       s.status = v;
       if (v === 'Active'){ s.startDate = today; s.activatedAt = now(); if (s.tracking && s.tracking[0] && !s.tracking.some(t => t.done)) Object.assign(s.tracking[0], { done:true, at:now(), auto:true }); autoOpenJob(s); }
