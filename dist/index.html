@@ -7015,7 +7015,7 @@ function taskRow(s, m){
     : owners.length ? `<span class="sh-own">${esc(owners.map(o => o.name).join(', '))} · ${esc(role)}</span>` : `<span class="sh-own un">Unassigned · ${esc(role)}</span>`;
   const status = done ? `<span class="chip chip-green sh-chip-sm">Completed</span>${m.completedBy ? `<div class="xs muted">by ${esc(m.completedBy)}${m.autoCompleted ? ' · auto' : ''}</div>` : ''}${m.completedSlaHealth === 'Breached' ? '<div class="sh-hist bad">After breach</div>' : m.completedSlaHealth === 'At-Risk' ? '<div class="sh-hist warn">While at risk</div>' : ''}` : '<span class="chip chip-blue sh-chip-sm">Not Started</span>';
   return `<tr class="${cls}">
-    <td><b class="sh-tn">${esc(m.name)}</b>${m.flagged ? ` <span class="chip chip-red sh-chip-xs" title="${flags} blocker flag${flags === 1 ? '' : 's'}">${OP.icon('flag', 10)}${flags}</span>` : ''}${m.draft ? ' <span class="chip chip-gold chip-sq sh-chip-xs" title="Not yet in an SOP: written from the nearest SOP for the team to check">Draft</span>' : ''}</td>
+    <td><b class="sh-tn">${esc(m.name)}</b>${m.flagged ? ` <span class="chip chip-red sh-chip-xs" title="${flags} blocker flag${flags === 1 ? '' : 's'}">${OP.icon('flag', 10)}${flags}</span>` : ''}</td>
     <td>${ownerCell}</td>
     <td class="nowrap"><div>${dueStamp(m.dueDate)}</div><div class="xs muted sh-sla">${m.slaLabel ? esc(m.slaLabel) : 'SLA not set'}</div></td>
     <td>${status}</td>
@@ -7038,7 +7038,7 @@ function openTask(ctx, msId){
           ${done && m.completedSlaHealth === 'Breached' ? OP.chip('After breach', 'red') : done && m.completedSlaHealth === 'At-Risk' ? OP.chip('Completed while at risk', 'gold') : ''}
           ${!done ? slaChip(liveHealth(m.dueDate)) : ''}
           ${m.flagged ? `<span class="chip chip-red">${OP.icon('flag', 11)}${flags} flag${flags === 1 ? '' : 's'}</span>` : ''}</div>
-        <div class="small muted">${m.slaLabel ? 'SLA: ' + esc(m.slaLabel) : 'SLA not set' + (m.slaNotSetReason ? ' (' + esc(m.slaNotSetReason) + ')' : '')}</div>
+        <div class="small muted">${m.slaLabel ? 'SLA: ' + esc(m.slaLabel) : 'SLA not set' + (m.slaNotSetReason && !/draft/i.test(m.slaNotSetReason) ? ' (' + esc(m.slaNotSetReason) + ')' : '')}</div>
       </div>
       <div class="kv c2 sh-ms-info">
         <div><div class="k">Completed by</div><div class="v">${done ? `<span class="who">${by ? OP.avatar(by) : avatarByName(m.completedBy)}<span class="nm">${esc(m.completedBy)}</span></span>` : '—'}</div></div>
@@ -7054,7 +7054,6 @@ function openTask(ctx, msId){
         <div class="k">Hands off to</div><div>${list(m.handsOffTo)}</div>
         ${m.condition ? `<div class="k">Only if</div><div>${esc(m.condition)}</div>` : ''}
         ${m.lekkiVariant ? `<div class="k">At Lekki</div><div>${esc(m.lekkiVariant)}</div>` : ''}
-        ${m.draft ? '<div class="sh-wb-draft">Draft task: not yet in any SOP. It was written from the nearest SOP and needs the team to check it.</div>' : ''}
       </div>
       <div class="field" style="margin-top:16px"><label for="sh-ms-note">Completion note</label><textarea class="textarea" id="sh-ms-note" rows="2" placeholder="Add any relevant detail…" ${done ? 'readonly' : ''}>${esc(m.comment || '')}</textarea></div>
       <div class="sh-act-head">${OP.icon('message', 14)} Field activity &amp; comments (${activity.length})</div>
