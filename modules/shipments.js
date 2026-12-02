@@ -1520,11 +1520,10 @@ function activationState(s){
   return { b, rfqV, rfqId, rfqLabel: b.c ? b.c.label : svcLabel(b, rfqV), v: prev && prev.v ? { ...prev.v } : { ...rfqV }, open:false };
 }
 function comboHead(st){
-  const id = comboIdOf(st.v), ok = (st.v.F || st.v.H || st.v.C) && COMBOS[id], changed = ok && id !== st.rfqId;
+  const id = comboIdOf(st.v), ok = (st.v.F || st.v.H || st.v.C) && COMBOS[id];
   return `<label>Service combination${st.b.r ? ` <span class="muted sh-cc-from">· from <a class="link" href="${OP.link('rfq', st.b.r.id)}">${esc(st.b.r.id)}</a></span>` : ''}</label>
     <div class="sh-cc-head"><div class="sh-cc-main">
-      <b>${ok ? esc(comboName(id)) : 'Select at least one service'}</b>
-      <span class="small ink2">${esc(svcLabel(st.b, st.v))}${changed ? ' <span class="chip chip-gold">Changed from RFQ</span>' : ''}</span></div>
+      <span class="sh-cc-svc">${ok ? esc(svcLabel(st.b, st.v)) : '<span class="red">Select at least one service</span>'}</span></div>
       <button type="button" class="btn btn-outline btn-sm sh-cc-tog" aria-expanded="${st.open}">${OP.icon(st.open ? 'x' : 'edit', 14)}${st.open ? 'Close' : 'Change'}</button></div>`;
 }
 function comboPick(st){
@@ -1579,7 +1578,7 @@ function activate(ctx, st, note){
     actions:[{ label:'Done', kind:'primary' }] });
 }
 
-const NEXT_STATUS_NOTE = 'Records today as the start date and completes the job-open task as you. Tasks are built from the service combination.';
+const NEXT_STATUS_NOTE = '';
 function openStatus(ctx){
   const s = ctx.s;
   if (!canStatus()) return OP.toast(NO_STATUS, 'error');
@@ -1590,13 +1589,13 @@ function openStatus(ctx){
   const st = s.status === 'Pending' ? activationState(s) : null;
   OP.modal({ title:'Update shipment status', sub:`${s.id} is ${s.status}.`, size: st ? 'wide' : '',
     body:`<div class="stack"><div class="sh-st-grid ${st && activating(next[0]) ? 'two' : ''}" id="sh-st-grid">
-        <div class="field"><label for="sh-st">New status</label><select class="select" id="sh-st">${OP.options(next, next[0])}</select><span class="hint" id="sh-st-hint">${what(next[0])}</span></div>
+        <div class="field"><label for="sh-st">New status</label><select class="select" id="sh-st">${OP.options(next, next[0])}</select><span class="hint" id="sh-st-hint" ${what(next[0]) ? '' : 'hidden'}>${what(next[0])}</span></div>
         ${st ? `<div class="field sh-cc" id="sh-cc" ${activating(next[0]) ? '' : 'hidden'}></div>` : ''}</div>
       ${st ? `<div id="sh-cc-pick" ${activating(next[0]) ? '' : 'hidden'}></div>` : ''}
       <div class="field"><label for="sh-st-note">Note (optional)</label><textarea class="textarea" id="sh-st-note" rows="3" placeholder="Add context for this status change…"></textarea></div></div>`,
     onOpen(root){
       const cc = root.querySelector('#sh-cc'), pk = root.querySelector('#sh-cc-pick'); if (cc) bindComboBox(cc, pk, st);
-      root.querySelector('#sh-st').onchange = e => { const a = activating(e.target.value); root.querySelector('#sh-st-hint').textContent = what(e.target.value);
+      root.querySelector('#sh-st').onchange = e => { const a = activating(e.target.value), h = root.querySelector('#sh-st-hint'); h.textContent = what(e.target.value); h.hidden = !h.textContent;
         if (cc){ cc.hidden = pk.hidden = !a; root.querySelector('#sh-st-grid').classList.toggle('two', a); } };
     },
     actions:[{ label:'Cancel' }, { label:'Update status', kind:'primary', onClick:(close, root) => {
