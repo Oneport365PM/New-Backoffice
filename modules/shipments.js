@@ -1562,6 +1562,13 @@ function activate(ctx, st, note){
   const id = comboIdOf(st.v), P = comboPlan(s, id), changed = id !== st.rfqId, label = svcLabel(st.b, st.v);
   s.serviceConfirmation = { id, label, v:{ ...st.v }, changed, rfqId: st.b.r ? st.b.r.id : null, rfqServiceId: st.rfqId, rfqLabel: st.rfqLabel,
     tasks:P.tasks.length, documents:P.docs.length, people:P.people.length, by: me.name || 'Operations', byId: me.id || null, at: new Date() };
+  // the confirmed mode, route and cargo become the shipment's own transport mode and service type
+  const v = st.v, newMode = (v.mode === 'air' ? 'Air' : 'Ocean') + (v.route === 'import' ? ' Import' : v.route === 'export' ? ' Export' : ' Freight');
+  const newType = v.mode === 'air' ? 'Air Freight' : v.car ? 'Ro-Ro' : ['FCL','LCL','Break Bulk'].includes(s.serviceType) ? s.serviceType : 'FCL';
+  if (newMode !== s.mode || newType !== s.serviceType){
+    s.serviceConfirmation.previous = { mode: s.mode, serviceType: s.serviceType };
+    s.mode = newMode; s.serviceType = newType;
+  }
   applyCombination(s);
   s.status = 'Active'; s.startDate = today; s.activatedAt = now();
   if (s.tracking && s.tracking[0] && !s.tracking.some(t => t.done)) Object.assign(s.tracking[0], { done:true, at:now(), auto:true });
