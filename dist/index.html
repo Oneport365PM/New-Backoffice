@@ -1212,13 +1212,15 @@ table.tbl{width:100%;border-collapse:collapse}
 
 /* Activation — service combination component (status modal) + success modal */
 .sh-sd-src{margin:4px 0 0}
-.sh-cc{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
-.sh-cc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 14px;background:var(--tint);border-radius:var(--radius)}
+.sh-st-grid{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+.sh-st-grid.two{grid-template-columns:1fr 1fr}
+.sh-cc-from{font-weight:400}
+.sh-cc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:10px 12px;background:var(--tint);border:1px solid var(--line);border-radius:var(--radius-sm);min-height:44px}
 .sh-cc-main{display:flex;flex-direction:column;gap:2px;min-width:0}
 .sh-cc-main b{color:var(--rail);font-size:15px}
 .sh-cc-main .chip{margin-left:6px;font-size:11px;padding:1px 8px}
 .sh-cc-tog{flex:none;gap:6px;background:var(--surface)}
-.sh-cc-pick{padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px}
+.sh-cc-pick{padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-sm);display:flex;flex-direction:column;gap:8px}
 .sh-cc-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .sh-cc-row>span{flex-basis:100%;font-size:12px;font-weight:600;color:var(--rail)}
 .sh-cc-chip{border:1px solid var(--line-2);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:4px 12px;font-size:12.5px;font-family:inherit;cursor:pointer;line-height:1.4}
@@ -1238,6 +1240,7 @@ table.tbl{width:100%;border-collapse:collapse}
 .sh-ok-t1{font-size:26px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
 .sh-ok-t2{font-size:15px;margin-top:2px;color:rgba(255,255,255,.92)}
 .sh-ok-n{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.18);font-size:14px;color:rgba(255,255,255,.85)}
+@media (max-width:640px){.sh-st-grid.two{grid-template-columns:1fr}}
 
 /* ===== module: rfq ===== */
 /* RFQ module — every selector is scoped with .rq / rq- */
@@ -7385,26 +7388,29 @@ function activationState(s){
   const prev = s.serviceConfirmation;   // after a reset to Pending, start from what Ops confirmed last time
   return { b, rfqV, rfqId, rfqLabel: b.c ? b.c.label : svcLabel(b, rfqV), v: prev && prev.v ? { ...prev.v } : { ...rfqV }, open:false };
 }
-function comboBox(st){
+function comboHead(st){
   const id = comboIdOf(st.v), ok = (st.v.F || st.v.H || st.v.C) && COMBOS[id], changed = ok && id !== st.rfqId;
-  const chip = (row, val, label, on) => `<button type="button" class="sh-cc-chip ${on ? 'on' : ''}" data-row="${row}" data-val="${val}" aria-pressed="${on}">${label}</button>`;
-  return `<div class="sh-cc">
-    <div class="sh-cc-head"><div class="sh-cc-main"><span class="xs muted">Service combination${st.b.r ? ` · from <a class="link" href="${OP.link('rfq', st.b.r.id)}">${esc(st.b.r.id)}</a>` : ''}</span>
+  return `<label>Service combination${st.b.r ? ` <span class="muted sh-cc-from">· from <a class="link" href="${OP.link('rfq', st.b.r.id)}">${esc(st.b.r.id)}</a></span>` : ''}</label>
+    <div class="sh-cc-head"><div class="sh-cc-main">
       <b>${ok ? esc(comboName(id)) : 'Select at least one service'}</b>
       <span class="small ink2">${esc(svcLabel(st.b, st.v))}${changed ? ' <span class="chip chip-gold">Changed from RFQ</span>' : ''}</span></div>
-      <button type="button" class="btn btn-outline btn-sm sh-cc-tog" aria-expanded="${st.open}">${OP.icon(st.open ? 'x' : 'edit', 14)}${st.open ? 'Close' : 'Change'}</button></div>
-    ${st.open ? `<div class="sh-cc-pick">
+      <button type="button" class="btn btn-outline btn-sm sh-cc-tog" aria-expanded="${st.open}">${OP.icon(st.open ? 'x' : 'edit', 14)}${st.open ? 'Close' : 'Change'}</button></div>`;
+}
+function comboPick(st){
+  if (!st.open) return '';
+  const id = comboIdOf(st.v), changed = (st.v.F || st.v.H || st.v.C) && COMBOS[id] && id !== st.rfqId;
+  const chip = (row, val, label, on) => `<button type="button" class="sh-cc-chip ${on ? 'on' : ''}" data-row="${row}" data-val="${val}" aria-pressed="${on}">${label}</button>`;
+  return `<div class="sh-cc-pick">
       <div class="sh-cc-row"><span>Mode</span>${chip('mode','ocean','Ocean', st.v.mode === 'ocean')}${chip('mode','air','Air', st.v.mode === 'air')}</div>
       <div class="sh-cc-row"><span>Route</span>${chip('route','import','Import into Nigeria', st.v.route === 'import')}${chip('route','export','Export out of Nigeria', st.v.route === 'export')}${chip('route','cross','Cross-trade (neither end Nigeria)', st.v.route === 'cross')}</div>
       ${st.v.mode === 'ocean' ? `<div class="sh-cc-row"><span>Cargo</span>${chip('car','0','General cargo', !st.v.car)}${chip('car','1','Automobile', !!st.v.car)}</div>` : ''}
       <div class="sh-cc-row"><span>Services we provide</span>${chip('F','1','Freight', st.v.F)}${chip('H','1','Haulage', st.v.H)}${chip('C','1','Customs &amp; docs', st.v.C)}</div>
       ${changed ? `<button type="button" class="link sh-cc-reset">Reset to the RFQ combination</button>` : ''}
-    </div>` : ''}
-  </div>`;
+    </div>`;
 }
-function bindComboBox(box, st){
-  const draw = () => { box.innerHTML = comboBox(st); };
-  box.onclick = e => {
+function bindComboBox(head, pick, st){
+  const draw = () => { head.innerHTML = comboHead(st); pick.innerHTML = comboPick(st); };
+  const on = e => {
     if (e.target.closest('.sh-cc-tog')){ st.open = !st.open; return draw(); }
     if (e.target.closest('.sh-cc-reset')){ st.v = { ...st.rfqV }; return draw(); }
     const c = e.target.closest('.sh-cc-chip'); if (!c) return;
@@ -7412,6 +7418,7 @@ function bindComboBox(box, st){
     if (row === 'mode' || row === 'route') st.v[row] = val; else if (row === 'car') st.v.car = val === '1'; else st.v[row] = !st.v[row];
     draw();
   };
+  head.onclick = on; pick.onclick = on;
   draw();
 }
 function activate(ctx, st, note){
@@ -7441,7 +7448,7 @@ function activate(ctx, st, note){
     actions:[{ label:'Done', kind:'primary' }] });
 }
 
-const NEXT_STATUS_NOTE = 'Records today as the start date and completes the job-open task as you. The tasks are built from the service combination below.';
+const NEXT_STATUS_NOTE = 'Records today as the start date and completes the job-open task as you. Tasks are built from the service combination.';
 function openStatus(ctx){
   const s = ctx.s;
   if (!canStatus()) return OP.toast(NO_STATUS, 'error');
@@ -7451,12 +7458,15 @@ function openStatus(ctx){
   const what = v => activating(v) ? NEXT_STATUS_NOTE : v === 'Active' ? `Records today as the start date and completes “${(jobOpenTask(s) || {}).name || 'the job-open task'}” as you. Ops takes over and the booking step’s SLA clock stops.` : v === 'Delivered' ? 'Records today as the actual delivery date.' : v === 'Pending' ? 'Resets the job to Pending: the recorded start date (and delivery date) are hidden and the booking step’s SLA clock starts again.' : 'Stops all work on this job.';
   const st = s.status === 'Pending' ? activationState(s) : null;
   OP.modal({ title:'Update shipment status', sub:`${s.id} is ${s.status}.`, size: st ? 'wide' : '',
-    body:`<div class="stack"><div class="field"><label for="sh-st">New status</label><select class="select" id="sh-st">${OP.options(next, next[0])}</select><span class="hint" id="sh-st-hint">${what(next[0])}</span></div>
-      ${st ? `<div id="sh-cc" ${activating(next[0]) ? '' : 'hidden'}></div>` : ''}
+    body:`<div class="stack"><div class="sh-st-grid ${st && activating(next[0]) ? 'two' : ''}" id="sh-st-grid">
+        <div class="field"><label for="sh-st">New status</label><select class="select" id="sh-st">${OP.options(next, next[0])}</select><span class="hint" id="sh-st-hint">${what(next[0])}</span></div>
+        ${st ? `<div class="field sh-cc" id="sh-cc" ${activating(next[0]) ? '' : 'hidden'}></div>` : ''}</div>
+      ${st ? `<div id="sh-cc-pick" ${activating(next[0]) ? '' : 'hidden'}></div>` : ''}
       <div class="field"><label for="sh-st-note">Note (optional)</label><textarea class="textarea" id="sh-st-note" rows="3" placeholder="Add context for this status change…"></textarea></div></div>`,
     onOpen(root){
-      const cc = root.querySelector('#sh-cc'); if (cc) bindComboBox(cc, st);
-      root.querySelector('#sh-st').onchange = e => { root.querySelector('#sh-st-hint').textContent = what(e.target.value); if (cc) cc.hidden = !activating(e.target.value); };
+      const cc = root.querySelector('#sh-cc'), pk = root.querySelector('#sh-cc-pick'); if (cc) bindComboBox(cc, pk, st);
+      root.querySelector('#sh-st').onchange = e => { const a = activating(e.target.value); root.querySelector('#sh-st-hint').textContent = what(e.target.value);
+        if (cc){ cc.hidden = pk.hidden = !a; root.querySelector('#sh-st-grid').classList.toggle('two', a); } };
     },
     actions:[{ label:'Cancel' }, { label:'Update status', kind:'primary', onClick:(close, root) => {
       const v = root.querySelector('#sh-st').value, note = root.querySelector('#sh-st-note').value.trim();

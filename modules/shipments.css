@@ -260,13 +260,15 @@
 
 /* Activation — service combination component (status modal) + success modal */
 .sh-sd-src{margin:4px 0 0}
-.sh-cc{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
-.sh-cc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 14px;background:var(--tint);border-radius:var(--radius)}
+.sh-st-grid{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+.sh-st-grid.two{grid-template-columns:1fr 1fr}
+.sh-cc-from{font-weight:400}
+.sh-cc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:10px 12px;background:var(--tint);border:1px solid var(--line);border-radius:var(--radius-sm);min-height:44px}
 .sh-cc-main{display:flex;flex-direction:column;gap:2px;min-width:0}
 .sh-cc-main b{color:var(--rail);font-size:15px}
 .sh-cc-main .chip{margin-left:6px;font-size:11px;padding:1px 8px}
 .sh-cc-tog{flex:none;gap:6px;background:var(--surface)}
-.sh-cc-pick{padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px}
+.sh-cc-pick{padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-sm);display:flex;flex-direction:column;gap:8px}
 .sh-cc-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .sh-cc-row>span{flex-basis:100%;font-size:12px;font-weight:600;color:var(--rail)}
 .sh-cc-chip{border:1px solid var(--line-2);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:4px 12px;font-size:12.5px;font-family:inherit;cursor:pointer;line-height:1.4}
@@ -286,3 +288,4 @@
 .sh-ok-t1{font-size:26px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
 .sh-ok-t2{font-size:15px;margin-top:2px;color:rgba(255,255,255,.92)}
 .sh-ok-n{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.18);font-size:14px;color:rgba(255,255,255,.85)}
+@media (max-width:640px){.sh-st-grid.two{grid-template-columns:1fr}}
