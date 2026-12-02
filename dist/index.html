@@ -1225,17 +1225,19 @@ table.tbl{width:100%;border-collapse:collapse}
 .sh-cc-chip:hover{border-color:var(--rail)}
 .sh-cc-chip.on{background:var(--rail);border-color:var(--rail);color:#fff;font-weight:500}
 .sh-cc-reset{align-self:flex-start;background:none;border:0;padding:0;font-size:12.5px;cursor:pointer;font-family:inherit}
-.sh-act{gap:12px}
-.sh-act-ok{width:44px;height:44px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center}
-.sh-act-res{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:12px 14px;border-radius:var(--radius-sm);background:var(--tint)}
-.sh-act-res>.xs{flex-basis:100%}
-.sh-act-res b{color:var(--rail);font-size:15px}
-.sh-act-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.sh-act-stat{border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px;display:flex;flex-direction:column}
-.sh-act-stat b{font-size:26px;font-weight:600;color:var(--rail);line-height:1.15;font-variant-numeric:tabular-nums}
-.sh-act-stat span{font-size:13px;font-weight:500;color:var(--ink)}
-.sh-act-stat em{font-style:normal;font-size:12px;color:var(--muted)}
-@media (max-width:640px){.sh-act-stats{gap:6px}.sh-act-stat{padding:10px}.sh-act-stat b{font-size:22px}}
+/* success modal */
+.op-modal.sh-success{max-width:440px}
+.op-modal.sh-success .op-modal-head{display:none}
+.op-modal.sh-success .op-modal-foot{justify-content:center;border-top:0;padding-top:0}
+.op-modal.sh-success .op-modal-foot .btn{min-width:160px}
+.sh-ok{text-align:center;padding:12px 4px 4px}
+.sh-ok-ico{width:60px;height:60px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;margin:0 auto 16px}
+.sh-ok h3{font-size:19px;font-weight:600;color:var(--ink)}
+.sh-ok-id{margin:4px 0 18px;font-size:13px;color:var(--muted)}
+.sh-ok-card{background:var(--rail);color:#fff;border-radius:var(--radius);padding:18px 16px}
+.sh-ok-t1{font-size:26px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+.sh-ok-t2{font-size:15px;margin-top:2px;color:rgba(255,255,255,.92)}
+.sh-ok-n{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.18);font-size:14px;color:rgba(255,255,255,.85)}
 
 /* ===== module: rfq ===== */
 /* RFQ module — every selector is scoped with .rq / rq- */
@@ -7425,17 +7427,16 @@ function activate(ctx, st, note){
   s.statusLog.push({ status:'Active', note: [cn, note].filter(Boolean).join(' · '), by: me.name, at: new Date() });
   emitShip(s.id); refreshDetail(ctx);
   OP.notify({ text:`${s.id} (${s.customer}) is now Active · ${COMBOS[id].tier2_service_combination}.`, href: OP.link('shipments', s.id) });
-  const stat = (n, l, sub) => `<div class="sh-act-stat"><b>${n}</b><span>${l}</span>${sub ? `<em>${sub}</em>` : ''}</div>`;
-  OP.modal({ title:'Shipment activated', sub:`${s.id} · ${s.customer} is now Active · start date ${dmy(today)}`, size:'wide',
-    body:`<div class="stack sh-act">
-      <div class="sh-act-ok">${OP.icon('check', 22, 2.6)}</div>
-      <div class="sh-act-res"><span class="xs muted">Service combination for this shipment</span><b>${esc(comboName(id))}</b>
-        <span class="chip ${changed ? 'chip-gold' : 'chip-green'}">${changed ? 'Changed from RFQ' : 'Same as RFQ'}</span></div>
-      <div class="small ink2">${esc(label)}${changed ? ` <span class="muted">· RFQ had ${esc(st.rfqLabel)}</span>` : ''}</div>
-      <div class="sh-act-stats">
-        ${stat(P.tasks.length, 'Tasks', `Booking ${P.booking} · Post-Booking ${P.post}`)}
-        ${stat(P.docs.length, 'Documents', 'to upload')}
-        ${stat(P.people.length, 'People', 'roles involved')}
+  const n = (x, w) => `${x} ${w}${x === 1 ? '' : 's'}`;
+  OP.modal({ size:'sh-success', sticky:true,
+    body:`<div class="sh-ok">
+      <div class="sh-ok-ico">${OP.icon('check', 30, 2.6)}</div>
+      <h3>Shipment has successfully been activated</h3>
+      <p class="sh-ok-id">${esc(s.id)} · ${esc(s.customer)}</p>
+      <div class="sh-ok-card">
+        <div class="sh-ok-t1">${esc(COMBOS[id].tier1_product)}</div>
+        <div class="sh-ok-t2">${esc(COMBOS[id].tier2_service_combination)}</div>
+        <div class="sh-ok-n">${n(P.tasks.length, 'task')} · ${n(P.docs.length, 'document')} · ${P.people.length} ${P.people.length === 1 ? 'person' : 'people'}</div>
       </div></div>`,
     actions:[{ label:'Done', kind:'primary' }] });
 }

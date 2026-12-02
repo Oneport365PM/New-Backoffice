@@ -1561,17 +1561,16 @@ function activate(ctx, st, note){
   s.statusLog.push({ status:'Active', note: [cn, note].filter(Boolean).join(' · '), by: me.name, at: new Date() });
   emitShip(s.id); refreshDetail(ctx);
   OP.notify({ text:`${s.id} (${s.customer}) is now Active · ${COMBOS[id].tier2_service_combination}.`, href: OP.link('shipments', s.id) });
-  const stat = (n, l, sub) => `<div class="sh-act-stat"><b>${n}</b><span>${l}</span>${sub ? `<em>${sub}</em>` : ''}</div>`;
-  OP.modal({ title:'Shipment activated', sub:`${s.id} · ${s.customer} is now Active · start date ${dmy(today)}`, size:'wide',
-    body:`<div class="stack sh-act">
-      <div class="sh-act-ok">${OP.icon('check', 22, 2.6)}</div>
-      <div class="sh-act-res"><span class="xs muted">Service combination for this shipment</span><b>${esc(comboName(id))}</b>
-        <span class="chip ${changed ? 'chip-gold' : 'chip-green'}">${changed ? 'Changed from RFQ' : 'Same as RFQ'}</span></div>
-      <div class="small ink2">${esc(label)}${changed ? ` <span class="muted">· RFQ had ${esc(st.rfqLabel)}</span>` : ''}</div>
-      <div class="sh-act-stats">
-        ${stat(P.tasks.length, 'Tasks', `Booking ${P.booking} · Post-Booking ${P.post}`)}
-        ${stat(P.docs.length, 'Documents', 'to upload')}
-        ${stat(P.people.length, 'People', 'roles involved')}
+  const n = (x, w) => `${x} ${w}${x === 1 ? '' : 's'}`;
+  OP.modal({ size:'sh-success', sticky:true,
+    body:`<div class="sh-ok">
+      <div class="sh-ok-ico">${OP.icon('check', 30, 2.6)}</div>
+      <h3>Shipment has successfully been activated</h3>
+      <p class="sh-ok-id">${esc(s.id)} · ${esc(s.customer)}</p>
+      <div class="sh-ok-card">
+        <div class="sh-ok-t1">${esc(COMBOS[id].tier1_product)}</div>
+        <div class="sh-ok-t2">${esc(COMBOS[id].tier2_service_combination)}</div>
+        <div class="sh-ok-n">${n(P.tasks.length, 'task')} · ${n(P.docs.length, 'document')} · ${P.people.length} ${P.people.length === 1 ? 'person' : 'people'}</div>
       </div></div>`,
     actions:[{ label:'Done', kind:'primary' }] });
 }
