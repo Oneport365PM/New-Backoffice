@@ -1101,6 +1101,14 @@ function panePropay(pane, ctx){
 
 /* ---------------- Progress ---------------- */
 const productBadge = s => productOf(s).tier1;
+/* short service code under the Tier 1 label: OF / AF (freight), H (haulage), CBT (customs & docs) */
+function comboCode(id){
+  if (!id || !COMBOS[id] || id === 'VA-OTHER') return '';
+  const fr = /^VA-/.test(id) ? 'AF' : 'OF';
+  if (/-FULL/.test(id)) return [fr, 'H', 'CBT'].join(' + ');
+  const v = servicesOfId(id);
+  return [v.F ? fr : '', v.H ? 'H' : '', v.C ? 'CBT' : ''].filter(Boolean).join(' + ');
+}
 const OWNER_SHORT = r => String(r || '').replace(/ Manager$/, ' Manager').replace('Customer Success Officer', 'CX Officer').replace('Documentation Officer / Admin', 'Documentation Officer').replace('QA Manager', 'QA Officer');
 const dueStamp = d => d ? `${dmy(d)} • ${hm(d)}` : '—';
 function paneProgress(pane, ctx){
@@ -1110,9 +1118,8 @@ function paneProgress(pane, ctx){
   const tracked = tr.some(ev => ev.done);
   pane.innerHTML = `<div class="sh-prog">
     <div class="card sh-sd">
-      <div class="sh-sd-head"><div><h3>Service Delivery</h3><p>Milestones for this shipment. Completion is logged manually.</p>
-        <p class="xs muted sh-sd-src">${esc(p.tier1)} · ${esc(p.tier2)} · ${s.serviceConfirmation ? `confirmed by ${esc(s.serviceConfirmation.by)} at activation${s.serviceConfirmation.changed ? ' (changed from RFQ)' : ''}` : 'from the RFQ — Ops confirms the combination when activating'}</p></div>
-        <span class="sh-prodbadge" title="${esc(s.combination || (p.tier1 + ' · ' + p.tier2))}">${esc(productBadge(s))}</span></div>
+      <div class="sh-sd-head"><div><h3>Service Delivery</h3></div>
+        <span class="sh-prodbadge" title="${esc(s.combination || (p.tier1 + ' · ' + p.tier2))}"><b>${esc(productBadge(s))}</b>${comboCode(s.serviceId) ? `<span>${esc(comboCode(s.serviceId))}</span>` : ''}</span></div>
       <div class="table-wrap sh-tablebox"><table class="tbl sh-tasks">
         <thead><tr><th>Task</th><th>Owner</th><th>Due Date &amp; Time</th><th>Status</th><th>Actions</th></tr></thead>
         <tbody>${tasks.map(m => taskRow(s, m)).join('') || emptyRow(5, 'No milestones for this shipment.')}</tbody></table></div>
