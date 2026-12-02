@@ -257,3 +257,30 @@
 .sh-trk-empty b{color:var(--ink);font-size:14px;font-weight:600}
 .sh-trk-empty span{font-size:13px;max-width:220px}
 @media (max-width:560px){.sh-sd-head{padding:0 16px 14px}.sh-tablebox{margin:0 12px 14px}.sh-trk{padding:18px 16px}}
+
+/* Activation — confirm the service combination */
+.sh-sd-src{margin:4px 0 0}
+.sh-act{gap:14px}
+.sh-act-src{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px}
+.sh-act-src .strong{color:var(--rail);margin:2px 0}
+.sh-act-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sh-act-opt{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line-2);border-radius:var(--radius-sm);padding:12px;cursor:pointer}
+.sh-act-opt.on{border-color:var(--rail);background:var(--lime-soft)}
+.sh-act-opt input{margin-top:3px;accent-color:var(--rail)}
+.sh-act-opt>span{display:flex;flex-direction:column;gap:2px;font-size:13.5px}
+.sh-act-svcs{display:flex;flex-wrap:wrap;gap:10px 22px;padding:12px 14px;border:1px dashed var(--line-2);border-radius:var(--radius-sm)}
+.sh-act-res{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:12px 14px;border-radius:var(--radius-sm);background:var(--tint)}
+.sh-act-res>.xs{flex-basis:100%}
+.sh-act-res b{color:var(--rail);font-size:15px}
+.sh-act-res.bad{background:var(--bad-soft);color:var(--bad);font-size:13.5px}
+.sh-act-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sh-act-stat{border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px;display:flex;flex-direction:column}
+.sh-act-stat b{font-size:26px;font-weight:600;color:var(--rail);line-height:1.15;font-variant-numeric:tabular-nums}
+.sh-act-stat span{font-size:13px;font-weight:500;color:var(--ink)}
+.sh-act-stat em{font-style:normal;font-size:12px;color:var(--muted)}
+.sh-act-lists{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.sh-act-lh{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin-bottom:6px}
+.sh-act-lists ul{list-style:none;margin:0;padding:0;max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:var(--radius-sm)}
+.sh-act-lists li{display:flex;justify-content:space-between;gap:10px;padding:7px 12px;font-size:13px}
+.sh-act-lists li+li{border-top:1px solid var(--line)}
+@media (max-width:640px){.sh-act-opts,.sh-act-lists{grid-template-columns:1fr}.sh-act-stats{gap:6px}.sh-act-stat{padding:10px}.sh-act-stat b{font-size:22px}}
