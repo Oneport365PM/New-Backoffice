@@ -78,15 +78,15 @@ function evalGroup(tasks, prevDone){
   return { ...base, state: (prevDone || doneCount > 0) ? 'ontrack' : 'upcoming', due };
 }
 function evalActivated(s){ return s.activatedAt ? { state:'done', doneCount:1, total:1, completedAt:s.activatedAt, due:s.activatedAt } : { state:'upcoming', doneCount:0, total:1, due:null }; }
-function surveySentAt(evById){ const h = ['delivery','paid','invoice'].map(id => evById[id]).find(e => e && e.state !== 'na' && e.state !== 'unset'); return h && (h.state === 'done' || h.state === 'late') ? h.completedAt : null; }
 function evalSurvey(s, evById){
-  const sentAt = surveySentAt(evById);
-  if (!sentAt) return { state:'upcoming', doneCount:0, total:1, due:null, note:'Sent automatically at handover' };
-  const due = new Date(sentAt.getTime() + SURVEY_CLOSE * DAY), now = nowMs();
-  if (s.surveyResponse) return { state:'done', doneCount:1, total:1, completedAt:s.surveyResponse.at, due, note:`Customer responded · survey sent ${dayLbl(sentAt)}` };
-  if (now >= due.getTime()) return { state:'done', doneCount:1, total:1, completedAt:due, due, noResponse:true, note:`Closed with no response · survey sent ${dayLbl(sentAt)}` };
-  const age = (now - sentAt) / DAY;
-  if (age >= SURVEY_REMIND) return { state:'atrisk', doneCount:0, total:1, due, sentAt, reason:`No response ${Math.floor(age)} days after sending · reminder sent` };
+  const v = s.survey;   // set by the customer-survey module when the shipment goes Delivered (once per shipment)
+  const sentAt = v && v.sentAt ? new Date(v.sentAt) : null;
+  if (v && v.status === 'Not sent') return { state:'atrisk', doneCount:0, total:1, due:null, reason:`Survey not sent: ${v.reason}` };
+  if (!sentAt) return { state:'upcoming', doneCount:0, total:1, due:null, note:'Sent automatically when the shipment is Delivered' };
+  const due = new Date(v.closesAt || sentAt.getTime() + SURVEY_CLOSE * DAY);
+  if (v.respondedAt) return { state:'done', doneCount:1, total:1, completedAt:new Date(v.respondedAt), due, note:`Customer responded · survey sent ${dayLbl(sentAt)}` };
+  if (v.closedAt) return { state:'done', doneCount:1, total:1, completedAt:new Date(v.closedAt), due, noResponse:true, note:`Closed with no response · survey sent ${dayLbl(sentAt)}` };
+  if (v.remindedAt) return { state:'atrisk', doneCount:0, total:1, due, sentAt, reason:`No response yet · reminder sent ${dayLbl(new Date(v.remindedAt))}` };
   return { state:'ontrack', doneCount:0, total:1, due, sentAt, note:`Survey sent ${S().fmtDT(sentAt)} · closes ${dayLbl(due)} if unanswered` };
 }
 function rollUp(inds){
