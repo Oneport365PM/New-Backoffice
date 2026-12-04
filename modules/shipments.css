@@ -237,7 +237,9 @@
 .sh-sd-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:0 24px 16px}
 .sh-sd-head h3,.sh-trk h3{font-size:17px;font-weight:600;color:var(--rail)}
 .sh-sd-head p{margin:4px 0 0;font-size:13px;color:var(--ink-2)}
-.sh-prodbadge{flex:none;font-size:11.5px;font-weight:600;color:var(--ink-2);background:var(--grey-chip);border:1px solid var(--grey-chip-line);border-radius:6px;padding:3px 9px}
+.sh-prodbadge{flex:none;display:flex;flex-direction:column;align-items:center;font-size:11.5px;color:var(--ink-2);background:var(--grey-chip);border:1px solid var(--grey-chip-line);border-radius:6px;padding:4px 10px;line-height:1.35;text-align:center}
+.sh-prodbadge b{font-weight:600}
+.sh-prodbadge span{font-size:11px;font-weight:500;color:var(--muted)}
 .sh-tablebox{border:0;border-radius:0;margin:0 22px 22px;border:1px solid var(--line);border-radius:var(--radius-sm)}
 .sh-tasks thead th{font-size:12.5px}
 .sh-tasks tbody td{vertical-align:middle;padding:12px 16px}
@@ -257,3 +259,33 @@
 .sh-trk-empty b{color:var(--ink);font-size:14px;font-weight:600}
 .sh-trk-empty span{font-size:13px;max-width:220px}
 @media (max-width:560px){.sh-sd-head{padding:0 16px 14px}.sh-tablebox{margin:0 12px 14px}.sh-trk{padding:18px 16px}}
+
+/* Activation — service combination component (status modal) + success modal */
+.sh-st-grid{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+.sh-st-grid.two{grid-template-columns:1fr 1fr}
+.sh-cc-from{font-weight:400}
+.sh-cc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:var(--tint);border:1px solid var(--line);border-radius:var(--radius-sm);min-height:44px}
+.sh-cc-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sh-cc-svc{font-size:14px;font-weight:500;color:var(--rail);align-self:center}
+.sh-cc-tog{flex:none;gap:6px;background:var(--surface)}
+.sh-cc-pick{padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-sm);display:flex;flex-direction:column;gap:8px}
+.sh-cc-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.sh-cc-row>span{flex-basis:100%;font-size:12px;font-weight:600;color:var(--rail)}
+.sh-cc-chip{border:1px solid var(--line-2);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:4px 12px;font-size:12.5px;font-family:inherit;cursor:pointer;line-height:1.4}
+.sh-cc-chip:hover{border-color:var(--rail)}
+.sh-cc-chip.on{background:var(--rail);border-color:var(--rail);color:#fff;font-weight:500}
+.sh-cc-reset{align-self:flex-start;background:none;border:0;padding:0;font-size:12.5px;cursor:pointer;font-family:inherit}
+/* success modal */
+.op-modal.sh-success{max-width:440px}
+.op-modal.sh-success .op-modal-head{display:none}
+.op-modal.sh-success .op-modal-foot{justify-content:center;border-top:0;padding-top:0}
+.op-modal.sh-success .op-modal-foot .btn{min-width:160px}
+.sh-ok{text-align:center;padding:12px 4px 4px}
+.sh-ok-ico{width:60px;height:60px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;margin:0 auto 16px}
+.sh-ok h3{font-size:19px;font-weight:600;color:var(--ink)}
+.sh-ok-id{margin:4px 0 18px;font-size:13px;color:var(--muted)}
+.sh-ok-card{background:var(--rail);color:#fff;border-radius:var(--radius);padding:18px 16px}
+.sh-ok-t1{font-size:26px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+.sh-ok-t2{font-size:15px;margin-top:2px;color:rgba(255,255,255,.92)}
+.sh-ok-n{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.18);font-size:14px;color:rgba(255,255,255,.85)}
+@media (max-width:640px){.sh-st-grid.two{grid-template-columns:1fr}}
