@@ -207,10 +207,18 @@ const CHIP = { Sent:'chip-grey', Reminded:'chip-gold', Responded:'chip-green', C
 function card(s){
   const v = s.survey;
   if (!v) return '';   // the card appears once the shipment is Delivered and a survey exists
+  const ev = [];
+  (v.attempts || []).filter(x => !x.ok).forEach(x => ev.push({ k:'bad', label:'Not sent', at:x.at, title:x.error }));
+  if (v.sentAt) ev.push({ k:'sent', label:'Sent', at:v.sentAt });
+  if (v.remindedAt) ev.push({ k:'warn', label:'Reminded', at:v.remindedAt });
+  if (v.respondedAt) ev.push({ k:'ok', label:'Responded', at:v.respondedAt, view: !!v.responseId });
+  if (v.closedAt) ev.push({ k:'sent', label:'Closed', at:v.closedAt });
+  ev.sort((x, y) => toD(x.at) - toD(y.at));
   return `<div class="card card-pad sv-card">
     <div class="card-title" style="margin:0">Customer survey</div>
-    <span class="chip ${CHIP[v.status] || 'chip-grey'} sv-pill" ${v.status === 'Not sent' ? `title="${esc(v.reason)}"` : ''}>${esc(v.status)}</span>
-    ${v.status === 'Responded' && v.responseId ? `<div class="sv-btns"><button class="btn btn-primary btn-sm" data-sv="response" data-id="${esc(s.id)}">View response</button></div>` : ''}
+    <ol class="sv-tl">${ev.map(e => `<li class="sv-tl-${e.k}" ${e.title ? `title="${esc(e.title)}"` : ''}>
+      <span class="sv-tl-dot"></span><div class="sv-tl-body"><b>${e.label}</b><span>${esc(dTime(e.at))}</span></div>
+      ${e.view ? `<button class="btn btn-ghost btn-xs sv-tl-view" data-sv="response" data-id="${esc(s.id)}">View</button>` : ''}</li>`).join('')}</ol>
   </div>`;
 }
 
