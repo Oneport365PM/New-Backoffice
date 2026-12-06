@@ -1138,30 +1138,26 @@ const revKey = r => r.status === 'pending' ? (r.openedAt ? 'review' : 'pending')
 const REV_ORDER = { pending: 0, review: 0, returned: 1, cleared: 2 };
 const customersWithDocs = () => D.companies.map(c => Object.assign({ company: c }, companyDocs(c.id))).filter(c => c.docs.length).sort((a, b) => b.last.localeCompare(a.last));
 function financePage(root) {
+  /* Finance table: Pending | Cleared | Rejected, same columns on every tab */
   const rows = Object.entries(REV).map(([id, r]) => ({ x: OP.deal(id), r })).filter(o => o.x && o.r.status !== 'withdrawn');
   const by = st => rows.filter(o => o.r.status === st);
-  const custs = customersWithDocs();
-  const tabs = [['pending', 'Awaiting review', by('pending').length], ['cleared', 'Cleared', by('cleared').length], ['returned', 'Sent back', by('returned').length], ['docs', 'Customer documents', custs.length]];
+  if (!['pending', 'cleared', 'returned'].includes(ui.ftab)) ui.ftab = 'pending';
+  const tabs = [['pending', 'Pending', by('pending').length], ['cleared', 'Cleared', by('cleared').length], ['returned', 'Rejected', by('returned').length]];
   const list = by(ui.ftab).sort((a, b) => (b.r.reviewedAt || b.r.sentAt).localeCompare(a.r.reviewedAt || a.r.sentAt));
+  const ctype = (x, r) => (r.customerType || customerType(x).key) === 'existing' ? 'Existing' : 'New';
+  const status = r => r.status === 'cleared' ? OP.chip('Cleared', 'green', 'check') : r.status === 'returned' ? OP.chip('Rejected', 'red') : OP.chip(r.openedAt ? 'Under review' : 'Pending', 'gold');
   root.innerHTML = `${tabsHtml('finance')}
     <div class="crm-fin-head"><div><div class="section-title" style="margin:0">Customer profile reviews</div><div class="t-sub">Sales sends a deal here before it moves to Qualified. Finance checks the profile, completes the payment terms checklist, and the deal can move on.</div></div>
       ${canFin() ? '' : `<span class="crm-lock">${OP.icon('lock', 12)} View only · your role can't complete reviews</span>`}</div>
     <div class="seg light crm-fseg" role="tablist">${tabs.map(([k, l, n]) => `<button type="button" role="tab" aria-selected="${ui.ftab === k}" class="${ui.ftab === k ? 'on' : ''}" data-act="ftab" data-k="${k}">${l} <span class="crm-cnt">${n}</span></button>`).join('')}</div>
-    ${ui.ftab === 'docs' ? (custs.length ? `<div class="table-wrap"><table class="tbl">
-      <thead><tr><th>Customer</th><th>Classification</th><th>Documents</th><th>Deals</th><th>Last uploaded</th><th></th></tr></thead>
-      <tbody>${custs.map(c => `<tr class="click" tabindex="0" data-href="${OP.link('crm', 'finance', 'docs', c.company.id)}">
-        <td><span class="t-main">${E(c.company.name)}</span></td><td>${E(CLS_LABEL[c.cls] || '—')}</td>
-        <td>${OP.chip(`${c.docs.length} uploaded`, 'green', 'doc')}</td>
-        <td><div class="crm-chips">${c.deals.map(id => `<a class="chip chip-grey chip-sq" href="${OP.link('crm', 'finance', 'review', id)}">${id}</a>`).join('')}</div></td>
-        <td class="nowrap tnum">${OP.fmt.dateTime(c.last)}</td><td class="actions"><span class="link">Open</span></td></tr>`).join('')}</tbody></table></div>`
-      : emptyCard('doc', 'No customer documents yet', 'They appear here when sales uploads them with a customer profile.'))
-    : list.length ? `<div class="table-wrap"><table class="tbl">
-      <thead><tr><th>Deal</th><th>Company</th><th>Contact</th><th>Product</th><th class="num">Amount</th><th>Requested terms</th><th>Sales owner</th><th>${ui.ftab === 'pending' ? 'Sent to Finance' : 'Reviewed'}</th><th>Status</th></tr></thead>
+    ${list.length ? `<div class="table-wrap"><table class="tbl">
+      <thead><tr><th>Deal ID</th><th>Company</th><th>Customer type</th><th>Payment term</th><th>Product</th><th class="num">Amount</th><th>Status</th></tr></thead>
       <tbody>${list.map(({ x, r }) => `<tr class="click" tabindex="0" data-href="${OP.link('crm', 'finance', 'review', x.id)}">
-        <td class="nowrap"><span class="t-main">${x.id}</span></td><td class="strong">${E(x.name)}</td><td>${E(ctOf(x).name || '—')}</td><td>${E(x.product)}</td>
-        <td class="num gold strong">${money(x.amount)}</td><td>${r.terms ? E(TERMS[r.terms].t) : '—'}${r.termsNote ? `<div class="t-sub">${E(r.termsNote)}</div>` : ''}</td>
-        <td>${OP.who(x.ownerId)}</td><td class="nowrap tnum">${OP.fmt.dateTime(r.reviewedAt || r.sentAt)}</td><td>${revStatusChip(r)}</td></tr>`).join('')}</tbody></table></div>`
-      : emptyCard('check', ui.ftab === 'pending' ? 'Nothing awaiting review' : 'No deals here yet', ui.ftab === 'pending' ? 'Deals appear here when sales moves them into Qualified.' : 'Reviewed deals show up here.')}`;
+        <td class="nowrap"><span class="t-main">${x.id}</span></td><td class="strong">${E(x.name)}</td>
+        <td>${OP.chip(ctype(x, r), ctype(x, r) === 'Existing' ? 'green' : 'blue')}</td>
+        <td>${r.terms ? E(TERMS[r.terms].t) : '—'}</td><td>${E(x.product)}</td>
+        <td class="num gold strong">${money(x.amount)}</td><td>${status(r)}</td></tr>`).join('')}</tbody></table></div>`
+      : emptyCard('check', { pending: 'Nothing pending', cleared: 'Nothing cleared yet', returned: 'Nothing rejected' }[ui.ftab], ui.ftab === 'pending' ? 'Deals appear here when sales sends them to Finance before Qualified.' : 'Reviewed deals show up here.')}`;
 }
 ACT.ftab = d => { ui.ftab = d.k; OP.go('crm', 'finance'); };
 const emptyCard = (ic, t, p) => `<div class="card"><div class="empty"><div class="e-ico">${OP.icon(ic, 22)}</div><h3>${E(t)}</h3><p>${E(p)}</p></div></div>`;
@@ -1321,7 +1317,7 @@ function docsPage(root, co) {
   OP.setCrumbs([{ label: 'CRM', href: '#crm' }, { label: 'Finance review', href: '#crm--finance' }, { label: `${co.name} documents` }]);
   const need = DOCS[c.cls] || [];
   const order = d => { const i = need.findIndex(o => o.id === d.did); return i < 0 ? 99 : i; };
-  root.innerHTML = `<a class="back" href="#crm--finance" data-act="ftab" data-k="docs">${OP.icon('arrowLeft', 16)} Back to customer documents</a>
+  root.innerHTML = `<a class="back" href="#crm--finance" data-act="ftab" data-k="pending">${OP.icon('arrowLeft', 16)} Back to customer reviews</a>
     <div class="card card-pad crm-rv-head"><div><h1 class="crm-h1">${E(co.name)}</h1>
       <div class="crm-dh-chips">${c.deals.map(id => `<a class="chip chip-grey chip-sq" href="${cpLink('review', id)}" title="Open review for ${id}">${id}</a>`).join('')}${finChip(co.financeStatus)}</div>
       <div class="crm-rv-meta">${[co.industry, co.rc, c.cls ? CLS_LABEL[c.cls] : ''].filter(Boolean).map(s => `<span>${E(s)}</span>`).join('')}</div></div>
