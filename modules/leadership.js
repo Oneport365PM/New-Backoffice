@@ -23,7 +23,7 @@ const INDICATORS = [
   { id:'paid', stage:'Post-Booking', no:null, label:'Paid · docs released', short:'Paid', trigger:{ kind:'task', missing:'unset', note:'No document release task in the workbook for this service yet', tasks:['Release original documents after full payment or agreed terms','Approve and dispatch OBL / FECD to shipper','Approve dispatch of documents to customer','FECD closure; approve delivery of documents to customer','Release OBL or telex release to customer'] } },
   { id:'delivery', stage:'Post-Booking', no:14, label:'Delivery & handover', short:'Delivery', trigger:{ kind:'task', missing:'na', skip:['VA-AFCBT-IMPORT'], tasks:['Return empty; get EIR; claim deposit refund','Obtain waybill from driver','Obtain Terminal Delivery Order','Pay air freight (prepaid or collect); release AWB','Approve and dispatch OBL / FECD to shipper','Deliver closing documents to shipper','Release OBL or telex release to customer'] } },
   { id:'ack', stage:'Post-Booking', no:null, label:'Handover acknowledged', short:'Ack.', trigger:{ kind:'task', missing:'unset', note:'Customer portal click or signed form (not built yet)', tasks:['Dispatch documents; file customer acknowledgement','Deliver closing documents to shipper'] } },
-  { id:'survey', stage:'Post-Booking', no:null, label:'Survey answered', short:'Survey', trigger:{ kind:'system', event:'survey', note:'Auto-sent at handover; reminder at +3 days; closes at +7 days with no response' } },
+  { id:'survey', stage:'Post-Booking', no:null, label:'Survey answered', short:'Survey', trigger:{ kind:'system', event:'survey', note:'Auto-sent when Delivered; reminders on day 3 and day 7; closes on day 8 with no response' } },
 ];
 const PRE_COLUMNS = [{ stage:'Prospecting', label:'Prospect' }, { stage:'Pre-Booking', label:'Pre-Booking' }];
 const STAGE_LABEL = { 'Booking':'Booking', 'Post-Booking':'Post Booking' };
@@ -78,16 +78,15 @@ function evalGroup(tasks, prevDone){
   return { ...base, state: (prevDone || doneCount > 0) ? 'ontrack' : 'upcoming', due };
 }
 function evalActivated(s){ return s.activatedAt ? { state:'done', doneCount:1, total:1, completedAt:s.activatedAt, due:s.activatedAt } : { state:'upcoming', doneCount:0, total:1, due:null }; }
-function surveySentAt(evById){ const h = ['delivery','paid','invoice'].map(id => evById[id]).find(e => e && e.state !== 'na' && e.state !== 'unset'); return h && (h.state === 'done' || h.state === 'late') ? h.completedAt : null; }
 function evalSurvey(s, evById){
-  const sentAt = surveySentAt(evById);
-  if (!sentAt) return { state:'upcoming', doneCount:0, total:1, due:null, note:'Sent automatically at handover' };
-  const due = new Date(sentAt.getTime() + SURVEY_CLOSE * DAY), now = nowMs();
-  if (s.surveyResponse) return { state:'done', doneCount:1, total:1, completedAt:s.surveyResponse.at, due, note:`Customer responded · survey sent ${dayLbl(sentAt)}` };
-  if (now >= due.getTime()) return { state:'done', doneCount:1, total:1, completedAt:due, due, noResponse:true, note:`Closed with no response · survey sent ${dayLbl(sentAt)}` };
-  const age = (now - sentAt) / DAY;
-  if (age >= SURVEY_REMIND) return { state:'atrisk', doneCount:0, total:1, due, sentAt, reason:`No response ${Math.floor(age)} days after sending · reminder sent` };
-  return { state:'ontrack', doneCount:0, total:1, due, sentAt, note:`Survey sent ${S().fmtDT(sentAt)} · closes ${dayLbl(due)} if unanswered` };
+  /* Survey answered: Not started (not sent yet, Not sent, or closed with no response) · In progress (sent, awaiting response) · Done (response received) */
+  const v = s.survey, sentAt = v && v.sentAt ? new Date(v.sentAt) : null;
+  if (v && v.respondedAt) return { state:'done', doneCount:1, total:1, completedAt:new Date(v.respondedAt), due:null, note:`Customer responded · survey sent ${dayLbl(sentAt)}` };
+  if (v && v.closedAt) return { state:'upcoming', doneCount:0, total:1, due:null, note:`Closed with no response on ${dayLbl(new Date(v.closedAt))}` };
+  if (v && v.status === 'Not sent') return { state:'upcoming', doneCount:0, total:1, due:null, note:`Survey not sent: ${v.reason}` };
+  if (!sentAt) return { state:'upcoming', doneCount:0, total:1, due:null, note:'Sent automatically when the shipment is Delivered' };
+  return { state:'ontrack', inProgress:true, doneCount:0, total:1, due: v.closesAt ? new Date(v.closesAt) : null, sentAt,
+    note:`Survey sent ${S().fmtDT(sentAt)}${v.reminded2At ? ' · 2 reminders sent' : v.remindedAt ? ' · reminder sent' : ''} · closes ${dayLbl(new Date(v.closesAt))} if unanswered` };
 }
 function rollUp(inds){
   const live = inds.filter(i => i.ev.state !== 'na' && i.ev.state !== 'unset');
@@ -145,6 +144,7 @@ const uname = id => (OP.user(id) || {}).name || '—';
 const modeWord = s => /Ocean/.test(s.mode) ? 'ocean' : /Air/.test(s.mode) ? 'air' : 'road';
 
 function evStatus(ev, flagged){
+  if (ev.inProgress) return 'inprog';
   switch (ev.state){
     case 'done': return 'done'; case 'late': return 'late'; case 'breached': return 'overdue';
     case 'atrisk': return flagged || /Blocker|No response/.test(ev.reason || '') ? 'waiting' : 'soon';
@@ -220,7 +220,7 @@ function shipmentModel(s){
     const f = flagged ? lastFlag(i.tasks.find(m => !done(m) && m.flagged)) : null;
     return { name: i.label, team, owner, status: evStatus(i.ev, flagged), ev: i.ev, at: i.ev.completedAt, due: i.ev.due, reason: i.ev.reason, note: i.ev.note, unsetNote: i.ind.trigger.note,
       href: i.ind.id === 'job-opened' ? OP.link('shipments', s.id) : i.ind.id === 'booking' ? OP.link('shipments', s.id, 'progress') : ['cost','paid'].includes(i.ind.id) ? OP.link('shipments', s.id, 'propay') : null,
-      flag: f, tasks: i.ind.trigger.kind === 'system' ? [] : i.tasks, survey: i.ind.id === 'survey' && i.ev.sentAt && i.ev.state !== 'done' };
+      flag: f, tasks: i.ind.trigger.kind === 'system' ? [] : i.tasks, survey: false };   // survey responses come from the customer survey, not a manual button
   };
   const stages = a.stages.map((c, si) => ({ label: STAGES[si], steps: si < 2 ? c.tasks.map(taskStep) : c.indicators.filter(i => i.ev.state !== 'na').map(indStep),
     href: si === 0 ? (deal ? OP.link('crm', 'deal', deal.id) : null) : si === 1 ? (q ? OP.link('quotes', q.id) : null) : OP.link('shipments', s.id, 'progress') }));
@@ -328,7 +328,7 @@ const legend = () => `<div class="ld-legend">
 const CHIP = {
   done:['Done','ld-c-done'], late:['Done late','ld-c-late'], progress:['On time','ld-c-ontime'], soon:['Due soon','ld-c-soon'], overdue:['Overdue','ld-c-over'],
   waiting:['Waiting','ld-c-wait'], todo:['Not started','ld-c-todo'], unset:['Not set','ld-c-todo'],
-  breached:['Breached','ld-c-over'], atrisk:['At risk','ld-c-wait'],
+  breached:['Breached','ld-c-over'], atrisk:['At risk','ld-c-wait'], inprog:['In progress','ld-c-ontime'],
 };
 const escAgo = d => { const sec = Math.max(0, Math.round((Date.now() - d.getTime()) / 1000)); return sec < 60 ? sec + 's ago' : sec < 3600 ? Math.floor(sec / 60) + 'm ago' : sec < 86400 ? Math.floor(sec / 3600) + 'h ago' : Math.floor(sec / 86400) + 'd ago'; };
 function stepTime(x){

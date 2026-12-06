@@ -1064,6 +1064,7 @@ function paneOverview(pane, ctx){
         </div>
         ${s.statusLog.length ? `<div class="sh-statuslog"><div class="label">Status notes</div>${s.statusLog.slice().reverse().map(l => `<div class="sh-log">${OP.avatar(userByName(l.by) || null)}<div><div class="small"><b>${esc(l.by)}</b> set status to <b>${esc(l.status)}</b> · <span class="muted">${fmtDT(l.at)}</span></div>${l.note ? `<div class="small ink2">${esc(l.note)}</div>` : ''}</div></div>`).join('')}</div>` : ''}
       </div>
+      <div class="sh-sidecol">
       <div class="card card-pad sh-team">
         <div class="row" style="justify-content:space-between"><div class="card-title" style="margin:0">Shipment Team</div><button class="btn btn-ghost btn-xs" data-act="team" ${gate()}>${OP.icon('edit', 14)}Edit</button></div>
         <p class="small muted sh-cap">Who's assigned to this shipment.</p>
@@ -1075,6 +1076,8 @@ function paneOverview(pane, ctx){
             <div class="sh-mname"><div class="${i === 0 ? 'strong' : ''}">${esc(u.name)}</div><div class="xs muted">${esc(resp(uid)[0] || u.role)}${resp(uid).length > 1 ? ` <span title="${esc(resp(uid).join(', '))}">+${resp(uid).length - 1}</span>` : ''}</div></div>
           </div>`; }).join('')}
         ${team.length < 2 ? '<div class="sh-divider"></div><div class="small muted">No supporting owners.</div>' : ''}
+      </div>
+      ${OP.surveys ? OP.surveys.card(s) : ''}
       </div>
     </div>
     <div class="card sh-gap">
@@ -1629,6 +1632,7 @@ function openStatus(ctx){
       }
       if (v === 'Delivered'){ s.actualDeliveryDate = today; if (!s.startDate) s.startDate = today; }
       s.statusLog.push({ status:v, note, by:OP.me().name, at:new Date() });
+      if (v === 'Delivered' && OP.surveys) OP.surveys.onDelivered(s);   // customer survey: once per shipment
       close(); emitShip(s.id); refreshDetail(ctx);
       OP.notify({ text:`${s.id} (${s.customer}) is now ${v}.`, href:OP.link('shipments', s.id) });
       OP.toast(v === 'Active' ? `${s.id} is Active — start date ${dmy(today)}` : v === 'Delivered' ? `${s.id} delivered on ${dmy(today)}` : v === 'Pending' ? `${s.id} is back to Pending — start date cleared` : `Shipment status updated to ${v}`);
