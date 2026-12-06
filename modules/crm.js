@@ -1025,13 +1025,12 @@ function activityLogDrawer(dealId) {
 }
 
 /* ======================= SEND TO FINANCE (sales) ======================= */
-/* New vs Existing customer, detected by the system: existing = the company has shipped with us
-   or has another deal closed as Won. Sales no longer picks this — they only pick the payment term. */
+/* New vs Existing customer, detected by the system: existing = the company has at least one
+   other deal closed as Won with us. Sales no longer picks this — they only pick the payment term. */
 function customerType(x) {
-  const ships = (D.shipments || []).filter(s => s.companyId === x.companyId && s.status !== 'Cancelled').length;
   const won = D.deals.filter(d => d.companyId === x.companyId && d.id !== x.id && d.stage === 'closed' && d.outcome === 'won').length;
-  const existing = ships > 0 || won > 0;
-  const why = existing ? [ships ? `${ships} previous shipment${ships === 1 ? '' : 's'}` : '', won ? `${won} won deal${won === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ') : 'No previous shipments or won deals';
+  const existing = won > 0;
+  const why = existing ? `${won} won deal${won === 1 ? '' : 's'} with OnePort 365` : 'No won deals with OnePort 365 yet';
   return { key: existing ? 'existing' : 'new', label: existing ? 'Existing customer' : 'New customer', why };
 }
 const TERM_OPTS = [['new', 'Full Payment', 'Full payment before service starts'], ['adv', 'Advance Payment', 'Minimum 90% paid upfront before service'], ['credit', 'Credit Deal', 'Service first, invoice paid within an agreed credit period']];
@@ -1046,9 +1045,7 @@ function sendFinanceModal(dealId, pending = {}) {
   OP.modal({
     title: 'Send to Finance', size: 'wide', sticky: true,
     sub: `${x.name} · ${x.id} · Finance confirms the payment terms before the deal moves to ${stageLabel(target === 'won' ? 'qualified' : target)}.`,
-    body: `<div class="crm-kprog" aria-hidden="true"><span id="sf-p1"></span><span id="sf-p2"></span><span id="sf-p3"></span></div>
-      <div class="crm-kstep" id="sf-l"></div>
-      <div id="sf-s1"></div><div id="sf-s2" hidden></div>
+    body: `<div id="sf-s1"></div><div id="sf-s2" hidden></div>
       <div id="sf-err" class="crm-err"></div>`,
     actions: [{ label: 'Cancel', id: 'sf-back', onClick: (close, root) => { if (st.step === 1) return close(); st.step = 1; paint(root); } },
       { label: 'Next', kind: 'dark', id: 'sf-next', onClick: (close, root) => {
@@ -1075,10 +1072,9 @@ function sendFinanceModal(dealId, pending = {}) {
   });
   function step1(root) {
     root.querySelector('#sf-s1').innerHTML = `
-      <div class="crm-cust ${cust.key}"><span class="crm-cust-ic">${OP.icon(cust.key === 'existing' ? 'check' : 'user', 16, 2.2)}</span>
-        <div><div class="xs muted">Customer · detected by the system</div><b>${cust.label}</b><div class="xs muted">${E(cust.why)}</div></div></div>
-      <div class="crm-kh" style="margin-top:18px">Payment term for this deal</div>
-      <div class="crm-terms" role="radiogroup" aria-label="Payment term">${TERM_OPTS.map(([v, t, d]) => `<label class="crm-opt"><input type="radio" name="sf-term" value="${v}" ${st.term === v ? 'checked' : ''}><div><b>${t}</b><span>${d}</span></div></label>`).join('')}</div>
+      <div class="crm-sf-h"><div class="crm-kh" style="margin:0">Payment term for this deal</div>
+        <span class="chip ${cust.key === 'existing' ? 'chip-green' : 'chip-blue'} crm-cust-pill" title="${E(cust.why)}">${OP.icon(cust.key === 'existing' ? 'check' : 'user', 12, 2.4)}${cust.label}</span></div>
+      <div class="crm-terms" role="radiogroup" aria-label="Payment term">${TERM_OPTS.map(([v, t]) => `<label class="crm-opt"><input type="radio" name="sf-term" value="${v}" ${st.term === v ? 'checked' : ''}><b>${t}</b></label>`).join('')}</div>
       ${r.status === 'pending' ? `<div class="crm-callout" style="margin-top:12px">${OP.icon('alert', 16)}<span>Already with Finance since ${OP.fmt.dateLong(r.sentAt)}. Sending again updates the request and emails Finance.</span></div>` : ''}
       ${r.status === 'returned' ? `<div class="crm-callout crm-callout-bad" style="margin-top:12px">${OP.icon('alert', 16)}<span><b>Finance sent this back:</b> ${E(r.comment)}</span></div>` : ''}`;
     OP.qsa('input[name="sf-term"]', root).forEach(i => i.onchange = () => { st.term = i.value; root.querySelector('.crm-terms').classList.remove('crm-bad'); root.querySelector('#sf-err').textContent = ''; });
@@ -1107,11 +1103,8 @@ function sendFinanceModal(dealId, pending = {}) {
   }
   function paint(root) {
     root.querySelector('#sf-err').textContent = '';
-    root.querySelector('#sf-p1').className = st.step === 1 ? 'on' : 'done';
-    root.querySelector('#sf-p2').className = st.step === 2 ? 'on' : '';
     root.querySelector('#sf-back').textContent = st.step === 1 ? 'Cancel' : 'Back';
     root.querySelector('#sf-next').textContent = st.step === 1 ? 'Next' : 'Send to Finance';
-    root.querySelector('#sf-l').textContent = st.step === 1 ? 'Step 1 of 3 · Payment term' : 'Step 2 of 3 · Documents';
     root.querySelector('#sf-s1').hidden = st.step !== 1; root.querySelector('#sf-s2').hidden = st.step !== 2;
     if (st.step === 1) step1(root); else step2(root);
     root.querySelector('.op-modal-body').scrollTop = 0;
@@ -1123,8 +1116,8 @@ function sendFinanceModal(dealId, pending = {}) {
         <h3>Sent to Finance</h3>
         <p class="sh-ok-id">${E(x.id)} · ${E(x.name)}</p>
         <div class="sh-ok-card">
-          <div class="sh-ok-t1">${E(TERMS[st.term].t)}</div>
-          <div class="sh-ok-t2">${E(cust.label)}</div>
+          <div class="sh-ok-t1">${E(cust.label)}</div>
+          <div class="sh-ok-t2">${E(TERMS[st.term].t)}</div>
           <div class="sh-ok-n">${nDocs} document${nDocs === 1 ? '' : 's'} · emailed to ${E(FINANCE_MAIL)}</div>
         </div>
         <p class="crm-hint" style="margin-top:14px">You'll be notified when Finance clears it, so you can move the deal to ${E(stageLabel(target === 'won' ? 'qualified' : target))}.</p>

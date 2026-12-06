@@ -305,3 +305,9 @@
 .crm-cust.existing .crm-cust-ic{background:var(--ok-soft);color:var(--ok)}
 .crm-terms{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .crm-terms.crm-bad .crm-opt{border-color:var(--bad)}
+.crm-sf-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.crm-cust-pill{gap:5px}
+.crm-terms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.crm-terms .crm-opt{align-items:center;padding:14px}
+.crm-terms .crm-opt input{margin-top:0}
+@media (max-width:560px){.crm-terms{grid-template-columns:1fr}}
