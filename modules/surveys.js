@@ -208,7 +208,7 @@ function card(s){
   const v = s.survey;
   if (!v) return '';   // the card appears once the shipment is Delivered and a survey exists
   const ev = [];
-  (v.attempts || []).filter(x => !x.ok).forEach(x => ev.push({ k:'bad', label:'Not sent', at:x.at, title:x.error }));
+  (v.attempts || []).forEach((x, i) => { if (!x.ok) ev.push({ k:'bad', label:'Not sent', at:x.at, why:i }); });
   if (v.sentAt) ev.push({ k:'sent', label:'Sent', at:v.sentAt });
   if (v.remindedAt) ev.push({ k:'warn', label:'Reminded', at:v.remindedAt });
   if (v.respondedAt) ev.push({ k:'ok', label:'Responded', at:v.respondedAt, view: !!v.responseId });
@@ -216,10 +216,25 @@ function card(s){
   ev.sort((x, y) => toD(x.at) - toD(y.at));
   return `<div class="card card-pad sv-card">
     <div class="card-title" style="margin:0">Customer survey</div>
-    <ol class="sv-tl">${ev.map(e => `<li class="sv-tl-${e.k}" ${e.title ? `title="${esc(e.title)}"` : ''}>
-      <span class="sv-tl-dot"></span><div class="sv-tl-body"><b>${e.label}</b><span>${esc(dTime(e.at))}</span></div>
+    <ol class="sv-tl">${ev.map(e => `<li class="sv-tl-${e.k}">
+      <span class="sv-tl-dot"></span><div class="sv-tl-body"><b>${e.label}${e.why != null ? ` <button class="sv-why" data-sv="why" data-id="${esc(s.id)}" data-i="${e.why}" aria-label="Why wasn't it sent?" title="Why wasn't it sent?">${OP.icon('info', 14)}</button>` : ''}</b><span>${esc(dTime(e.at))}</span></div>
       ${e.view ? `<button class="btn btn-ghost btn-xs sv-tl-view" data-sv="response" data-id="${esc(s.id)}">View</button>` : ''}</li>`).join('')}</ol>
   </div>`;
+}
+
+function openWhy(s, i){
+  const v = s.survey, x = (v.attempts || [])[i]; if (!x) return;
+  const { deal, k } = contactFor(s);
+  const fixed = v.sentAt && toD(v.sentAt) > toD(x.at);
+  const fix = !k ? `Add a contact with an email address for ${s.customer}${deal ? ` and set them as the primary contact on deal ${deal.id}` : ''}.`
+    : !k.email ? `Add an email address for ${k.name} in CRM.` : `${k.name} now has an email address on record.`;
+  OP.modal({ title:"Why the survey wasn't sent", sub:`${s.id} · ${s.customer} · ${dTime(x.at)}`,
+    body:`<div class="sv-whybox">
+      <div class="sv-why-r"><span>Reason</span><p>${esc(x.error.charAt(0).toUpperCase() + x.error.slice(1))}.</p></div>
+      <div class="sv-why-r"><span>Who it goes to</span><p>The deal's primary contact. If the shipment has no deal, its booking contact.</p></div>
+      <div class="sv-why-r"><span>${fixed ? 'What happened next' : 'How to fix it'}</span><p>${fixed ? `Fixed — the survey was sent on ${esc(dTime(v.sentAt))}${v.to ? ` to ${esc(v.to.name)} (${esc(v.to.email)})` : ''}.` : `${esc(fix)} The survey then sends automatically — no need to change the shipment status.`}</p></div>
+    </div>`,
+    actions:[{ label:'Close' }, ...(s.companyId && !fixed ? [{ label:`Open ${s.customer} in CRM`, kind:'primary', onClick:(c) => { c(); location.hash = OP.link('crm', 'company', s.companyId); } }] : [])] });
 }
 
 /* ---------- survey workbook (spreadsheet) ---------- */
@@ -266,6 +281,7 @@ document.addEventListener('click', e => {
   if (a === 'reminder' && s) return openEmail(s, 'reminder');
   if (a === 'form' && s){ const m = b.closest('.op-overlay'); if (m && m._close) m._close(); return openForm(s); }
   if (a === 'response' && s) return openResponse(s);
+  if (a === 'why' && s) return openWhy(s, +b.dataset.i);
   if (a === 'sim-remind' && s){ remind(s); done(); return OP.toast(`Reminder sent to ${s.survey.to.name}`); }
   if (a === 'sim-close' && s){ close(s); done(); return OP.toast('Survey closed with no response'); }
   if (a === 'sheet') return openSheet();
