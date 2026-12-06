@@ -33,6 +33,8 @@ const Q_COMMENTS = 'Any General Comments?';
 const COLS = ['ID', 'Start time', 'Completion time', 'Email', 'Name', 'Shipment reference', Q_OVERALL, ...ASPECTS.map(a => `${Q_ASPECTS}.${a}`), Q_COMMENTS];
 
 const now = () => new Date();
+/* prototype timing: the customer answers by itself within 1 minute; if it takes longer than 30 s a reminder goes out first */
+const DEMO = { minMs: 8000, maxMs: 60000, remindMs: 30000 };
 const rerender = () => setTimeout(() => { if (OP.current && OP.current.mod === 'shipments' && !document.querySelector('.op-overlay,.op-drawer-wrap')) OP.refresh(); }, 0);
 const toD = v => v ? (v instanceof Date ? v : new Date(v)) : null;
 const dLong = v => { const d = toD(v); return d && !isNaN(d) ? d.toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }) : '—'; };
@@ -43,8 +45,10 @@ const firstName = n => String(n || '').split(/\s+/)[0] || 'there';
 const place = v => String(v || '').split(/[,(]/)[0].trim();
 
 function contactFor(s){
-  const deal = s.dealId && OP.deal(s.dealId);
-  const k = deal && deal.contactId && OP.contact(deal.contactId);
+  const q = s.quoteId && OP.quote && OP.quote(s.quoteId), r = (q && OP.rfq(q.rfqId)) || (s.rfqId && OP.rfq(s.rfqId));
+  const deal = (s.dealId && OP.deal(s.dealId)) || (q && q.dealId && OP.deal(q.dealId)) || (r && r.dealId && OP.deal(r.dealId)) || null;
+  // the deal's primary contact; with no deal linked, the shipment's booking contact (same rule as Shipment Details)
+  const k = (deal && deal.contactId && OP.contact(deal.contactId)) || (D.contacts || []).find(c => c.companyId === s.companyId) || null;
   return { deal, k };
 }
 function ccList(){
@@ -54,7 +58,7 @@ const ccText = () => ccList().map(c => c.name ? `${c.name} (${c.role})` : c.role
 function log(s, text){ (s.survey.log ||= []).push({ at: now(), by: (OP.me() || {}).name || 'System', text }); }
 
 /* ---------- trigger (status → Delivered) ---------- */
-function onDelivered(s){
+function onDelivered(s, retry){
   if (s.survey && s.survey.sentAt){                       // trigger once: a survey already went out
     log(s, `Delivered again — survey already sent on ${dLong(s.survey.sentAt)}, not sent again`);
     return false;
@@ -62,7 +66,7 @@ function onDelivered(s){
   const { deal, k } = contactFor(s);
   s.survey = Object.assign(s.survey || { id: 'SV-' + s.id, log: [] }, { attempts: (s.survey && s.survey.attempts) || [] });
   if (!k || !k.email){
-    const why = !deal ? 'no deal is linked to this shipment' : !k ? `deal ${deal.id} has no primary contact` : `${k.name} (primary contact on ${deal.id}) has no email address`;
+    const why = !k ? (deal ? `deal ${deal.id} has no primary contact` : `${s.customer} has no contact on record`) : `${k.name} has no email address`;
     Object.assign(s.survey, { status:'Not sent', reason: why });
     s.survey.attempts.push({ at: now(), ok:false, error: why });
     log(s, `Survey not sent: ${why}. It sends the next time the shipment is set to Delivered.`);
@@ -72,9 +76,10 @@ function onDelivered(s){
   const at = now(), id = msgId();
   Object.assign(s.survey, { status:'Sent', reason:null, contactId:k.id, to:{ name:k.name, email:k.email }, cc: ccList(), from: CFG.from,
     sentAt: at, messageId: id, remindAt: new Date(at.getTime() + CFG.remindDays * DAY), closesAt: new Date(at.getTime() + CFG.closeDays * DAY),
-    remindedAt:null, closedAt:null, respondedAt:null, responseId:null, dealId: deal.id });
+    remindedAt:null, closedAt:null, respondedAt:null, responseId:null, dealId: deal ? deal.id : null,
+    autoAt: new Date(at.getTime() + DEMO.minMs + Math.random() * (DEMO.maxMs - DEMO.minMs)) });   // prototype: when the simulated customer answers
   s.survey.attempts.push({ at, ok:true, messageId:id });
-  log(s, `Survey email sent to ${k.name} <${k.email}> · CC ${ccText()} · Postmark message ${id}`);
+  log(s, `${retry ? 'Retry: s' : 'S'}urvey email sent to ${k.name} <${k.email}> · CC ${ccText()} · Postmark message ${id}`);
   OP.toast(`Survey sent to ${k.name} (${s.customer})`);
   return true;
 }
@@ -90,14 +95,32 @@ function close(s){
   v.status = 'Closed'; v.closedAt = now();
   log(s, 'Survey closed with no response');
 }
-/* real-time rule: remind at +3 days, close at +7 days */
+/* Production rule: reminder at +3 days, close at +7 days with no response.
+   Prototype: reminder at +30 s, simulated customer answer at a random time up to +60 s. */
 function tick(){
-  let changed = false;
-  (D.shipments || []).forEach(s => { const v = s.survey; if (!v || !v.sentAt || v.respondedAt) return;
-    const t = Date.now();
-    if (v.status === 'Sent' && t >= toD(v.remindAt).getTime()){ remind(s); changed = true; }
-    if (['Sent','Reminded'].includes(v.status) && t >= toD(v.closesAt).getTime()){ close(s); changed = true; } });
-  if (changed){ OP.queueSave && OP.queueSave(); OP.emit('data', { type:'shipment' }); }
+  let changed = false; const t = Date.now();
+  (D.shipments || []).forEach(s => { const v = s.survey;
+    if (v && v.status === 'Not sent' && ['Delivered','Completed'].includes(s.status)){ const { k } = contactFor(s); if (k && k.email){ v.retry = true; onDelivered(s, true); changed = true; } return; }
+    if (!v || !v.sentAt || v.respondedAt || !['Sent','Reminded'].includes(v.status)) return;
+    const sent = toD(v.sentAt).getTime(), auto = v.autoAt ? toD(v.autoAt).getTime() : sent + DEMO.maxMs;
+    if (v.status === 'Sent' && t >= sent + DEMO.remindMs && auto > sent + DEMO.remindMs){ remind(s); changed = true; }
+    if (t >= Math.min(auto, sent + DEMO.maxMs)){ autoRespond(s); changed = true; } });
+  if (changed){ OP.queueSave && OP.queueSave(); OP.emit('data', { type:'shipment' }); rerender(); }
+}
+/* the simulated customer: random but consistent answers */
+const COMMENTS = {
+  low: ['Updates were late and we had to chase for information.', 'Clearance took longer than expected.', 'Communication needs to improve.'],
+  mid: ['Service was okay, but updates could be more proactive.', 'Delivery was fine; documentation took a while.', 'Generally fine, a few delays along the way.'],
+  high: ['Smooth process from booking to delivery.', 'Great communication throughout.', 'Very satisfied — cargo arrived safely and on time.'],
+};
+function autoRespond(s){
+  const v = s.survey; if (!v || v.respondedAt) return;
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const overall = pick([2, 3, 3, 4, 4, 4, 5, 5, 5, 1]);
+  const band = overall <= 2 ? 0 : overall === 3 ? 1 : overall === 4 ? 2 : 3;
+  const aspects = {}; ASPECTS.forEach(a => { aspects[a] = SCALE[Math.max(0, Math.min(3, band + pick([-1, 0, 0, 1])))]; });
+  const started = new Date(Date.now() - (60 + Math.random() * 120) * 1000);
+  record(s, { overall, aspects, comments: pick(COMMENTS[overall <= 2 ? 'low' : overall === 3 ? 'mid' : 'high']) }, started, true);
 }
 
 /* ---------- emails (approved copy) ---------- */
@@ -153,10 +176,11 @@ function openForm(s){
       closeM(); record(s, st, started);
     } }] });
 }
-function record(s, st, started){
+function record(s, st, started, auto){
   const v = s.survey, at = now();
+  if (v.respondedAt || D.surveyResponses.some(r => r.shipmentId === s.id)) return;   // one response per shipment
   const id = (D.surveyResponses.reduce((m, r) => Math.max(m, +r.n || 0), 0) || 0) + 1;
-  const row = { id: 'SR-' + id, n: id, startTime: started, completionTime: at, email: v.to.email, name: v.to.name, shipmentId: s.id, customer: s.customer,
+  const row = { id: 'SR-' + s.id, n: id, startTime: started, completionTime: at, email: v.to.email, name: v.to.name, shipmentId: s.id, customer: s.customer,
     overall: st.overall, aspects: { ...st.aspects }, comments: st.comments };
   D.surveyResponses.push(row);
   Object.assign(v, { status:'Responded', respondedAt: at, responseId: row.id });
@@ -165,7 +189,7 @@ function record(s, st, started){
   log(s, `Response notification emailed to ${ccText()} · Postmark message ${msgId()}`);
   OP.notify({ text:`Survey filled: ${s.id} (${s.customer}) · overall ${st.overall}/5. For the Customer Success Officer and Head of Ops.`, href: OP.link('shipments', s.id) });
   OP.queueSave && OP.queueSave(); OP.emit('data', { type:'shipment', id: s.id });
-  OP.toast(`Response from ${v.to.name} recorded`);
+  if (!auto) OP.toast(`Response from ${v.to.name} recorded`);
   rerender();
 }
 function openResponse(s){
@@ -183,14 +207,10 @@ const CHIP = { Sent:'chip-grey', Reminded:'chip-gold', Responded:'chip-green', C
 function card(s){
   const v = s.survey;
   if (!v) return '';   // the card appears once the shipment is Delivered and a survey exists
-  const open = ['Sent','Reminded'].includes(v.status);
   return `<div class="card card-pad sv-card">
     <div class="card-title" style="margin:0">Customer survey</div>
     <span class="chip ${CHIP[v.status] || 'chip-grey'} sv-pill" ${v.status === 'Not sent' ? `title="${esc(v.reason)}"` : ''}>${esc(v.status)}</span>
-    ${open ? `<div class="sv-demo"><div class="xs muted">Prototype — simulate</div><div class="sv-btns">
-      <button class="btn btn-outline btn-sm" data-sv="form" data-id="${esc(s.id)}">Customer response</button>
-      ${v.status === 'Sent' ? `<button class="btn btn-outline btn-sm" data-sv="sim-remind" data-id="${esc(s.id)}">+3 days (reminder)</button>` : ''}
-      <button class="btn btn-outline btn-sm" data-sv="sim-close" data-id="${esc(s.id)}">+7 days (close)</button></div></div>` : ''}
+    ${v.status === 'Responded' && v.responseId ? `<div class="sv-btns"><button class="btn btn-primary btn-sm" data-sv="response" data-id="${esc(s.id)}">View response</button></div>` : ''}
   </div>`;
 }
 
@@ -245,6 +265,6 @@ document.addEventListener('click', e => {
 });
 
 OP.surveys = { onDelivered, card, openSheet, tick, CFG };
-setInterval(tick, 60000);
+setInterval(tick, 2000);
 try { OP.sync && OP.sync.whenReady && OP.sync.whenReady.then(() => setTimeout(tick, 0)); } catch(e){}
 })();
