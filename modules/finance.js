@@ -2,7 +2,7 @@
    Finance (Propay + Customer Profiles) — module key: finance, prefix: ex-
    Routes:
      #finance, #finance--propay       Propay register (payables / receivables)
-     #finance--customers[--...]       Customer Profiles (rendered by OP.crm.renderCustomerProfiles)
+     #finance--customers[--...]       redirects to #crm--finance (customer profile reviews)
      #expenses[--<id>]                legacy alias → #finance / #shipments--<id>--propay
    API: OP.finance.renderShipmentPropay(el, shipmentId) — the shipment page's Propay tab
    Data added: OP.data.payables, OP.data.receivables, OP.data.fxNGNperUSD
@@ -721,29 +721,15 @@ function exportCsv(){
   } catch(e) { OP.toast('Export is not available in this browser', 'error'); }
 }
 
-/* ---------- Finance module: Propay | Customer Profiles ---------- */
+/* ---------- Finance module: Propay (customer profile reviews live in CRM → Finance review) ---------- */
 function render(el, parts){
   parts = parts || [];
-  const sec = parts[0] === 'customers' ? 'customers' : 'propay';
+  if (parts[0] === 'customers'){ location.replace('#' + ['crm', 'finance', ...parts.slice(1)].join('--')); return; }   // old links
   OP.setCrumbs([{ label:'Finance' }]);
-  el.innerHTML = `<div class="ex">
-    <div class="seg ex-seg" role="tablist" aria-label="Finance sections">
-      <button role="tab" class="${sec==='propay'?'on':''}" aria-selected="${sec==='propay'}" data-sec="propay">Propay</button>
-      <button role="tab" class="${sec==='customers'?'on':''}" aria-selected="${sec==='customers'}" data-sec="customers">Customer Profiles</button>
-    </div>
-    <div class="ex-sec"></div>
-  </div>`;
-  OP.qsa('[data-sec]', el).forEach(b => b.onclick = () => { if (b.dataset.sec !== sec) OP.go('finance', b.dataset.sec); });
-  const host = OP.qs('.ex-sec', el);
-  if (sec === 'propay') return renderPropay(host);
-  if (typeof OP.crm?.renderCustomerProfiles === 'function') {
-    try { OP.crm.renderCustomerProfiles(host, parts.slice(1)); }
-    catch (e) { console.error(e); host.innerHTML = `<div class="card"><div class="empty"><h3>Customer Profiles couldn't load</h3><p>${esc(e.message)}</p></div></div>`; }
-  } else {
-    host.innerHTML = `<div class="card"><div class="empty"><div class="e-ico">${OP.icon('building',24)}</div><h3>No customer profiles to review</h3><p>Customers sent for finance review from the CRM will appear here.</p></div></div>`;
-  }
+  el.innerHTML = `<div class="ex"><div class="ex-sec"></div></div>`;
+  return renderPropay(OP.qs('.ex-sec', el));
 }
-const pendingCount = () => D.payables.filter(p => p.status === 'Awaiting approval').length + (Number(OP.crm?.pendingReviewCount?.()) || 0);
+const pendingCount = () => D.payables.filter(p => p.status === 'Awaiting approval').length;
 OP.register('finance', { title:'Finance', icon:'money', badge: () => pendingCount() || null, render });
 // old links: #expenses → #finance, #expenses--<id> → #shipments--<id>--propay
 OP.register('expenses', { title:'Finance', icon:'money', render(el, parts){

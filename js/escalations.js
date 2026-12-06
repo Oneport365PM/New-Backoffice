@@ -50,7 +50,7 @@ function pendingNow(){
     const nm = `${d.id} · ${d.name}`, href = OP.link('crm','deal',d.id);
     if (d.stage === 'prospect') add('opp', d.id, nm, href, d.ownerId);
     else if (d.stage === 'contacted' && (!fr || fr.status === 'returned' || !fr.status)) add('qualify', d.id, nm, href, d.ownerId);
-    if (fr && fr.status === 'pending') add('review', d.id, nm, OP.link('finance','customers','review',d.id), firstUser('finance'));
+    if (fr && fr.status === 'pending') add('review', d.id, nm, OP.link('crm','finance','review',d.id), firstUser('finance'));
     if ((d.stage === 'qualified' || (fr && fr.status === 'cleared' && d.stage === 'contacted')) && !dealRfqs(d).length) add('rfq', d.id, nm, href, d.ownerId);
   });
   (D.rfqs||[]).forEach(r => {
