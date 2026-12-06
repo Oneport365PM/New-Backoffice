@@ -1083,14 +1083,13 @@ function sendFinanceModal(dealId, pending = {}) {
     const box = root.querySelector('#sf-s2'), list = DOCS[st.term] || [];
     const nOn = list.filter(d => up[d.id] && up[d.id].onFile).length, nMiss = list.filter(d => !up[d.id]).length;
     box.innerHTML = `<div class="crm-docs-h"><b>Documents required</b><span>${list.length - nMiss} of ${list.length} ready${nOn ? ` · ${nOn} on file` : ''}</span></div>
-      ${nOn ? `<div class="crm-callout crm-callout-ok">${OP.icon('check', 16)}<span>${nMiss ? `${nOn} of these documents are already on file for this customer, so you only need to upload the ${nMiss} missing.` : 'All these documents are already on file for this customer. No need to upload them again.'}</span></div>` : ''}
       <p class="crm-hint">${TERMS[st.term].t} deals need these documents before Finance can review the profile. PDF, JPG or PNG.</p>
       <div class="crm-docs">${list.map(d => { const f = up[d.id]; return `<div class="crm-doc ${f ? 'crm-doc-ok' : ''}" data-doc="${d.id}">
         <span class="crm-doc-ic">${OP.icon(f ? 'check' : 'doc', 15, f ? 2.6 : 1.8)}</span>
-        <div class="crm-doc-tx"><b>${E(d.t)}</b><small>${f ? `${E(f.name)} · ${fileSize(f.size)}${f.onFile ? ` · <span class="green">On file since ${OP.fmt.date(f.at)} (${f.dealId})</span>` : ''}` : 'Not uploaded'}</small></div>
-        <label class="btn btn-sm ${f ? 'btn-outline' : 'btn-dark'}" for="sf-f-${d.id}">${f ? (f.onFile ? 'Upload newer' : 'Replace') : 'Upload'}</label>
-        <input type="file" id="sf-f-${d.id}" data-did="${d.id}" accept=".pdf,.jpg,.jpeg,.png" hidden>
-        ${f && !f.onFile ? `<button type="button" class="link crm-rm" data-rm="${d.id}">Remove</button>` : ''}</div>`; }).join('')}</div>
+        <div class="crm-doc-tx"><b>${E(d.t)}</b><small>${f ? E(f.name) : 'Not uploaded'}</small></div>
+        ${f ? `<button type="button" class="btn btn-sm btn-outline" data-view="${d.id}">View</button>` : ''}
+        <label class="btn btn-sm ${f ? 'btn-outline' : 'btn-dark'}" for="sf-f-${d.id}">${f ? 'Update' : 'Upload'}</label>
+        <input type="file" id="sf-f-${d.id}" data-did="${d.id}" accept=".pdf,.jpg,.jpeg,.png" hidden></div>`; }).join('')}</div>
       <div class="field" style="margin-top:16px"><label for="sf-n">Note to Finance (optional)</label><textarea class="textarea" id="sf-n" rows="3" placeholder="Anything Finance should know about this customer">${E(st.note)}</textarea></div>`;
     const n = box.querySelector('#sf-n'); n.oninput = () => { st.note = n.value; };
     OP.qsa('input[type=file]', box).forEach(inp => inp.onchange = () => {
@@ -1099,7 +1098,14 @@ function sendFinanceModal(dealId, pending = {}) {
       up[inp.dataset.did] = { name: f.name, size: f.size, type: f.type, url: URL.createObjectURL(f) };
       root.querySelector('#sf-err').textContent = ''; step2(root);
     });
-    OP.qsa('[data-rm]', box).forEach(b => b.onclick = () => { delete up[b.dataset.rm]; step2(root); });
+    OP.qsa('[data-view]', box).forEach(b => b.onclick = () => {
+      const f = up[b.dataset.view], t = (list.find(o => o.id === b.dataset.view) || {}).t || '';
+      const img = f.url && /^image\//.test(f.type || '');
+      OP.modal({ title: t, sub: f.name,
+        body: img ? `<img src="${f.url}" alt="${E(t)}" style="width:100%;border:1px solid var(--line);border-radius:8px">`
+          : `<div class="crm-doc-preview">${OP.icon('doc', 40, 1.4)}<b>${E(f.name)}</b><span class="t-sub">A preview of this file type isn't available in the prototype.</span></div>`,
+        actions: [{ label: 'Close', kind: 'dark' }] });
+    });
   }
   function paint(root) {
     root.querySelector('#sf-err').textContent = '';
