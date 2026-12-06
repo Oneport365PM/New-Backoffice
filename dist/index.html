@@ -4367,10 +4367,10 @@ function financePage(root) {
   const rows = Object.entries(REV).map(([id, r]) => ({ x: OP.deal(id), r })).filter(o => o.x && o.r.status !== 'withdrawn');
   const by = st => rows.filter(o => o.r.status === st);
   if (!['pending', 'cleared', 'returned'].includes(ui.ftab)) ui.ftab = 'pending';
-  const tabs = [['pending', 'Pending', by('pending').length], ['cleared', 'Cleared', by('cleared').length], ['returned', 'Rejected', by('returned').length]];
+  const tabs = [['pending', 'Pending', by('pending').length], ['cleared', 'Cleared', by('cleared').length], ['returned', 'Disqualified', by('returned').length]];
   const list = by(ui.ftab).sort((a, b) => (b.r.reviewedAt || b.r.sentAt).localeCompare(a.r.reviewedAt || a.r.sentAt));
   const ctype = (x, r) => (r.customerType || customerType(x).key) === 'existing' ? 'Existing' : 'New';
-  const status = r => r.status === 'cleared' ? OP.chip('Cleared', 'green', 'check') : r.status === 'returned' ? OP.chip('Rejected', 'red') : OP.chip(r.openedAt ? 'Under review' : 'Pending', 'gold');
+  const status = r => r.status === 'cleared' ? OP.chip('Cleared', 'green', 'check') : r.status === 'returned' ? OP.chip('Disqualified', 'red') : OP.chip(r.openedAt ? 'Under review' : 'Pending', 'gold');
   root.innerHTML = `${tabsHtml('finance')}
     <div class="crm-fin-head"><div><div class="section-title" style="margin:0">Customer profile reviews</div><div class="t-sub">Sales sends a deal here before it moves to Qualified. Finance checks the profile, completes the payment terms checklist, and the deal can move on.</div></div>
       ${canFin() ? '' : `<span class="crm-lock">${OP.icon('lock', 12)} View only · your role can't complete reviews</span>`}</div>
@@ -4382,7 +4382,7 @@ function financePage(root) {
         <td>${OP.chip(ctype(x, r), ctype(x, r) === 'Existing' ? 'green' : 'blue')}</td>
         <td>${r.terms ? E(TERMS[r.terms].t) : '—'}</td><td>${E(x.product)}</td>
         <td class="num gold strong">${money(x.amount)}</td><td>${status(r)}</td></tr>`).join('')}</tbody></table></div>`
-      : emptyCard('check', { pending: 'Nothing pending', cleared: 'Nothing cleared yet', returned: 'Nothing rejected' }[ui.ftab], ui.ftab === 'pending' ? 'Deals appear here when sales sends them to Finance before Qualified.' : 'Reviewed deals show up here.')}`;
+      : emptyCard('check', { pending: 'Nothing pending', cleared: 'Nothing cleared yet', returned: 'Nothing disqualified' }[ui.ftab], ui.ftab === 'pending' ? 'Deals appear here when sales sends them to Finance before Qualified.' : 'Reviewed deals show up here.')}`;
 }
 ACT.ftab = d => { ui.ftab = d.k; OP.go('crm', 'finance'); };
 const emptyCard = (ic, t, p) => `<div class="card"><div class="empty"><div class="e-ico">${OP.icon(ic, 22)}</div><h3>${E(t)}</h3><p>${E(p)}</p></div></div>`;
