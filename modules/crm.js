@@ -30,10 +30,10 @@ const MANAGER_ROLES = ['Sales Manager', 'Super Admin'];
 const SOURCES = ['Referral', 'Win-back', 'Outreach', 'Inbound'];
 
 /* Payment terms (checklist section A) */
-const TERMS = {
-  new: { t: 'Cash Before Service', d: 'Full payment before service starts' },
-  adv: { t: 'Advance payment', d: 'Minimum 90% paid upfront before service' },
-  credit: { t: 'Credit terms', d: 'Service first, invoice paid within an agreed credit period' },
+const TERMS = {   /* payment term Sales picks for the deal (keys kept for stored reviews) */
+  new: { t: 'Full Payment', d: 'Full payment before service starts' },
+  adv: { t: 'Advance Payment', d: 'Minimum 90% paid upfront before service' },
+  credit: { t: 'Credit Deal', d: 'Service first, invoice paid within an agreed credit period' },
 };
 const CLS_LABEL = { new: 'New customer · Cash Before Service', adv: 'Existing Advance Payment customer · min. 90% upfront', credit: 'Credit customer · approved credit terms' };
 const KYC_SECTIONS = [
@@ -1025,104 +1025,111 @@ function activityLogDrawer(dealId) {
 }
 
 /* ======================= SEND TO FINANCE (sales) ======================= */
+/* New vs Existing customer, detected by the system: existing = the company has shipped with us
+   or has another deal closed as Won. Sales no longer picks this — they only pick the payment term. */
+function customerType(x) {
+  const ships = (D.shipments || []).filter(s => s.companyId === x.companyId && s.status !== 'Cancelled').length;
+  const won = D.deals.filter(d => d.companyId === x.companyId && d.id !== x.id && d.stage === 'closed' && d.outcome === 'won').length;
+  const existing = ships > 0 || won > 0;
+  const why = existing ? [ships ? `${ships} previous shipment${ships === 1 ? '' : 's'}` : '', won ? `${won} won deal${won === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ') : 'No previous shipments or won deals';
+  return { key: existing ? 'existing' : 'new', label: existing ? 'Existing customer' : 'New customer', why };
+}
+const TERM_OPTS = [['new', 'Full Payment', 'Full payment before service starts'], ['adv', 'Advance Payment', 'Minimum 90% paid upfront before service'], ['credit', 'Credit Deal', 'Service first, invoice paid within an agreed credit period']];
+
 function sendFinanceModal(dealId, pending = {}) {
   const x = OP.deal(dealId), r = REV[dealId] || {};
   if (!canEdit()) return OP.toast("Your role can't send deals to Finance", 'error');
   const onFile = companyDocs(x.companyId).docs;
   const up = Object.fromEntries(onFile.map(d => [d.did, { name: d.name, size: d.size, type: d.type, url: d.url, onFile: true, dealId: d.dealId, at: d.at, by: d.by }]));
-  let step = 1;
-  const clsOf = root => (root.querySelector('input[name="sf-cls"]:checked') || {}).value;
-  const target = pending.stage || 'qualified';
+  const cust = customerType(x), target = pending.stage || 'qualified';
+  const st = { step: 1, term: r.terms || null, note: r.note || '' };
   OP.modal({
-    title: 'Customer Payment Terms · Qualifying Checklist', size: 'wide', sticky: true,
-    sub: `${x.name} · ${x.id} · Complete before any payment terms are agreed or communicated to the customer.`,
-    body: `<div class="crm-kprog" aria-hidden="true"><span class="on" id="sf-p1"></span><span id="sf-p2"></span><span></span></div>
-      <div class="crm-kstep" id="sf-l">Step 1 of 3 · Customer classification</div>
-      <div id="sf-s1">
-        <h4 class="crm-kh">${KYC_SECTIONS[0].h} <small>(tick one)</small></h4>
-        <div class="crm-ticks" data-q="cls">${KYC_SECTIONS[0].q[0].opts.map(o => `<label class="crm-tick"><input type="checkbox" name="sf-cls" value="${o.v}" ${r.terms === o.v ? 'checked' : ''}><span>${optText(o)}</span></label>`).join('')}</div>
-        <div class="crm-sf-docs" id="sf-docs" hidden></div>
-        ${r.status === 'pending' ? `<div class="crm-callout" style="margin-top:12px">${OP.icon('alert', 16)}<span>Already with Finance since ${OP.fmt.dateLong(r.sentAt)}. Sending again updates the request and emails Finance.</span></div>` : ''}
-        ${r.status === 'returned' ? `<div class="crm-callout crm-callout-bad" style="margin-top:12px">${OP.icon('alert', 16)}<span><b>Finance sent this back:</b> ${E(r.comment)}</span></div>` : ''}
-        <p class="crm-hint">Steps 2 and 3 are completed by Finance. Once you tick one, the customer profile is emailed to Finance to review.</p>
-      </div>
-      <div id="sf-s2" hidden></div>
+    title: 'Send to Finance', size: 'wide', sticky: true,
+    sub: `${x.name} · ${x.id} · Finance confirms the payment terms before the deal moves to ${stageLabel(target === 'won' ? 'qualified' : target)}.`,
+    body: `<div class="crm-kprog" aria-hidden="true"><span id="sf-p1"></span><span id="sf-p2"></span><span id="sf-p3"></span></div>
+      <div class="crm-kstep" id="sf-l"></div>
+      <div id="sf-s1"></div><div id="sf-s2" hidden></div>
       <div id="sf-err" class="crm-err"></div>`,
-    actions: [{ label: 'Cancel', id: 'sf-back', onClick: (close, root) => { if (step === 1) return close(); step = 1; paint(root); } },
+    actions: [{ label: 'Cancel', id: 'sf-back', onClick: (close, root) => { if (st.step === 1) return close(); st.step = 1; paint(root); } },
       { label: 'Next', kind: 'dark', id: 'sf-next', onClick: (close, root) => {
         const err = root.querySelector('#sf-err');
-        if (step === 1) {
-          const cls = clsOf(root);
-          if (!cls) { root.querySelector('[data-q="cls"]').classList.add('crm-bad'); err.textContent = 'Tick one customer classification to continue.'; return; }
-          const need = DOCS[cls] || [], miss = need.filter(d => !up[d.id]);
-          if (miss.length) { OP.qsa('.crm-doc[data-doc]', root).forEach(el => el.classList.toggle('crm-bad', !up[el.dataset.doc])); err.textContent = `Upload all ${need.length} required documents to continue. Missing: ${miss.map(d => d.t).join(', ')}.`; return; }
-          step = 2; paint(root); return;
+        if (st.step === 1) {
+          if (!st.term) { root.querySelector('.crm-terms').classList.add('crm-bad'); err.textContent = 'Select the payment term for this deal to continue.'; return; }
+          st.step = 2; paint(root); return;
         }
-        const cls = clsOf(root), prev = REV[dealId];
+        const need = DOCS[st.term] || [], miss = need.filter(d => !up[d.id]);
+        if (miss.length) { OP.qsa('.crm-doc[data-doc]', root).forEach(el => el.classList.toggle('crm-bad', !up[el.dataset.doc])); err.textContent = `Upload all ${need.length} required documents to continue. Missing: ${miss.map(d => d.t).join(', ')}.`; return; }
+        st.note = root.querySelector('#sf-n').value.trim();
+        const prev = REV[dealId];
         if (pending.apply) pending.apply();
-        REV[dealId] = { status: 'pending', a: prev && prev.a, sentBy: D.currentUserId, sentAt: nowIso(), from: stageName(x), target, terms: cls,
-          note: root.querySelector('#sf-n').value.trim(), mailedTo: FINANCE_MAIL, docs: Object.fromEntries((DOCS[cls] || []).map(d => [d.id, up[d.id]])) };
+        REV[dealId] = { status: 'pending', a: prev && prev.a, sentBy: D.currentUserId, sentAt: nowIso(), from: stageName(x), target, terms: st.term, customerType: cust.key,
+          note: st.note, mailedTo: FINANCE_MAIL, docs: Object.fromEntries(need.map(d => [d.id, up[d.id]])) };
         const co = OP.company(x.companyId); if (co && co.financeStatus !== 'Approved') co.financeStatus = 'Pending review';
-        const need = DOCS[cls] || [];
-        addHistory(dealId, { t: 'Customer profile emailed to Finance for review', tag: 'Finance review', comment: `Classification: ${CLS_LABEL[cls]} · ${need.length} documents (${need.filter(d => up[d.id].onFile).length} already on file)${pending.comment ? ` · ${pending.comment}` : ''}` });
+        addHistory(dealId, { t: 'Customer profile emailed to Finance for review', tag: 'Finance review', comment: `${cust.label} (detected) · ${TERMS[st.term].t} · ${need.length} documents (${need.filter(d => up[d.id].onFile).length} already on file)${st.note ? ` · Note: ${st.note}` : ''}${pending.comment ? ` · ${pending.comment}` : ''}` });
         x.readyForQualified = false;
         OP.notify({ text: `${x.name} (${x.id}) sent to Finance for a payment terms review.`, href: cpLink('review', dealId) });
-        emitDeal(dealId); close();
-        OP.toast(`Sent to Finance. You'll be notified when ${x.name} is ready for ${stageLabel(target === 'won' ? 'qualified' : target)}`);
-        OP.refresh();
+        emitDeal(dealId); close(); OP.refresh();
+        successModal(need.length);
       } }],
-    onOpen(root) {
-      OP.qsa('input[name="sf-cls"]', root).forEach(i => i.addEventListener('change', () => {
-        if (i.checked) OP.qsa('input[name="sf-cls"]', root).forEach(o => { if (o !== i) o.checked = false; });
-        root.querySelector('[data-q="cls"]').classList.remove('crm-bad'); root.querySelector('#sf-err').textContent = '';
-        docs(root);
-      }));
-      docs(root);
-    },
+    onOpen(root) { paint(root); },
   });
-  function docs(root) {
-    const box = root.querySelector('#sf-docs'), cls = clsOf(root), list = DOCS[cls] || [];
-    box.hidden = !list.length; if (!list.length) { box.innerHTML = ''; return; }
+  function step1(root) {
+    root.querySelector('#sf-s1').innerHTML = `
+      <div class="crm-cust ${cust.key}"><span class="crm-cust-ic">${OP.icon(cust.key === 'existing' ? 'check' : 'user', 16, 2.2)}</span>
+        <div><div class="xs muted">Customer · detected by the system</div><b>${cust.label}</b><div class="xs muted">${E(cust.why)}</div></div></div>
+      <div class="crm-kh" style="margin-top:18px">Payment term for this deal</div>
+      <div class="crm-terms" role="radiogroup" aria-label="Payment term">${TERM_OPTS.map(([v, t, d]) => `<label class="crm-opt"><input type="radio" name="sf-term" value="${v}" ${st.term === v ? 'checked' : ''}><div><b>${t}</b><span>${d}</span></div></label>`).join('')}</div>
+      ${r.status === 'pending' ? `<div class="crm-callout" style="margin-top:12px">${OP.icon('alert', 16)}<span>Already with Finance since ${OP.fmt.dateLong(r.sentAt)}. Sending again updates the request and emails Finance.</span></div>` : ''}
+      ${r.status === 'returned' ? `<div class="crm-callout crm-callout-bad" style="margin-top:12px">${OP.icon('alert', 16)}<span><b>Finance sent this back:</b> ${E(r.comment)}</span></div>` : ''}`;
+    OP.qsa('input[name="sf-term"]', root).forEach(i => i.onchange = () => { st.term = i.value; root.querySelector('.crm-terms').classList.remove('crm-bad'); root.querySelector('#sf-err').textContent = ''; });
+  }
+  function step2(root) {
+    const box = root.querySelector('#sf-s2'), list = DOCS[st.term] || [];
     const nOn = list.filter(d => up[d.id] && up[d.id].onFile).length, nMiss = list.filter(d => !up[d.id]).length;
     box.innerHTML = `<div class="crm-docs-h"><b>Documents required</b><span>${list.length - nMiss} of ${list.length} ready${nOn ? ` · ${nOn} on file` : ''}</span></div>
       ${nOn ? `<div class="crm-callout crm-callout-ok">${OP.icon('check', 16)}<span>${nMiss ? `${nOn} of these documents are already on file for this customer, so you only need to upload the ${nMiss} missing.` : 'All these documents are already on file for this customer. No need to upload them again.'}</span></div>` : ''}
-      <p class="crm-hint">${{ new: 'Cash Before Service', adv: 'Existing Advance Payment', credit: 'Credit' }[cls]} customers need these documents before Finance can review the profile. PDF, JPG or PNG.</p>
+      <p class="crm-hint">${TERMS[st.term].t} deals need these documents before Finance can review the profile. PDF, JPG or PNG.</p>
       <div class="crm-docs">${list.map(d => { const f = up[d.id]; return `<div class="crm-doc ${f ? 'crm-doc-ok' : ''}" data-doc="${d.id}">
         <span class="crm-doc-ic">${OP.icon(f ? 'check' : 'doc', 15, f ? 2.6 : 1.8)}</span>
         <div class="crm-doc-tx"><b>${E(d.t)}</b><small>${f ? `${E(f.name)} · ${fileSize(f.size)}${f.onFile ? ` · <span class="green">On file since ${OP.fmt.date(f.at)} (${f.dealId})</span>` : ''}` : 'Not uploaded'}</small></div>
         <label class="btn btn-sm ${f ? 'btn-outline' : 'btn-dark'}" for="sf-f-${d.id}">${f ? (f.onFile ? 'Upload newer' : 'Replace') : 'Upload'}</label>
         <input type="file" id="sf-f-${d.id}" data-did="${d.id}" accept=".pdf,.jpg,.jpeg,.png" hidden>
-        ${f && !f.onFile ? `<button type="button" class="link crm-rm" data-rm="${d.id}">Remove</button>` : ''}</div>`; }).join('')}</div>`;
+        ${f && !f.onFile ? `<button type="button" class="link crm-rm" data-rm="${d.id}">Remove</button>` : ''}</div>`; }).join('')}</div>
+      <div class="field" style="margin-top:16px"><label for="sf-n">Note to Finance (optional)</label><textarea class="textarea" id="sf-n" rows="3" placeholder="Anything Finance should know about this customer">${E(st.note)}</textarea></div>`;
+    const n = box.querySelector('#sf-n'); n.oninput = () => { st.note = n.value; };
     OP.qsa('input[type=file]', box).forEach(inp => inp.onchange = () => {
       const f = inp.files && inp.files[0]; if (!f) return;
       if (!/\.(pdf|jpe?g|png)$/i.test(f.name)) { root.querySelector('#sf-err').textContent = 'Upload a PDF, JPG or PNG file.'; return; }
       up[inp.dataset.did] = { name: f.name, size: f.size, type: f.type, url: URL.createObjectURL(f) };
-      root.querySelector('#sf-err').textContent = ''; docs(root);
+      root.querySelector('#sf-err').textContent = ''; step2(root);
     });
-    OP.qsa('[data-rm]', box).forEach(b => b.onclick = () => { delete up[b.dataset.rm]; docs(root); });
+    OP.qsa('[data-rm]', box).forEach(b => b.onclick = () => { delete up[b.dataset.rm]; step2(root); });
   }
   function paint(root) {
-    const s1 = root.querySelector('#sf-s1'), s2 = root.querySelector('#sf-s2');
     root.querySelector('#sf-err').textContent = '';
-    root.querySelector('#sf-p2').className = step === 2 ? 'on' : '';
-    root.querySelector('#sf-p1').className = step === 2 ? 'done' : 'on';
-    root.querySelector('#sf-back').textContent = step === 1 ? 'Cancel' : 'Back';
-    root.querySelector('#sf-next').textContent = step === 1 ? 'Next' : 'Send to Finance';
-    root.querySelector('#sf-l').textContent = step === 1 ? 'Step 1 of 3 · Customer classification' : 'Review the email to Finance';
-    s1.hidden = step !== 1; s2.hidden = step !== 2;
-    if (step !== 2) return;
-    const cls = clsOf(root), c = coOf(x), ct = ctOf(x);
-    const row = (k, v) => `<tr><th>${k}</th><td>${v || '<span class="muted">Not on file</span>'}</td></tr>`;
-    s2.innerHTML = `<div class="crm-mail"><div class="crm-mail-h"><span>To</span><b>${E(FINANCE_MAIL)}</b><span>Subject</span><b>Payment terms review · ${E(x.name)} · ${x.id}</b></div>
-      <table class="crm-mail-t"><tbody>
-        ${row('Company', E(x.name))}${row('Industry', E(c.industry))}${row('RC number', E(c.rc))}
-        ${row('Contact', E(ct.name || '') + (ct.title ? ` · ${E(ct.title)}` : ''))}${row('Email', E(ct.email))}${row('Phone', E(ct.phone))}
-        ${row('Product', E(x.product))}${row('Deal amount', money(x.amount))}${row('Moving to', E(stageLabel(target === 'won' ? 'qualified' : target)))}
-        ${row('Classification', `<b>${E(CLS_LABEL[cls])}</b> (selected by sales)`)}
-        ${(DOCS[cls] || []).length ? row('Documents', DOCS[cls].map(d => `${E(d.t)} <span class="muted">(${up[d.id].onFile ? 'on file' : E(up[d.id].name)})</span>`).join('<br>')) : ''}
-      </tbody></table></div>
-      <div class="field" style="margin-top:14px"><label for="sf-n">Note to Finance (optional)</label><textarea class="textarea" id="sf-n" placeholder="Anything Finance should know about this customer">${E(r.note || '')}</textarea></div>`;
+    root.querySelector('#sf-p1').className = st.step === 1 ? 'on' : 'done';
+    root.querySelector('#sf-p2').className = st.step === 2 ? 'on' : '';
+    root.querySelector('#sf-back').textContent = st.step === 1 ? 'Cancel' : 'Back';
+    root.querySelector('#sf-next').textContent = st.step === 1 ? 'Next' : 'Send to Finance';
+    root.querySelector('#sf-l').textContent = st.step === 1 ? 'Step 1 of 3 · Payment term' : 'Step 2 of 3 · Documents';
+    root.querySelector('#sf-s1').hidden = st.step !== 1; root.querySelector('#sf-s2').hidden = st.step !== 2;
+    if (st.step === 1) step1(root); else step2(root);
     root.querySelector('.op-modal-body').scrollTop = 0;
+  }
+  function successModal(nDocs) {
+    OP.modal({ size: 'sh-success', sticky: true,
+      body: `<div class="sh-ok">
+        <div class="sh-ok-ico">${OP.icon('check', 30, 2.6)}</div>
+        <h3>Sent to Finance</h3>
+        <p class="sh-ok-id">${E(x.id)} · ${E(x.name)}</p>
+        <div class="sh-ok-card">
+          <div class="sh-ok-t1">${E(TERMS[st.term].t)}</div>
+          <div class="sh-ok-t2">${E(cust.label)}</div>
+          <div class="sh-ok-n">${nDocs} document${nDocs === 1 ? '' : 's'} · emailed to ${E(FINANCE_MAIL)}</div>
+        </div>
+        <p class="crm-hint" style="margin-top:14px">You'll be notified when Finance clears it, so you can move the deal to ${E(stageLabel(target === 'won' ? 'qualified' : target))}.</p>
+      </div>`,
+      actions: [{ label: 'Done', kind: 'primary' }] });
   }
 }
 
@@ -1195,7 +1202,8 @@ function reviewPage(root, x) {
         <div class="card card-pad">${secH('box', 'Product details')}<div class="kv c2">
           ${kv('Product type', E(x.product))}${kv('Deal amount', `<span class="gold strong tnum">${money(x.amount)}</span>`)}
           ${x.route ? kv('Route', E(x.route)) : ''}${x.volume ? kv('Volume', E(x.volume)) : ''}
-          ${kv('Requested terms', r.terms ? E(TERMS[r.terms].t) + (r.termsNote ? ` · ${E(r.termsNote)}` : '') : '')}</div></div>
+          ${kv('Requested terms', r.terms ? E(TERMS[r.terms].t) + (r.termsNote ? ` · ${E(r.termsNote)}` : '') : '')}
+          ${kv('Customer', E(r.customerType ? (r.customerType === 'existing' ? 'Existing customer' : 'New customer') : customerType(x).label) + ' <span class="muted">(detected)</span>')}</div></div>
         ${docsPanel(x, r)}
       </div>
       <div class="card card-pad crm-ck-panel" id="crm-ck">${checklistPanel(x, r, !fin)}</div>
