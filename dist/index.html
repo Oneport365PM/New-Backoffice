@@ -3223,8 +3223,9 @@ const STAGES = [
 ];
 const stageLabel = k => (STAGES.find(s => s.key === k) || {}).label || k;
 const CLASSES = ['SME', 'Growth', 'Enterprise'];
-const PRODUCTS = ['Ocean freight', 'Air freight', 'Haulage', 'Customs clearance', 'Project cargo', 'Ro-Ro', 'FreightSaver', 'Reefer haulage'];
-const ACT_PRODUCTS = ['Ocean freight', 'Air freight', 'Haulage', 'Customs clearance', 'FreightSaver', 'OneExport', 'OneImport', 'Auto Import', 'VaaS', 'Other'];
+/* OnePort products = the Service Workbook's Tier 1 products */
+const PRODUCTS = ['OneExport', 'OneImport', 'FreightSaver', 'VAAS', 'Auto Import'];
+const ACT_PRODUCTS = [...PRODUCTS, 'Other'];
 const MEETING_TYPES = ['Call', 'In-Person Meeting', 'Email', 'TBD'];
 const ACT_STATUS = { scheduled: ['Scheduled', 'blue'], completed: ['Completed', 'green'], cancelled: ['Cancelled', 'grey'] };
 const LOST_REASONS = ['Price', 'Credit terms', 'Transit time / service', 'Went with a competitor', 'No response from customer', 'Shipment cancelled', 'Other'];
@@ -3331,7 +3332,7 @@ D.dealHistory = D.dealHistory || {
     { t: 'Moved deal from Prospect to Contacted', by: 'u-ft', at: '2026-11-27T11:00', tag: 'Contacted' },
   ],
   'OP-2026-019': [
-    { t: 'Finance sent the profile back to sales', by: 'u-fa', at: '2026-11-07T15:20', tag: 'Sent back', tagCls: 'bad', comment: 'The tax clearance certificate is from 2025. Upload the 2026 TCC and send again.' },
+    { t: 'Finance disqualified the customer', by: 'u-fa', at: '2026-11-07T15:20', tag: 'Disqualified', tagCls: 'bad', comment: 'The tax clearance certificate is from 2025. Upload the 2026 TCC and send again.' },
     { t: 'Customer profile emailed to Finance for review', by: 'u-se', at: '2026-11-07T09:30', tag: 'Finance review' },
   ],
 };
@@ -3410,7 +3411,7 @@ function reviewPill(id) {
   const r = REV[id], x = OP.deal(id);
   if (!r || !x || !isOpen(x)) return '';
   if (r.status === 'pending') return `<span class="crm-pill crm-pill-warn">${r.openedAt ? 'Under Finance review' : 'Sent to Finance'}</span>`;
-  if (r.status === 'returned') return '<span class="crm-pill crm-pill-bad">Sent back by Finance</span>';
+  if (r.status === 'returned') return '<span class="crm-pill crm-pill-bad">Disqualified by Finance</span>';
   if (readyForQ(id)) return `<span class="crm-pill crm-pill-ok">${OP.icon('check', 12, 2.4)} Ready for Qualified</span>`;
   return '';
 }
@@ -3428,7 +3429,7 @@ function finChip(st) {
 }
 function revStatusChip(r) {
   if (r.status === 'cleared') return OP.chip('Cleared', 'green', 'check');
-  if (r.status === 'returned') return OP.chip('Sent back to sales', 'red');
+  if (r.status === 'returned') return OP.chip('Disqualified', 'red');
   return OP.chip(r.openedAt ? 'Under review' : 'Awaiting review', 'gold');
 }
 
@@ -3498,6 +3499,28 @@ function moveDeal(id, target) {
   confirmStage(x, target, cm => { applyStage(x, target, cm); OP.toast(`${x.id} moved to ${stageLabel(target)}`); OP.refresh(); });
 }
 
+
+/* Older deals carry service words ("Ocean freight", "Haulage"…) as their product. Convert them to the
+   workbook product: from the deal's shipment, else its RFQ's service combination, else a fixed mapping. */
+const OLD_PRODUCT = { 'air freight': 'VAAS', 'ro-ro': 'Auto Import', 'freightsaver': 'FreightSaver', 'ocean freight': 'OneImport', 'customs clearance': 'OneImport',
+  'haulage': 'VAAS', 'haulage contract': 'VAAS', 'reefer haulage': 'VAAS', 'project cargo': 'VAAS' };
+function productFor(x) {
+  const S = OP.ship; if (!S) return null;
+  const sh = (D.shipments || []).find(s => s.dealId === x.id && s.status !== 'Cancelled');
+  if (sh && S.productOf(sh).tier1 && S.productOf(sh).tier1 !== '—') return S.productOf(sh).tier1;
+  const r = (D.rfqs || []).find(q => q.dealId === x.id || (x.rfqIds || []).includes(q.id));
+  if (r && S.rfqCombinationOf && S.COMBOS) { const c = S.rfqCombinationOf(r, { mode: /air/i.test(r.service || '') ? 'Air Import' : 'Ocean Import' }); if (c && S.COMBOS[c.id]) return S.COMBOS[c.id].tier1_product; }
+  const k = String(x.product || '').toLowerCase().replace(/\s*\(.*\)$/, '');
+  return OLD_PRODUCT[k] || 'VAAS';
+}
+function migrateProducts() {
+  let n = 0;
+  D.deals.forEach(x => { if (!PRODUCTS.includes(x.product)) { const p = productFor(x); if (p) { x.product = p; n++; } } });
+  (D.activities || []).forEach(a => { if (a.product && !ACT_PRODUCTS.includes(a.product)) { const d = a.dealId && OP.deal(a.dealId); a.product = d && PRODUCTS.includes(d.product) ? d.product : (OLD_PRODUCT[String(a.product).toLowerCase()] || 'Other'); n++; } });
+  if (n) { OP.queueSave && OP.queueSave(); if (OP.current && OP.current.mod === 'crm' && !document.querySelector('.op-overlay,.op-drawer-wrap')) OP.refresh(); }
+}
+setTimeout(migrateProducts, 0);
+try { OP.sync && OP.sync.whenReady && OP.sync.whenReady.then(() => setTimeout(migrateProducts, 0)); } catch (e) {}
 /* ======================= module ======================= */
 const ui = { view: 'board', q: '', owner: '', status: '', date: '', sort: null, fq: '', fst: '', fpage: 1, fper: 10, ftab: 'pending', coQ: '', coCls: '', coFin: '', ctQ: '', acQ: '', acOwner: '', acStatus: '', acType: '' };
 try { const v = localStorage.getItem('crm-view'); if (v === 'list' || v === 'board') ui.view = v; } catch (e) {}
@@ -3728,7 +3751,7 @@ function newDealModal(pre = {}) {
       <div class="field"><label for="nd-amt">Deal amount (USD)</label><input class="input" id="nd-amt" type="number" min="1" step="any" placeholder="Optional"><span class="err-msg" id="nd-amt-err" hidden>Enter an amount above 0, or leave it blank.</span></div>
       <div class="field"><label for="nd-cls">Class <span class="req">*</span></label><select class="select" id="nd-cls" required disabled><option value="">Select a company first</option></select></div>
       <div class="field"><label for="nd-src">Source <span class="req">*</span></label><select class="select" id="nd-src" required>${OP.options(SOURCES, '', 'Select a source')}</select></div>
-      <div class="field"><label for="nd-prod">Product <span class="req">*</span></label><select class="select" id="nd-prod" required>${OP.options(PRODUCTS, 'Ocean freight')}</select></div>
+      <div class="field"><label for="nd-prod">Product <span class="req">*</span></label><select class="select" id="nd-prod" required>${OP.options(PRODUCTS, 'OneImport')}</select></div>
       <div class="field"><label for="nd-own">Sales owner <span class="req">*</span></label><select class="select" id="nd-own" required>${OP.options(salesUsers().map(u => ({ value: u.id, label: `${u.name} · ${u.role}` })), '', 'Select owner')}</select></div>
       <div class="field full"><label for="nd-note">Note</label><textarea class="textarea" id="nd-note" placeholder="Additional context for this deal"></textarea></div>
     </div>`,
@@ -3958,8 +3981,8 @@ function financeTracker(x) {
       steps = [sent, opened ? ['now', opened[1], opened[2]] : ['now', 'Under review by Finance', 'Waiting for Finance to open the profile'], ['todo', 'Reviewed by Finance', 'Waiting']];
       foot = `<span>You'll be notified when Finance has reviewed the profile.</span><a class="btn btn-sm btn-outline" href="${review}">View customer profile ${OP.icon('chevRight', 15)}</a>`;
     } else if (r.status === 'returned') {
-      pill = OP.chip('Sent back by Finance', 'red');
-      steps = [sent, opened || ['done', 'Under review by Finance', ''], ['bad', 'Reviewed: sent back', `${when(r.reviewedAt, r.reviewedBy)}<br><b>${E(r.comment)}</b>`]];
+      pill = OP.chip('Disqualified by Finance', 'red');
+      steps = [sent, opened || ['done', 'Under review by Finance', ''], ['bad', 'Reviewed: customer disqualified', `${when(r.reviewedAt, r.reviewedBy)}<br><b>${E(r.comment)}</b>`]];
       foot = `<span>Fix what Finance asked for, then send the profile again.</span><button class="btn btn-sm btn-primary" data-act="sendFinance" data-id="${x.id}"${sendGate}>Resend to Finance</button>`;
     } else {
       pill = OP.chip('Reviewed by Finance', 'green', 'check');
@@ -4278,7 +4301,7 @@ function sendFinanceModal(dealId, pending = {}) {
         <span class="chip ${cust.key === 'existing' ? 'chip-green' : 'chip-blue'} crm-cust-pill" title="${E(cust.why)}">${OP.icon(cust.key === 'existing' ? 'check' : 'user', 12, 2.4)}${cust.label}</span></div>
       <div class="crm-terms" role="radiogroup" aria-label="Payment term">${TERM_OPTS.map(([v, t]) => `<label class="crm-opt"><input type="radio" name="sf-term" value="${v}" ${st.term === v ? 'checked' : ''}><b>${t}</b></label>`).join('')}</div>
       ${r.status === 'pending' ? `<div class="crm-callout" style="margin-top:12px">${OP.icon('alert', 16)}<span>Already with Finance since ${OP.fmt.dateLong(r.sentAt)}. Sending again updates the request and emails Finance.</span></div>` : ''}
-      ${r.status === 'returned' ? `<div class="crm-callout crm-callout-bad" style="margin-top:12px">${OP.icon('alert', 16)}<span><b>Finance sent this back:</b> ${E(r.comment)}</span></div>` : ''}`;
+      ${r.status === 'returned' ? `<div class="crm-callout crm-callout-bad" style="margin-top:12px">${OP.icon('alert', 16)}<span><b>Finance disqualified this customer:</b> ${E(r.comment)}</span></div>` : ''}`;
     OP.qsa('input[name="sf-term"]', root).forEach(i => i.onchange = () => { st.term = i.value; root.querySelector('.crm-terms').classList.remove('crm-bad'); root.querySelector('#sf-err').textContent = ''; });
   }
   function step2(root) {
@@ -4335,7 +4358,7 @@ function sendFinanceModal(dealId, pending = {}) {
 }
 
 /* ======================= FINANCE · CUSTOMER PROFILES ======================= */
-const REV_STATUS = { pending: 'Awaiting review', review: 'Under review', cleared: 'Cleared', returned: 'Sent back' };
+const REV_STATUS = { pending: 'Awaiting review', review: 'Under review', cleared: 'Cleared', returned: 'Disqualified' };
 const revKey = r => r.status === 'pending' ? (r.openedAt ? 'review' : 'pending') : r.status;
 const REV_ORDER = { pending: 0, review: 0, returned: 1, cleared: 2 };
 const customersWithDocs = () => D.companies.map(c => Object.assign({ company: c }, companyDocs(c.id))).filter(c => c.docs.length).sort((a, b) => b.last.localeCompare(a.last));
@@ -4383,7 +4406,7 @@ function reviewPage(root, x) {
       <div><h1 class="crm-h1">${E(x.name)}</h1>
         <div class="crm-dh-chips"><a class="chip chip-grey chip-sq" href="${OP.link('crm', 'deal', x.id)}">${x.id}</a>${revStatusChip(r)}${clsChip(x.cls)}</div>
         <div class="crm-rv-meta"><span>Sent by <b>${E(uname(r.sentBy))}</b> · ${OP.fmt.dateTime(r.sentAt)}</span><span>Moving from ${E(r.from)} to ${E(stageLabel(r.target && r.target !== 'won' ? r.target : 'qualified'))}</span>${r.mailedTo ? `<span>Emailed to ${E(r.mailedTo)}</span>` : ''}
-          ${r.reviewedAt ? `<span>${r.status === 'cleared' ? 'Cleared' : 'Sent back'} by <b>${E(uname(r.reviewedBy))}</b> · ${OP.fmt.dateLong(r.reviewedAt)}</span>` : ''}</div></div>
+          ${r.reviewedAt ? `<span>${r.status === 'cleared' ? 'Cleared' : 'Disqualified'} by <b>${E(uname(r.reviewedBy))}</b> · ${OP.fmt.dateLong(r.reviewedAt)}</span>` : ''}</div></div>
       <a class="btn btn-outline" href="${OP.link('crm', 'deal', x.id)}">Open deal ${OP.icon('chevRight', 16)}</a>
     </div>
     ${r.note ? `<div class="crm-callout crm-callout-info" style="margin-bottom:20px">${OP.icon('message', 16)}<span><b>Note from sales:</b> ${E(r.note)}</span></div>` : ''}
@@ -4432,7 +4455,7 @@ function checklistPanel(x, r, ro) {
     ${r.finComment ? `<div class="crm-fin-cmt"><b>Finance comment</b>${E(r.finComment)}</div>` : ''}
     ${checklistSummary(r.a, true)}`;
   if (r.status === 'returned') return `${head}
-    <div class="crm-callout crm-callout-bad" style="margin-top:18px">${OP.icon('alert', 16)}<span><b>Sent back to sales:</b> ${E(r.comment)}<br>${ro ? 'Fix what Finance asked for, then resend from the deal page.' : 'The checklist reopens here when sales sends the deal again.'}</span></div>`;
+    <div class="crm-callout crm-callout-bad" style="margin-top:18px">${OP.icon('alert', 16)}<span><b>Customer disqualified:</b> ${E(r.comment)}<br>${ro ? 'Fix what Finance asked for, then resend from the deal page.' : 'The checklist reopens here when sales sends the deal again.'}</span></div>`;
   const a = Object.assign({}, r.a || {}, r.terms ? { cls: [r.terms] } : {}, { clr: [] });
   const A0 = KYC_SECTIONS[0];
   if (ro) return `${head}
@@ -4452,7 +4475,7 @@ function checklistPanel(x, r, ro) {
       ${i === FIN_STEPS.length - 1 ? `<div class="field" style="margin-top:16px"><label for="k-cmt">Comment for sales (optional)</label><textarea class="textarea" id="k-cmt" placeholder="e.g. Approved for 30-day credit up to $10,000. Review again after 3 shipments.">${E(r.finComment || '')}</textarea></div>` : ''}</div>`; }).join('')}</div>
     <div class="crm-err" id="k-err"></div>
     <div class="crm-ckf">
-      <button class="btn btn-danger-outline btn-sm" id="k-ret">Send back to sales</button><span class="spacer"></span>
+      <button class="btn btn-danger-outline btn-sm" id="k-ret">Disqualify this customer</button><span class="spacer"></span>
       <button class="btn btn-outline" id="k-back">Back</button>
       <button class="btn btn-dark" id="k-next">Next</button>
     </div>`;
@@ -4500,15 +4523,15 @@ function bindChecklist(root, x, r) {
     OP.toast(`Cleared. ${uname(x.ownerId)} notified that ${x.id} is ready for Qualified`); OP.refresh(); OP._renderRail && OP._renderRail();
   };
   panel.querySelector('#k-ret').onclick = () => OP.modal({
-    title: 'Send back to sales', sub: `${x.name} · ${x.id}`,
-    body: `<div class="field"><label for="ret-c">What does sales need to fix? <span class="req">*</span></label><textarea class="textarea" id="ret-c" required placeholder="e.g. The tax clearance certificate has expired. Upload the 2026 TCC."></textarea></div>`,
-    actions: [{ label: 'Cancel' }, { label: 'Send back', kind: 'danger', onClick: (close, m) => {
+    title: 'Disqualify this customer', sub: `${x.name} · ${x.id}`,
+    body: `<div class="field"><label for="ret-c">Reason for disqualifying <span class="req">*</span></label><textarea class="textarea" id="ret-c" required placeholder="e.g. The tax clearance certificate has expired. Upload the 2026 TCC."></textarea></div>`,
+    actions: [{ label: 'Cancel' }, { label: 'Disqualify', kind: 'danger', onClick: (close, m) => {
       if (!OP.validate(m)) return;
       const cm = m.querySelector('#ret-c').value.trim();
       Object.assign(r, { status: 'returned', comment: cm, reviewedBy: D.currentUserId, reviewedAt: nowIso() });
-      addHistory(x.id, { t: 'Finance sent the profile back to sales', tag: 'Sent back', tagCls: 'bad', comment: cm });
-      OP.notify({ text: `Finance sent ${x.name} (${x.id}) back: ${cm}`, href: OP.link('crm', 'deal', x.id) });
-      emitDeal(x.id); close(); OP.toast(`Sent back to ${uname(x.ownerId)}`); OP.refresh(); OP._renderRail && OP._renderRail();
+      addHistory(x.id, { t: 'Finance disqualified the customer', tag: 'Disqualified', tagCls: 'bad', comment: cm });
+      OP.notify({ text: `Finance disqualified ${x.name} (${x.id}): ${cm}`, href: OP.link('crm', 'deal', x.id) });
+      emitDeal(x.id); close(); OP.toast(`${x.name} disqualified. ${uname(x.ownerId)} notified`); OP.refresh(); OP._renderRail && OP._renderRail();
     } }],
   });
   show(0, false);
@@ -6487,6 +6510,7 @@ function rfqCombination(r, s){
   return { id, label, rfqId: r.id, F, H, C, mode, route, car: k === 'roro', kind:k, where };
 }
 SH.rfqCombination = (s) => { const r = rfqForShipment(s); return r ? rfqCombination(r, s) : null; };
+SH.rfqCombinationOf = rfqCombination;
 /* old prototype task names → workbook names (cosmetic renames keep their state) */
 const RENAMED = {
   'Open job file and confirm service scope': ['File entry and activation','Build shipment on Back Office','Build shipment on platform','Gate 1: open file; assign Clearing Officer; record ETA and free time','Open file; assign Clearing Officer'],

@@ -535,6 +535,7 @@ function rfqCombination(r, s){
   return { id, label, rfqId: r.id, F, H, C, mode, route, car: k === 'roro', kind:k, where };
 }
 SH.rfqCombination = (s) => { const r = rfqForShipment(s); return r ? rfqCombination(r, s) : null; };
+SH.rfqCombinationOf = rfqCombination;
 /* old prototype task names → workbook names (cosmetic renames keep their state) */
 const RENAMED = {
   'Open job file and confirm service scope': ['File entry and activation','Build shipment on Back Office','Build shipment on platform','Gate 1: open file; assign Clearing Officer; record ETA and free time','Open file; assign Clearing Officer'],
