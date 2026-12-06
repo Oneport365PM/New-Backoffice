@@ -311,20 +311,3 @@
 .crm-terms .crm-opt{align-items:center;padding:14px}
 .crm-terms .crm-opt input{margin-top:0}
 @media (max-width:560px){.crm-terms{grid-template-columns:1fr}}
-/* document upload tiles (Send to Finance, step 2) */
-.crm-ups{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px}
-.crm-doc.crm-up{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;min-height:150px;padding:16px 12px;border:1.5px dashed var(--line-2);border-radius:12px;background:var(--surface);cursor:pointer;flex-wrap:nowrap}
-.crm-doc.crm-up:hover,.crm-doc.crm-up:focus-visible{border-color:var(--rail);background:var(--lime-soft)}
-.crm-doc.crm-up b{font-size:13px;line-height:1.35;color:var(--ink)}
-.crm-doc.crm-up small{font-size:11.5px;color:var(--muted);line-height:1.4}
-.crm-up-ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--surface-2);color:var(--ink-2)}
-.crm-doc.crm-up.filled{border:1.5px solid var(--ok-line);background:var(--ok-soft);cursor:default}
-.crm-doc.crm-up.filled .crm-up-ic{background:var(--ok);color:#fff}
-.crm-up-file{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)!important}
-.crm-up-acts{position:absolute;top:6px;right:6px;display:flex;gap:4px}
-.crm-up-btn{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);cursor:pointer;padding:0}
-.crm-up-btn:hover,.crm-up-btn:focus-visible{border-color:var(--rail);color:var(--rail)}
-.crm-up-btn.del:hover,.crm-up-btn.del:focus-visible{border-color:var(--bad);color:var(--bad)}
-.crm-doc.crm-up.crm-bad{border-color:var(--bad);background:var(--bad-soft)}
-@media (max-width:560px){.crm-ups{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.crm-doc.crm-up.filled{padding-top:42px}
