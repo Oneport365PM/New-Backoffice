@@ -1198,30 +1198,32 @@ function reviewPage(root, x) {
   const histTxt = past.length ? `${past.length} other deal${past.length === 1 ? '' : 's'} · ${won.length} won${won.length ? ` (${money(won.reduce((a, d) => a + d.amount, 0))})` : ''}` : 'No previous deals with OnePort365';
   const kv = (k, v, full) => `<div class="${full ? 'crm-full' : ''}"><div class="k">${k}</div><div class="v">${v || '<span class="muted">Not on file</span>'}</div></div>`;
   const secH = (ic, t) => `<div class="crm-sec-h"><span class="crm-sec-ic">${OP.icon(ic, 16)}</span><div class="card-title" style="margin:0">${t}</div></div>`;
+  const ctype = r.customerType ? (r.customerType === 'existing' ? 'Existing customer' : 'New customer') : customerType(x).label;
+  const sub = t => `<div class="crm-bi-sub">${t}</div>`;
   root.innerHTML = `
     <a class="back" href="#crm--finance">${OP.icon('arrowLeft', 16)} Back to customer reviews</a>
-    <div class="card card-pad crm-rv-head">
-      <div><h1 class="crm-h1">${E(x.name)}</h1>
-        <div class="crm-dh-chips"><a class="chip chip-grey chip-sq" href="${OP.link('crm', 'deal', x.id)}">${x.id}</a>${revStatusChip(r)}${clsChip(x.cls)}</div>
-        <div class="crm-rv-meta"><span>Sent by <b>${E(uname(r.sentBy))}</b> · ${OP.fmt.dateTime(r.sentAt)}</span><span>Moving from ${E(r.from)} to ${E(stageLabel(r.target && r.target !== 'won' ? r.target : 'qualified'))}</span>${r.mailedTo ? `<span>Emailed to ${E(r.mailedTo)}</span>` : ''}
-          ${r.reviewedAt ? `<span>${r.status === 'cleared' ? 'Cleared' : 'Disqualified'} by <b>${E(uname(r.reviewedBy))}</b> · ${OP.fmt.dateLong(r.reviewedAt)}</span>` : ''}</div></div>
-      <a class="btn btn-outline" href="${OP.link('crm', 'deal', x.id)}">Open deal ${OP.icon('chevRight', 16)}</a>
-    </div>
-    ${r.note ? `<div class="crm-callout crm-callout-info" style="margin-bottom:20px">${OP.icon('message', 16)}<span><b>Note from sales:</b> ${E(r.note)}</span></div>` : ''}
+    <div class="crm-rv-title"><div><h1 class="crm-h1">${E(x.name)}</h1>
+        <div class="crm-dh-chips"><a class="chip chip-grey chip-sq" href="${OP.link('crm', 'deal', x.id)}">${x.id}</a>${revStatusChip(r)}</div></div>
+      <a class="btn btn-outline" href="${OP.link('crm', 'deal', x.id)}">Open deal ${OP.icon('chevRight', 16)}</a></div>
     <div class="crm-grid2 crm-grid2-rv">
       <div class="stack">
-        <div class="card card-pad">${secH('building', 'Company profile')}<div class="kv c2">
-          ${kv('Company name', `<a class="link" href="${OP.link('crm', 'company', x.companyId)}">${E(x.name)}</a>`, 1)}${kv('Industry', E(c.industry))}${kv('Customer class', clsChip(x.cls))}
-          ${kv('RC number', E(c.rc))}${kv('Tax ID (TIN)', E(c.tin))}${kv('Registered address', E(c.address), 1)}
-          ${kv('Website', c.web ? E(c.web) : '')}${kv('Customer history', E(histTxt))}</div></div>
-        <div class="card card-pad">${secH('user', 'Contact details')}<div class="kv c2">
-          ${kv('Contact person', E(ct.name))}${kv('Role', E(ct.title))}${kv('Email', ct.email ? `<a class="link" href="mailto:${E(ct.email)}">${E(ct.email)}</a>` : '')}${kv('Phone', ct.phone ? `<a class="link" href="tel:${E(ct.phone.replace(/\s/g, ''))}">${E(ct.phone)}</a>` : '')}
-          <div class="crm-full"><div class="k">Sales owner</div><div class="crm-owner">${OP.avatar(x.ownerId, 'av-md')}<div><b>${E(uname(x.ownerId))}</b><small>${E((OP.user(x.ownerId) || {}).role || '')}</small></div></div></div></div></div>
-        <div class="card card-pad">${secH('box', 'Product details')}<div class="kv c2">
-          ${kv('Product type', E(x.product))}${kv('Deal amount', `<span class="gold strong tnum">${money(x.amount)}</span>`)}
-          ${x.route ? kv('Route', E(x.route)) : ''}${x.volume ? kv('Volume', E(x.volume)) : ''}
-          ${kv('Requested terms', r.terms ? E(TERMS[r.terms].t) + (r.termsNote ? ` · ${E(r.termsNote)}` : '') : '')}
-          ${kv('Customer', E(r.customerType ? (r.customerType === 'existing' ? 'Existing customer' : 'New customer') : customerType(x).label) + ' <span class="muted">(detected)</span>')}</div></div>
+        <div class="card card-pad">${secH('building', 'Basic information')}
+          <div class="crm-bi-sub first">Company</div><div class="kv c2">
+            ${kv('Company name', `<a class="link" href="${OP.link('crm', 'company', x.companyId)}">${E(x.name)}</a>`)}${kv('Customer type', E(ctype))}
+            ${kv('Industry', E(c.industry))}${kv('Customer class', clsChip(x.cls))}
+            ${kv('RC number', E(c.rc))}${kv('Tax ID (TIN)', E(c.tin))}${kv('Registered address', E(c.address), 1)}
+            ${kv('Website', c.web ? E(c.web) : '')}${kv('Customer history', E(histTxt))}</div>
+          ${sub('Contact')}<div class="kv c2">
+            ${kv('Contact person', E(ct.name))}${kv('Role', E(ct.title))}
+            ${kv('Email', ct.email ? `<a class="link" href="mailto:${E(ct.email)}">${E(ct.email)}</a>` : '')}${kv('Phone', ct.phone ? `<a class="link" href="tel:${E(ct.phone.replace(/\s/g, ''))}">${E(ct.phone)}</a>` : '')}
+            <div class="crm-full"><div class="k">Sales owner</div><div class="crm-owner">${OP.avatar(x.ownerId, 'av-md')}<div><b>${E(uname(x.ownerId))}</b><small>${E((OP.user(x.ownerId) || {}).role || '')}</small></div></div></div></div>
+          ${sub('Deal')}<div class="kv c2">
+            ${kv('Product', E(x.product))}${kv('Deal amount', `<span class="gold strong tnum">${money(x.amount)}</span>`)}
+            ${kv('Payment term', r.terms ? E(TERMS[r.terms].t) + (r.termsNote ? ` · ${E(r.termsNote)}` : '') : '')}${x.route ? kv('Route', E(x.route)) : ''}${x.volume ? kv('Volume', E(x.volume)) : ''}
+            ${kv('Sent by', `${E(uname(r.sentBy))} · ${OP.fmt.dateTime(r.sentAt)}`)}${kv('Moving', `${E(r.from)} → ${E(stageLabel(r.target && r.target !== 'won' ? r.target : 'qualified'))}`)}
+            ${r.reviewedAt ? kv(r.status === 'cleared' ? 'Cleared by' : 'Disqualified by', `${E(uname(r.reviewedBy))} · ${OP.fmt.dateLong(r.reviewedAt)}`) : ''}
+            ${r.note ? kv('Note from sales', E(r.note), 1) : ''}</div>
+        </div>
         ${docsPanel(x, r)}
       </div>
       <div class="card card-pad crm-ck-panel" id="crm-ck">${checklistPanel(x, r, !fin)}</div>
@@ -1247,7 +1249,7 @@ ACT.viewDoc = d => {
     actions: [{ label: 'Close', kind: 'dark' }] });
 };
 function checklistPanel(x, r, ro) {
-  const head = `<div class="crm-ckh"><h3>Customer Payment Terms · Qualifying Checklist</h3><p><i>Complete before any payment terms are agreed or communicated to the customer.</i></p></div>`;
+  const head = `<div class="crm-ckh"><h3>Qualification process</h3><p>Customer Payment Terms · Qualifying Checklist. <i>Complete before any payment terms are agreed or communicated to the customer.</i></p></div>`;
   if (r.status === 'cleared') return `${head}
     <div class="crm-ck-stat">${OP.chip(`Cleared · sales notified${r.used ? '' : ': ready for Qualified'}`, 'green', 'check')}<span class="t-sub">${E(uname(r.reviewedBy))} · ${OP.fmt.dateTime(r.reviewedAt)}</span></div>
     ${r.finComment ? `<div class="crm-fin-cmt"><b>Finance comment</b>${E(r.finComment)}</div>` : ''}

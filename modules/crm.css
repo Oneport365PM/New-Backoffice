@@ -311,3 +311,7 @@
 .crm-terms .crm-opt{align-items:center;padding:14px}
 .crm-terms .crm-opt input{margin-top:0}
 @media (max-width:560px){.crm-terms{grid-template-columns:1fr}}
+/* Finance review page: title + Basic information */
+.crm-rv-title{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.crm-bi-sub{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
+.crm-bi-sub.first{margin-top:4px;padding-top:0;border-top:0}
