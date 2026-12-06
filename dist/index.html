@@ -713,6 +713,30 @@ table.tbl{width:100%;border-collapse:collapse}
 .crm-rv-title{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px}
 .crm-bi-sub{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
 .crm-bi-sub.first{margin-top:4px;padding-top:0;border-top:0}
+/* Finance review page: header card (like the shipment header) + checklist | documents */
+.crm-rh{padding:0;margin-bottom:20px}
+.crm-rh-row{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:20px 24px;border-bottom:1px solid var(--line)}
+.crm-rh-id{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.crm-rh-id h1{font-size:26px;font-weight:800;color:var(--rail);letter-spacing:-.01em}
+.crm-rh-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:16px 24px 18px}
+.crm-rh-cell{padding:2px 20px;border-left:1px solid var(--line);min-width:0}
+.crm-rh-cell:first-child{padding-left:0;border-left:0}
+.crm-rh-cell .k{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin-bottom:4px}
+.crm-rh-cell .v{font-size:14px;font-weight:500;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crm-rh-link{color:var(--ink);text-decoration:none}.crm-rh-link:hover{text-decoration:underline}
+.crm-rh-more{border-top:1px solid var(--line)}
+.crm-rh-more summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:12px 24px;font-size:13px;font-weight:600;color:var(--rail)}
+.crm-rh-more summary::-webkit-details-marker{display:none}
+.crm-rh-more[open] summary svg{transform:rotate(180deg)}
+.crm-rh-more .crm-rh-o,.crm-rh-more[open] .crm-rh-c{display:none}.crm-rh-more[open] .crm-rh-o{display:inline}
+.crm-rh-body{padding:4px 24px 20px}
+.crm-rh-body .kv.c3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 24px}
+.crm-rh-body .kv.c3 .crm-full{grid-column:1/-1}
+.crm-rv-cols{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;align-items:start}
+.crm-rv-cols .crm-ck-panel{position:static}
+@media (max-width:1100px){.crm-rh-strip{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px}.crm-rh-cell:nth-child(3n+1){padding-left:0;border-left:0}}
+@media (max-width:900px){.crm-rv-cols{grid-template-columns:minmax(0,1fr)}.crm-rh-body .kv.c3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.crm-rh-row{padding:16px}.crm-rh-strip{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px 16px}.crm-rh-cell{padding-left:0;border-left:0}.crm-rh-body{padding:4px 16px 16px}.crm-rh-body .kv.c3{grid-template-columns:1fr}.crm-rh-more summary{padding:12px 16px}}
 
 /* ===== module: rates ===== */
 /* Rates module — every selector scoped with rt- */
@@ -4405,46 +4429,55 @@ function reviewPage(root, x) {
   const kv = (k, v, full) => `<div class="${full ? 'crm-full' : ''}"><div class="k">${k}</div><div class="v">${v || '<span class="muted">Not on file</span>'}</div></div>`;
   const secH = (ic, t) => `<div class="crm-sec-h"><span class="crm-sec-ic">${OP.icon(ic, 16)}</span><div class="card-title" style="margin:0">${t}</div></div>`;
   const ctype = r.customerType ? (r.customerType === 'existing' ? 'Existing customer' : 'New customer') : customerType(x).label;
-  const sub = t => `<div class="crm-bi-sub">${t}</div>`;
+  const sub = (t, first) => `<div class="crm-bi-sub ${first ? 'first' : ''}">${t}</div>`;
+  const cell = (k, v) => `<div class="crm-rh-cell"><div class="k">${k}</div><div class="v">${v}</div></div>`;
   root.innerHTML = `
     <a class="back" href="#crm--finance">${OP.icon('arrowLeft', 16)} Back to customer reviews</a>
-    <div class="crm-rv-title"><div><h1 class="crm-h1">${E(x.name)}</h1>
-        <div class="crm-dh-chips"><a class="chip chip-grey chip-sq" href="${OP.link('crm', 'deal', x.id)}">${x.id}</a>${revStatusChip(r)}</div></div>
-      <a class="btn btn-outline" href="${OP.link('crm', 'deal', x.id)}">Open deal ${OP.icon('chevRight', 16)}</a></div>
-    <div class="crm-grid2 crm-grid2-rv">
-      <div class="stack">
-        <div class="card card-pad">${secH('building', 'Basic information')}
-          <div class="crm-bi-sub first">Company</div><div class="kv c2">
-            ${kv('Company name', `<a class="link" href="${OP.link('crm', 'company', x.companyId)}">${E(x.name)}</a>`)}${kv('Customer type', E(ctype))}
-            ${kv('Industry', E(c.industry))}${kv('Customer class', clsChip(x.cls))}
-            ${kv('RC number', E(c.rc))}${kv('Tax ID (TIN)', E(c.tin))}${kv('Registered address', E(c.address), 1)}
-            ${kv('Website', c.web ? E(c.web) : '')}${kv('Customer history', E(histTxt))}</div>
-          ${sub('Contact')}<div class="kv c2">
+    <div class="card crm-rh">
+      <div class="crm-rh-row">
+        <div class="crm-rh-id"><h1>${x.id}</h1>${revStatusChip(r)}${OP.chip(ctype, ctype === 'Existing customer' ? 'green' : 'blue')}</div>
+        <a class="btn btn-outline btn-sm" href="${OP.link('crm', 'deal', x.id)}">Open deal ${OP.icon('chevRight', 15)}</a>
+      </div>
+      <div class="crm-rh-strip">
+        ${cell('Company name', `<a class="crm-rh-link" href="${OP.link('crm', 'company', x.companyId)}">${E(x.name)}</a>`)}
+        ${cell('Company class', E(x.cls || '—'))}
+        ${cell('Product', E(x.product || '—'))}
+        ${cell('Amount', `<span class="gold tnum">${money(x.amount)}</span>`)}
+        ${cell('Payment term', r.terms ? E(TERMS[r.terms].t) : '—')}
+      </div>
+      <details class="crm-rh-more"><summary><span class="crm-rh-c">View more details</span><span class="crm-rh-o">Hide details</span>${OP.icon('chevDown', 15)}</summary>
+        <div class="crm-rh-body">
+          ${sub('Company', 1)}<div class="kv c3">
+            ${kv('Industry', E(c.industry))}${kv('RC number', E(c.rc))}${kv('Tax ID (TIN)', E(c.tin))}
+            ${kv('Registered address', E(c.address))}${kv('Website', c.web ? E(c.web) : '')}${kv('Customer history', E(histTxt))}</div>
+          ${sub('Contact')}<div class="kv c3">
             ${kv('Contact person', E(ct.name))}${kv('Role', E(ct.title))}
             ${kv('Email', ct.email ? `<a class="link" href="mailto:${E(ct.email)}">${E(ct.email)}</a>` : '')}${kv('Phone', ct.phone ? `<a class="link" href="tel:${E(ct.phone.replace(/\s/g, ''))}">${E(ct.phone)}</a>` : '')}
-            <div class="crm-full"><div class="k">Sales owner</div><div class="crm-owner">${OP.avatar(x.ownerId, 'av-md')}<div><b>${E(uname(x.ownerId))}</b><small>${E((OP.user(x.ownerId) || {}).role || '')}</small></div></div></div></div>
-          ${sub('Deal')}<div class="kv c2">
-            ${kv('Product', E(x.product))}${kv('Deal amount', `<span class="gold strong tnum">${money(x.amount)}</span>`)}
-            ${kv('Payment term', r.terms ? E(TERMS[r.terms].t) + (r.termsNote ? ` · ${E(r.termsNote)}` : '') : '')}${x.route ? kv('Route', E(x.route)) : ''}${x.volume ? kv('Volume', E(x.volume)) : ''}
+            <div><div class="k">Sales owner</div><div class="crm-owner">${OP.avatar(x.ownerId, 'av-md')}<div><b>${E(uname(x.ownerId))}</b><small>${E((OP.user(x.ownerId) || {}).role || '')}</small></div></div></div></div>
+          ${sub('Deal')}<div class="kv c3">
+            ${x.route ? kv('Route', E(x.route)) : ''}${x.volume ? kv('Volume', E(x.volume)) : ''}
             ${kv('Sent by', `${E(uname(r.sentBy))} · ${OP.fmt.dateTime(r.sentAt)}`)}${kv('Moving', `${E(r.from)} → ${E(stageLabel(r.target && r.target !== 'won' ? r.target : 'qualified'))}`)}
             ${r.reviewedAt ? kv(r.status === 'cleared' ? 'Cleared by' : 'Disqualified by', `${E(uname(r.reviewedBy))} · ${OP.fmt.dateLong(r.reviewedAt)}`) : ''}
             ${r.note ? kv('Note from sales', E(r.note), 1) : ''}</div>
-        </div>
-        ${docsPanel(x, r)}
-      </div>
+        </div></details>
+    </div>
+    <div class="crm-rv-cols">
       <div class="card card-pad crm-ck-panel" id="crm-ck">${checklistPanel(x, r, !fin)}</div>
+      ${docsPanel(x, r)}
     </div>`;
   if (fin && r.status === 'pending') bindChecklist(root, x, r);
 }
 function docsPanel(x, r) {
-  const list = DOCS[r.terms] || []; if (!list.length) return '';
-  const docs = r.docs || {};
-  return `<div class="card card-pad"><div class="crm-sec-h"><span class="crm-sec-ic">${OP.icon('doc', 16)}</span><div class="card-title" style="margin:0">Documents</div>
-    <a class="btn btn-sm btn-outline" style="margin-left:auto" href="${cpLink('docs', x.companyId)}">All customer documents ${OP.icon('chevRight', 14)}</a></div>
-    <div class="crm-docs">${list.map(d => { const f = docs[d.id]; return `<div class="crm-doc ${f ? 'crm-doc-ok' : 'crm-doc-miss'}">
+  const list = DOCS[r.terms] || [], docs = r.docs || {};
+  const others = companyDocs(x.companyId).docs.filter(d => !list.some(o => o.id === d.did));
+  const row = (t, f, view) => `<div class="crm-doc ${f ? 'crm-doc-ok' : 'crm-doc-miss'}">
       <span class="crm-doc-ic">${OP.icon(f ? 'check' : 'alert', 15, f ? 2.6 : 1.8)}</span>
-      <div class="crm-doc-tx"><b>${E(d.t)}</b><small>${f ? `${E(f.name)} · ${fileSize(f.size)}${f.onFile ? ` · <span class="green">On file since ${OP.fmt.date(f.at)} (${f.dealId})</span>` : ''}` : 'Not uploaded'}</small></div>
-      ${f ? `<button class="btn btn-sm btn-outline" data-act="viewDoc" data-id="${x.id}" data-doc="${d.id}">View</button>` : ''}</div>`; }).join('')}</div></div>`;
+      <div class="crm-doc-tx"><b>${E(t)}</b><small>${f ? E(f.name) : 'Not uploaded'}</small></div>
+      ${f ? view : ''}</div>`;
+  return `<div class="card card-pad crm-rv-docs"><div class="crm-sec-h"><span class="crm-sec-ic">${OP.icon('doc', 16)}</span><div class="card-title" style="margin:0">Documents</div></div>
+    <div class="crm-docs">${list.map(d => row(d.t, docs[d.id], `<button class="btn btn-sm btn-outline" data-act="viewDoc" data-id="${x.id}" data-doc="${d.id}">View</button>`)).join('') || '<p class="crm-hint">No documents required for this payment term.</p>'}</div>
+    ${others.length ? `<div class="crm-bi-sub">Other documents on file</div><div class="crm-docs">${others.map(d => row(d.t, d, `<button class="btn btn-sm btn-outline" data-act="viewDoc" data-id="${d.dealId}" data-doc="${d.did}">View</button>`)).join('')}</div>` : ''}
+  </div>`;
 }
 ACT.viewDoc = d => {
   const r = REV[d.id], f = r.docs[d.doc], t = ((DOCS[r.terms] || []).find(o => o.id === d.doc) || {}).t || d.doc;
