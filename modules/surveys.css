@@ -54,3 +54,4 @@
 .sv-sheet .sv-empty{color:#777;font-style:italic;max-width:none}
 @media (max-width:640px){.sv-rate label{font-size:13px}.sv-mail-body{padding:14px}}
 .sh-sidecol{display:flex;flex-direction:column;min-width:0;align-self:start}
+.sv-pill{margin-top:10px}

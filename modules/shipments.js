@@ -787,7 +787,6 @@ function renderList(root){
   ui.page = ui.page || 1; ui.per = ui.per || 10;
   root.innerHTML = `
     <div class="sh-actions">
-      ${OP.surveys ? `<button class="btn btn-outline" data-sv="sheet">${OP.icon('doc', 16)}Survey responses</button>` : ''}
       <button class="btn btn-primary" id="sh-add" ${gate()}>New Shipment${OP.icon('chevDown', 16)}</button>
     </div>
     <div class="toolbar">

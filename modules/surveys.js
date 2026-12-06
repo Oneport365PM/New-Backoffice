@@ -182,28 +182,15 @@ function openResponse(s){
 const CHIP = { Sent:'chip-grey', Reminded:'chip-gold', Responded:'chip-green', Closed:'chip-grey', 'Not sent':'chip-red' };
 function card(s){
   const v = s.survey;
-  if (!v && !['Delivered','Completed'].includes(s.status)) return `<div class="card card-pad sv-card"><div class="card-title" style="margin:0">Customer survey</div>
-    <p class="small muted sh-cap">Sent automatically to the deal's primary contact when the shipment is Delivered.</p></div>`;
-  if (!v) return `<div class="card card-pad sv-card"><div class="card-title" style="margin:0">Customer survey</div><p class="small muted sh-cap">Delivered before customer surveys were switched on — no survey was sent.</p></div>`;
+  if (!v) return '';   // the card appears once the shipment is Delivered and a survey exists
   const open = ['Sent','Reminded'].includes(v.status);
-  const line = (k, val) => `<div class="sv-kv"><span>${k}</span><div>${val}</div></div>`;
   return `<div class="card card-pad sv-card">
-    <div class="row" style="justify-content:space-between"><div class="card-title" style="margin:0">Customer survey</div><span class="chip ${CHIP[v.status] || 'chip-grey'}">${esc(v.status)}</span></div>
-    ${v.status === 'Not sent' ? `<p class="small sv-warn">${esc(v.reason)}. It sends the next time the shipment is set to Delivered.</p>` : `
-    ${line('To', `${esc(v.to.name)}<div class="xs muted">${esc(v.to.email)}</div>`)}
-    ${line('CC', esc(ccList().map(c => c.role).join(', ')))}
-    ${line('Sent', esc(dTime(v.sentAt)))}
-    ${line('Reminder', v.remindedAt ? esc(dTime(v.remindedAt)) : v.respondedAt ? 'Not needed' : `Due ${esc(dLong(v.remindAt))}`)}
-    ${line(v.respondedAt ? 'Responded' : v.closedAt ? 'Closed' : 'Closes', esc(v.respondedAt ? dTime(v.respondedAt) : v.closedAt ? dTime(v.closedAt) : dLong(v.closesAt)))}
-    <div class="sv-btns">
-      <button class="btn btn-outline btn-sm" data-sv="email" data-id="${esc(s.id)}">${OP.icon('mail', 14)}Survey email</button>
-      ${v.remindedAt ? `<button class="btn btn-outline btn-sm" data-sv="reminder" data-id="${esc(s.id)}">${OP.icon('mail', 14)}Reminder</button>` : ''}
-      ${v.responseId ? `<button class="btn btn-primary btn-sm" data-sv="response" data-id="${esc(s.id)}">View response</button>` : ''}
-    </div>
+    <div class="card-title" style="margin:0">Customer survey</div>
+    <span class="chip ${CHIP[v.status] || 'chip-grey'} sv-pill" ${v.status === 'Not sent' ? `title="${esc(v.reason)}"` : ''}>${esc(v.status)}</span>
     ${open ? `<div class="sv-demo"><div class="xs muted">Prototype — simulate</div><div class="sv-btns">
       <button class="btn btn-outline btn-sm" data-sv="form" data-id="${esc(s.id)}">Customer response</button>
       ${v.status === 'Sent' ? `<button class="btn btn-outline btn-sm" data-sv="sim-remind" data-id="${esc(s.id)}">+3 days (reminder)</button>` : ''}
-      <button class="btn btn-outline btn-sm" data-sv="sim-close" data-id="${esc(s.id)}">+7 days (close)</button></div></div>` : ''}`}
+      <button class="btn btn-outline btn-sm" data-sv="sim-close" data-id="${esc(s.id)}">+7 days (close)</button></div></div>` : ''}
   </div>`;
 }
 
