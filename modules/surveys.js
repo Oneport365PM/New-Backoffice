@@ -141,11 +141,11 @@ function emailHtml(s, kind){
   const btn = `<button type="button" class="sv-mail-btn" data-sv="form" data-id="${esc(s.id)}">Take the survey</button>`;
   const sign = `<p>Customer Success Team<br>OnePort 365</p>`;
   const body = kind === 'reminder2'
-    ? `<p>Hi ${esc(name)},</p><p>We know things get busy, so this is our last note about shipment ${esc(s.id)}, delivered on ${esc(del)}.</p><p>Your view on how we did, good or bad, helps us decide what to improve next. It takes just a few minutes.</p>${btn}<p>The survey closes tomorrow, ${esc(dLong(v.closesAt))}.</p>${sign}`
+    ? `<p>Hi ${esc(name)},</p><p>We're always looking for ways to make your shipments smoother, and your experience with shipment ${esc(s.id)}, delivered on ${esc(del)}, is the best guide we have.</p><p>If you can spare a few minutes, we'd really appreciate hearing what went well and what we could do better.</p>${btn}<p>The survey is open until ${esc(dLong(v.closesAt))}.</p><p>Thank you for helping us improve.</p>${sign}`
     : kind === 'reminder'
     ? `<p>Hi ${esc(name)},</p><p>A few days ago we asked how we did on shipment ${esc(s.id)}, delivered on ${esc(del)}. If you have a few minutes, we'd still love to hear from you.</p>${btn}<p>The survey closes on ${esc(dLong(v.closesAt))}.</p>${sign}`
     : `<p>Hi ${esc(name)},</p><p>Your shipment ${esc(s.id)} (${esc(place(s.origin || s.pol))} → ${esc(place(s.destination || s.pod))}) was delivered on ${esc(del)}.</p><p>We'd value your feedback on how we handled it. It only takes a few minutes.</p>${btn}<p>Your answers go straight to our Customer Success and Operations teams and help us serve you better.</p><p>Thank you for choosing OnePort 365.</p>${sign}`;
-  const subject = kind === 'reminder2' ? `Last chance to share your feedback on shipment ${s.id}` : kind === 'reminder' ? `Reminder: your feedback on shipment ${s.id}` : `How did we do on shipment ${s.id}?`;
+  const subject = kind === 'reminder2' ? `Your feedback on shipment ${s.id} would mean a lot` : kind === 'reminder' ? `Reminder: your feedback on shipment ${s.id}` : `How did we do on shipment ${s.id}?`;
   return { subject, body };
 }
 function openEmail(s, kind){
