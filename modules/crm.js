@@ -349,6 +349,8 @@ function bindRoot(root) {
   });
 }
 
+/* upload arrow for document tiles (added locally; core untouched) */
+if (!OP.icons.upload) OP.icons.upload = '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>';
 /* bullseye icon for the Pipeline tab (added locally; core untouched) */
 if (!OP.icons.target) OP.icons.target = '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="2"/>';
 function tabsHtml(active) {
@@ -1082,17 +1084,23 @@ function sendFinanceModal(dealId, pending = {}) {
   function step2(root) {
     const box = root.querySelector('#sf-s2'), list = DOCS[st.term] || [];
     const nOn = list.filter(d => up[d.id] && up[d.id].onFile).length, nMiss = list.filter(d => !up[d.id]).length;
+    const tile = d => { const f = up[d.id], inp = `<input type="file" id="sf-f-${d.id}" data-did="${d.id}" accept=".pdf,.jpg,.jpeg,.png" hidden>`;
+      if (!f) return `<label class="crm-doc crm-up" for="sf-f-${d.id}" data-doc="${d.id}" tabindex="0">
+          <span class="crm-up-ic">${OP.icon('upload', 18, 2)}</span><b>${E(d.t)}</b><small>Click to upload<br>PDF, JPG or PNG</small>${inp}</label>`;
+      return `<div class="crm-doc crm-up filled" data-doc="${d.id}">
+          <div class="crm-up-acts">
+            <label class="crm-up-btn" for="sf-f-${d.id}" title="${f.onFile ? 'Upload a newer version' : 'Change file'}" aria-label="${f.onFile ? 'Upload a newer version' : 'Change file'} for ${E(d.t)}" tabindex="0">${OP.icon('refresh', 15, 2)}</label>
+            ${f.onFile ? '' : `<button type="button" class="crm-up-btn del" data-rm="${d.id}" title="Remove" aria-label="Remove ${E(d.t)}">${OP.icon('trash', 15, 2)}</button>`}
+          </div>
+          <span class="crm-up-ic">${OP.icon('doc', 18, 2)}</span><b>${E(d.t)}</b>
+          <small class="crm-up-file" title="${E(f.name)}">${E(f.name)} · ${fileSize(f.size)}</small>
+          ${f.onFile ? `<small class="green">On file since ${OP.fmt.date(f.at)}</small>` : '<small class="green">Uploaded</small>'}${inp}</div>`; };
     box.innerHTML = `<div class="crm-docs-h"><b>Documents required</b><span>${list.length - nMiss} of ${list.length} ready${nOn ? ` · ${nOn} on file` : ''}</span></div>
-      ${nOn ? `<div class="crm-callout crm-callout-ok">${OP.icon('check', 16)}<span>${nMiss ? `${nOn} of these documents are already on file for this customer, so you only need to upload the ${nMiss} missing.` : 'All these documents are already on file for this customer. No need to upload them again.'}</span></div>` : ''}
-      <p class="crm-hint">${TERMS[st.term].t} deals need these documents before Finance can review the profile. PDF, JPG or PNG.</p>
-      <div class="crm-docs">${list.map(d => { const f = up[d.id]; return `<div class="crm-doc ${f ? 'crm-doc-ok' : ''}" data-doc="${d.id}">
-        <span class="crm-doc-ic">${OP.icon(f ? 'check' : 'doc', 15, f ? 2.6 : 1.8)}</span>
-        <div class="crm-doc-tx"><b>${E(d.t)}</b><small>${f ? `${E(f.name)} · ${fileSize(f.size)}${f.onFile ? ` · <span class="green">On file since ${OP.fmt.date(f.at)} (${f.dealId})</span>` : ''}` : 'Not uploaded'}</small></div>
-        <label class="btn btn-sm ${f ? 'btn-outline' : 'btn-dark'}" for="sf-f-${d.id}">${f ? (f.onFile ? 'Upload newer' : 'Replace') : 'Upload'}</label>
-        <input type="file" id="sf-f-${d.id}" data-did="${d.id}" accept=".pdf,.jpg,.jpeg,.png" hidden>
-        ${f && !f.onFile ? `<button type="button" class="link crm-rm" data-rm="${d.id}">Remove</button>` : ''}</div>`; }).join('')}</div>
+      <p class="crm-hint">${TERMS[st.term].t} deals need these documents before Finance can review the profile.${nOn ? ` ${nOn} ${nOn === 1 ? 'is' : 'are'} already on file for this customer.` : ''}</p>
+      <div class="crm-ups">${list.map(tile).join('')}</div>
       <div class="field" style="margin-top:16px"><label for="sf-n">Note to Finance (optional)</label><textarea class="textarea" id="sf-n" rows="3" placeholder="Anything Finance should know about this customer">${E(st.note)}</textarea></div>`;
     const n = box.querySelector('#sf-n'); n.oninput = () => { st.note = n.value; };
+    OP.qsa('label.crm-up, label.crm-up-btn', box).forEach(l => l.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); l.click(); } });
     OP.qsa('input[type=file]', box).forEach(inp => inp.onchange = () => {
       const f = inp.files && inp.files[0]; if (!f) return;
       if (!/\.(pdf|jpe?g|png)$/i.test(f.name)) { root.querySelector('#sf-err').textContent = 'Upload a PDF, JPG or PNG file.'; return; }
