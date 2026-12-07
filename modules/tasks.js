@@ -6,14 +6,14 @@
      · Shipment tasks — Booking / Post-Booking milestones from the Service
        Workbook (modules/shipments.js). Assigned to a role, matched to a person
        through the shipment team. No L1/L2 yet: shows due-date health instead.
-   Kanban board: Not started · In progress · Done (last 30 days). Filters: Escalated (L1/L2),
-   At risk or overdue. Unassigned view (Heads only:
+   Kanban board: Not started · In progress · Escalated (open L1/L2) · Done (last 30 days).
+   Overdue cards are red, at-risk amber. Unassigned view (Heads only:
    shipment tasks in their department with nobody on the team holding the role).
    Clicking a task opens where the work is done; this page does not complete tasks.
    ========================================================================== */
 (function(){
 const D = OP.data, esc = OP.esc, DAY = 864e5;
-const ui = { view: 'mine', filter: 'all', q: '' };
+const ui = { view: 'mine', q: '' };
 
 const HEADS = { hos: 'Sales', hof: 'Finance', hoc: 'Commercial', hoo: 'Operations' };
 /* department of a workbook role, for Unassigned routing */
@@ -88,51 +88,40 @@ function render(el){
   const mine = all.filter(t => t.owner === me.id);
   const unassigned = headDept ? all.filter(t => !t.owner && !t.done && t.unassignedDept === headDept) : [];
   if (!headDept && ui.view === 'unassigned') ui.view = 'mine';
-  const open = mine.filter(t => !t.done);
-  const counts = { l2: open.filter(t => t.esc === 'l2').length, l1: open.filter(t => t.esc === 'l1').length, over: open.filter(t => t.esc === 'over').length };
   const views = [['mine', 'My tasks', mine.length]].concat(headDept ? [['unassigned', 'Unassigned', unassigned.length]] : []);
-  const filters = [['all', 'All'], ['escalated', 'Escalated (L1/L2)'], ['late', 'At risk or overdue']];
   root.innerHTML = `
-    <div class="tk-head"><div><h1>My Tasks</h1><p>${esc(me.name || '')}${persona ? ` · ${esc(persona.label)}` : ''}</p></div>
-      <div class="tk-sum">
-        <div><b>${open.length}</b><span>To do</span></div>
-        <div class="${counts.l1 ? 'warn' : ''}"><b>${counts.l1}</b><span>L1 · At risk</span></div>
-        <div class="${counts.l2 ? 'bad' : ''}"><b>${counts.l2}</b><span>L2 · Breached</span></div>
-        <div class="${counts.over ? 'bad' : ''}"><b>${counts.over}</b><span>Overdue</span></div>
-      </div></div>
     <div class="tk-bar">
-      <div class="tk-left">
-        ${views.length > 1 ? `<div class="tk-seg" role="tablist">${views.map(([k, l, n]) => `<button type="button" role="tab" class="${ui.view === k ? 'on' : ''}" aria-selected="${ui.view === k}" data-view="${k}">${l} <span class="count-badge">${n}</span></button>`).join('')}</div>` : ''}
-        <div class="tk-filters">${filters.map(([k, l]) => `<button type="button" class="tk-f ${ui.filter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
-      </div>
+      ${views.length > 1 ? `<div class="tk-seg" role="tablist">${views.map(([k, l, n]) => `<button type="button" role="tab" class="${ui.view === k ? 'on' : ''}" aria-selected="${ui.view === k}" data-view="${k}">${l} <span class="count-badge">${n}</span></button>`).join('')}</div>` : '<span></span>'}
       <label class="search tk-search">${OP.icon('search', 17)}<input class="input" id="tk-q" placeholder="Search task, record or customer" value="${esc(ui.q)}"></label>
     </div>
     ${ui.view === 'unassigned' ? `<p class="tk-note">${OP.icon('info', 14)} Shipment tasks in ${esc(headDept)} where nobody on the shipment team holds the role. Assign someone from the shipment's team.</p>` : ''}
     <div id="tk-board" class="tk-board"></div>`;
-  const COLS = [['Not started', 'grey'], ['In progress', 'blue'], ['Done', 'green']];
-  const escChip = t => { if (t.esc === 'none') return ''; const [l, c, ic] = ESC[t.esc]; return `<span title="${esc(t.recipient ? `Escalated to ${t.recipient}` : t.src === 'ship' && t.esc !== 'ok' ? 'Due-date health (shipment tasks have no L1/L2 yet)' : '')}">${OP.chip(l, c, ic)}</span>`; };
-  const card = t => `<article class="tk-card ${t.esc === 'l2' || t.esc === 'over' ? 'hot' : t.esc === 'l1' || t.esc === 'risk' ? 'warm' : ''}" tabindex="0" role="link" data-href="${esc(t.href)}">
-      <div class="tk-c-top"><span class="tk-src">${SRC[t.src]}</span>${escChip(t)}</div>
+  /* each card sits in one column: open L1/L2 tasks move to Escalated */
+  const isEsc = t => !t.done && (t.esc === 'l1' || t.esc === 'l2');
+  const COLS = [
+    ['Not started', 'grey', t => !isEsc(t) && t.status === 'Not started'],
+    ['In progress', 'blue', t => !isEsc(t) && t.status === 'In progress'],
+    ['Escalated', 'red', isEsc],
+    ['Done', 'green', t => t.done],
+  ];
+  const badge = t => { if (t.esc === 'none' || t.esc === 'ok') return ''; const [l, c] = ESC[t.esc]; return `<span class="tk-b tk-b-${c}" title="${esc(t.recipient ? `Escalated to ${t.recipient}` : '')}">${l}</span>`; };
+  const card = t => `<article class="tk-card ${t.esc === 'over' || t.esc === 'l2' ? 'over' : t.esc === 'risk' || t.esc === 'l1' ? 'risk' : ''}" tabindex="0" role="link" data-href="${esc(t.href)}" title="${esc(t.title + (t.role ? ' · ' + t.role : ''))}">
       <div class="tk-c-t">${esc(t.title)}</div>
-      ${t.role ? `<div class="tk-c-role">${esc(t.role)}</div>` : ''}
-      <div class="tk-c-meta"><span class="t-main">${esc(t.record)}</span>${t.customer ? `<span>${esc(t.customer)}</span>` : ''}</div>
-      <div class="tk-c-due">${OP.icon('clock', 13)} ${t.done ? `Completed ${esc(t.doneAt ? OP.ship.fmtDT(t.doneAt) : '—')}` : esc(t.due)}</div>
+      <div class="tk-c-meta">${esc(t.record)}${t.customer ? ` · ${esc(t.customer)}` : ''}</div>
+      <div class="tk-c-foot"><span>${t.done ? `Done ${esc(t.doneAt ? OP.ship.fmtDT(t.doneAt) : '—')}` : esc(t.due)}</span>${badge(t)}</div>
     </article>`;
   const paint = () => {
     const q = ui.q.trim().toLowerCase();
-    const base = (ui.view === 'unassigned' ? unassigned : mine).filter(t =>
-      (ui.filter === 'all' || (ui.filter === 'escalated' ? (t.esc === 'l1' || t.esc === 'l2') : (t.esc === 'risk' || t.esc === 'over'))) &&
-      (!q || [t.title, t.record, t.customer, t.role].join(' ').toLowerCase().includes(q)));
-    root.querySelector('#tk-board').innerHTML = COLS.map(([st, c]) => {
+    const base = (ui.view === 'unassigned' ? unassigned : mine).filter(t => !q || [t.title, t.record, t.customer, t.role].join(' ').toLowerCase().includes(q));
+    root.querySelector('#tk-board').innerHTML = COLS.map(([st, c, test]) => {
       if (ui.view === 'unassigned' && st === 'Done') return '';
-      const list = base.filter(t => t.status === st).sort(st === 'Done' ? sortDone : sortOpen);
+      const list = base.filter(test).sort(st === 'Done' ? sortDone : sortOpen);
       return `<section class="tk-col tk-col-${c}"><header><span class="tk-dot"></span>${st}<span class="count-badge">${list.length}</span>${st === 'Done' ? '<small>Last 30 days</small>' : ''}</header>
-        <div class="tk-list">${list.length ? list.map(card).join('') : `<div class="tk-empty">${q || ui.filter !== 'all' ? 'No matching tasks' : st === 'Done' ? 'Nothing completed yet' : 'Nothing here'}</div>`}</div></section>`;
+        <div class="tk-list">${list.length ? list.map(card).join('') : `<div class="tk-empty">${q ? 'No matching tasks' : 'Nothing here'}</div>`}</div></section>`;
     }).join('');
   };
   paint();
   root.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { ui.view = b.dataset.view; el.innerHTML = ''; render(el); });
-  root.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { ui.filter = b.dataset.f; root.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === b)); paint(); });
   const qi = root.querySelector('#tk-q'); qi.addEventListener('input', OP.debounce(() => { ui.q = qi.value; paint(); }, 120));
   root.addEventListener('click', e => { const r = e.target.closest('.tk-card[data-href]'); if (r && r.dataset.href) location.hash = r.dataset.href; });
   root.addEventListener('keydown', e => { const r = e.target.closest && e.target.closest('.tk-card[data-href]'); if (r && e.key === 'Enter' && r.dataset.href) location.hash = r.dataset.href; });
