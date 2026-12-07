@@ -807,8 +807,6 @@ function financeTracker(x) {
 function checklistSummary(a, withCls, x, r) {
   return `${withCls && x ? `<div class="kv c2" style="margin-top:14px"><div class="crm-full"><div class="k">Customer classification</div><div class="v">${E(clsLine(x, r))}</div></div></div>` : ''}
     ${KYC_SECTIONS.map((sec, si) => si === 0 ? (x ? `<div class="crm-kyc-grp"><b>${sec.h}</b><ul>
-        <li class="on"><span class="crm-bx">${OP.icon('check', 11, 3)}</span><span><b>Customer type:</b> ${E(ctypeOf(x, r))}</span></li>
-        <li class="on"><span class="crm-bx">${OP.icon('check', 11, 3)}</span><span><b>Payment term:</b> ${r && r.terms ? E(TERMS[r.terms].t) : '—'}</span></li>
         <li class="${a.tier ? 'on' : ''}"><span class="crm-bx">${a.tier ? OP.icon('check', 11, 3) : ''}</span><span><b>Customer tier:</b> ${a.tier ? E(tierName(a.tier)) : 'Not recorded'}</span></li></ul></div>` : '')
       : `<div class="crm-kyc-grp"><b>${sec.h}</b><ul>${sec.q.flatMap(q => q.opts.map(o => {
       const na = o.creditOnly && !isCredit(a), on = has(a, q.id, o.v);
@@ -1267,13 +1265,9 @@ ACT.viewDoc = d => {
     actions: [{ label: 'Close', kind: 'dark' }] });
 };
 function sectionA(x, r, a, editable) {
-  const known = `<div class="crm-known">
-      <div><span class="k">Customer type</span><b>${E(ctypeOf(x, r))}</b></div>
-      <div><span class="k">Payment term</span><b>${r.terms ? E(TERMS[r.terms].t) : '—'}</b></div>
-      <span class="crm-lock">${OP.icon('lock', 12)} Set by the system and sales</span></div>`;
-  const tiers = `<div class="crm-kh" style="margin:16px 0 0">Customer tier <small>(${editable ? 'select one' : 'Finance selects'})</small></div>
+  const tiers = `<div class="crm-kh" style="margin:4px 0 0">Customer tier <small>(${editable ? 'select one' : 'Finance selects'})</small></div>
     <div class="crm-tiers" data-q="tier" role="radiogroup" aria-label="Customer tier">${TIERS.map(([v, t, h]) => `<label class="crm-opt crm-tier"><input type="radio" name="k-tier" value="${v}" ${a.tier === v ? 'checked' : ''} ${editable ? '' : 'disabled'}><div><b>${t}</b><span>${h}</span></div></label>`).join('')}</div>`;
-  return `<div class="crm-kyc-locked"><h4 class="crm-kh">A. Customer classification</h4>${known}${tiers}</div>`;
+  return `<div class="crm-kyc-locked"><h4 class="crm-kh">A. Customer classification</h4>${tiers}</div>`;
 }
 function checklistPanel(x, r, ro) {
   const head = `<div class="crm-ckh"><h3>Qualification process</h3><p>Customer Payment Terms · Qualifying Checklist. <i>Complete before any payment terms are agreed or communicated to the customer.</i></p></div>`;
