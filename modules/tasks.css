@@ -28,3 +28,6 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tk-card.over{background:rgba(220,60,60,.14);border-color:rgba(220,60,60,.35)}}
 :root[data-theme="dark"] .tk-card.over{background:rgba(220,60,60,.14);border-color:rgba(220,60,60,.35)}
 @media (max-width:700px){.tk-search{max-width:none;width:100%}.tk-col{max-height:none}}
+.tk-timer{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.tk-timer b{font-weight:600}
+.tk-timer.soon{color:var(--gold-ink)} .tk-timer.l1{color:var(--bad)}

@@ -2330,6 +2330,9 @@ button.qt-ver:hover{border-color:var(--rail)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tk-card.over{background:rgba(220,60,60,.14);border-color:rgba(220,60,60,.35)}}
 :root[data-theme="dark"] .tk-card.over{background:rgba(220,60,60,.14);border-color:rgba(220,60,60,.35)}
 @media (max-width:700px){.tk-search{max-width:none;width:100%}.tk-col{max-height:none}}
+.tk-timer{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.tk-timer b{font-weight:600}
+.tk-timer.soon{color:var(--gold-ink)} .tk-timer.l1{color:var(--bad)}
 
 </style>
 <div class="app">
@@ -11121,6 +11124,7 @@ function allTasks(){
     const st = steps[p.step] || {}, w = (D.slaWatches || []).find(x => x.id === p.key), lvl = openEsc(p.key);
     out.push({ id: 'p:' + p.key, src: 'step', title: `${st.no}. ${st.title}`, record: p.entityId, href: p.href, customer: customerOf(p.step, p.entityId),
       owner: p.ownerUserId || null, due: st.sla ? `SLA: ${st.sla}` : '—', dueAt: null, started: w && w.startedAt ? new Date(w.startedAt) : null,
+      timer: w && !w.baseline && !w.resolvedAt && st.t1 ? { start: +w.startedAt, t1: st.t1 * 1000, t2: st.t2 * 1000 } : null,
       status: 'Not started', esc: lvl === 2 ? 'l2' : lvl === 1 ? 'l1' : 'ok', done: false, recipient: lvl ? ((D.escalations || []).find(e => e.key === p.key && e.status === 'open' && e.level === lvl) || {}).recipient : '' });
   });
   /* process steps finished in the last 30 days */
@@ -11156,6 +11160,32 @@ const SEV = { l2: 0, over: 1, l1: 2, risk: 3, ok: 4, none: 5 };
 const sortOpen = (a, b) => (SEV[a.esc] - SEV[b.esc]) || ((a.dueAt ? a.dueAt.getTime() : 9e15) - (b.dueAt ? b.dueAt.getTime() : 9e15)) || String(a.record).localeCompare(String(b.record));
 const sortDone = (a, b) => (b.doneAt || 0) - (a.doneAt || 0);
 
+/* ---------- escalation countdown on process-step cards ----------
+   Counts down to the next level: L1 first, then L2. Uses the same clock and
+   timings as js/escalations.js, so the card moves to Escalated when it hits 0. */
+function left(ms){
+  const s = Math.max(0, Math.ceil(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : m ? `${m}m ${String(x).padStart(2, '0')}s` : `${x}s`;
+}
+function timerText(tm){
+  const age = Date.now() - tm.start;
+  if (age < tm.t1) return `${left(tm.t1 - age)} left before L1`;
+  if (age < tm.t2) return `${left(tm.t2 - age)} left before L2`;
+  return 'L2 reached';
+}
+let tick = null;
+function startTicker(){
+  if (tick) return;
+  tick = setInterval(() => {
+    const els = document.querySelectorAll('.tk-timer');
+    if (!els.length) { clearInterval(tick); tick = null; return; }
+    els.forEach(e => { const tm = { start: +e.dataset.start, t1: +e.dataset.t1, t2: +e.dataset.t2 }, age = Date.now() - tm.start;
+      e.querySelector('b').textContent = timerText(tm);
+      e.classList.toggle('soon', age < tm.t1 ? tm.t1 - age < (tm.t1) * 0.25 : age < tm.t2 && tm.t2 - age < (tm.t2 - tm.t1) * 0.25);
+      e.classList.toggle('l1', age >= tm.t1); });
+  }, 1000);
+}
+
 function render(el){
   OP.setCrumbs([{ label: 'My Tasks' }]);
   const root = OP.h('<div class="tk"></div>'); el.append(root);
@@ -11184,7 +11214,7 @@ function render(el){
   const card = t => `<article class="tk-card ${t.esc === 'over' || t.esc === 'l2' ? 'over' : t.esc === 'risk' || t.esc === 'l1' ? 'risk' : ''}" tabindex="0" role="link" data-href="${esc(t.href)}" title="${esc(t.title + (t.role ? ' · ' + t.role : ''))}">
       <div class="tk-c-t">${esc(t.title)}</div>
       <div class="tk-c-meta">${esc(t.record)}${t.customer ? ` · ${esc(t.customer)}` : ''}</div>
-      <div class="tk-c-foot"><span>${t.done ? `Done ${esc(t.doneAt ? OP.ship.fmtDT(t.doneAt) : '—')}` : esc(t.due)}</span>${badge(t)}</div>
+      <div class="tk-c-foot">${!t.done && t.timer ? `<span class="tk-timer" data-start="${t.timer.start}" data-t1="${t.timer.t1}" data-t2="${t.timer.t2}">${OP.icon('clock', 12)}<b>${timerText(t.timer)}</b></span>` : `<span>${t.done ? `Done ${esc(t.doneAt ? OP.ship.fmtDT(t.doneAt) : '—')}` : esc(t.due)}</span>`}${badge(t)}</div>
     </article>`;
   const paint = () => {
     const q = ui.q.trim().toLowerCase();
@@ -11195,8 +11225,9 @@ function render(el){
       return `<section class="tk-col tk-col-${c}"><header><span class="tk-dot"></span>${st}<span class="count-badge">${list.length}</span>${st === 'Done' ? '<small>Last 30 days</small>' : ''}</header>
         <div class="tk-list">${list.length ? list.map(card).join('') : `<div class="tk-empty">${q ? 'No matching tasks' : 'Nothing here'}</div>`}</div></section>`;
     }).join('');
+    startTicker();
   };
-  paint();
+  paint(); startTicker();
   root.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { ui.view = b.dataset.view; el.innerHTML = ''; render(el); });
   const qi = root.querySelector('#tk-q'); qi.addEventListener('input', OP.debounce(() => { ui.q = qi.value; paint(); }, 120));
   root.addEventListener('click', e => { const r = e.target.closest('.tk-card[data-href]'); if (r && r.dataset.href) location.hash = r.dataset.href; });
