@@ -689,6 +689,67 @@ table.tbl{width:100%;border-collapse:collapse}
 .crm-tree-top .chip{font-size:11px;padding:1px 8px;margin-left:4px}
 .crm-ico-d{background:var(--rail);color:var(--lime)}
 .crm-tree-kids{margin-left:15px;padding-left:18px;border-left:2px solid var(--line);list-style:none}
+.crm-tab-badge{background:var(--gold-soft);color:var(--gold-ink);margin-left:2px}
+.crm-fin-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.crm-fin-head .t-sub{font-size:13px;color:var(--muted);max-width:720px;margin-top:2px}
+.crm-fseg{margin-bottom:16px;max-width:100%;overflow-x:auto;height:auto;min-height:44px}
+.crm-fseg button{white-space:nowrap;padding:8px 14px}
+.crm-cnt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--surface-2);font-size:11.5px;font-weight:600;color:var(--ink-2);margin-left:4px}
+.crm-fseg button.on .crm-cnt{background:var(--lime);color:var(--rail)}
+/* send to Finance: detected customer type */
+.crm-cust{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}
+.crm-cust b{display:block;font-size:15px;color:var(--rail)}
+.crm-cust-ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--info-soft);color:var(--info)}
+.crm-cust.existing .crm-cust-ic{background:var(--ok-soft);color:var(--ok)}
+.crm-terms{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.crm-terms.crm-bad .crm-opt{border-color:var(--bad)}
+.crm-sf-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.crm-cust-pill{gap:5px}
+.crm-terms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.crm-terms .crm-opt{align-items:center;padding:14px}
+.crm-terms .crm-opt input{margin-top:0}
+@media (max-width:560px){.crm-terms{grid-template-columns:1fr}}
+/* Finance review page: title + Basic information */
+.crm-rv-title{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.crm-bi-sub{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
+.crm-bi-sub.first{margin-top:4px;padding-top:0;border-top:0}
+/* Finance review page: header card (like the shipment header) + checklist | documents */
+.crm-rh{padding:0;margin-bottom:20px}
+.crm-rh-row{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:20px 24px;border-bottom:1px solid var(--line)}
+.crm-rh-id{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.crm-rh-id h1{font-size:26px;font-weight:800;color:var(--rail);letter-spacing:-.01em}
+.crm-rh-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:16px 24px 18px}
+.crm-rh-cell{padding:2px 20px;border-left:1px solid var(--line);min-width:0}
+.crm-rh-cell:first-child{padding-left:0;border-left:0}
+.crm-rh-cell .k{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin-bottom:4px}
+.crm-rh-cell .v{font-size:14px;font-weight:500;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crm-rh-link{color:var(--ink);text-decoration:none}.crm-rh-link:hover{text-decoration:underline}
+.crm-rh-more{border-top:1px solid var(--line)}
+.crm-rh-more summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:12px 24px;font-size:13px;font-weight:600;color:var(--rail)}
+.crm-rh-more summary::-webkit-details-marker{display:none}
+.crm-rh-more[open] summary svg{transform:rotate(180deg)}
+.crm-rh-more .crm-rh-o,.crm-rh-more[open] .crm-rh-c{display:none}.crm-rh-more[open] .crm-rh-o{display:inline}
+.crm-rh-body{padding:4px 24px 20px}
+.crm-rh-body .kv.c3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 24px}
+.crm-rh-body .kv.c3 .crm-full{grid-column:1/-1}
+.crm-rv-cols{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;align-items:start}
+.crm-rv-cols .crm-ck-panel{position:static}
+@media (max-width:1100px){.crm-rh-strip{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px}.crm-rh-cell:nth-child(3n+1){padding-left:0;border-left:0}}
+@media (max-width:900px){.crm-rv-cols{grid-template-columns:minmax(0,1fr)}.crm-rh-body .kv.c3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.crm-rh-row{padding:16px}.crm-rh-strip{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px 16px}.crm-rh-cell{padding-left:0;border-left:0}.crm-rh-body{padding:4px 16px 16px}.crm-rh-body .kv.c3{grid-template-columns:1fr}.crm-rh-more summary{padding:12px 16px}}
+.crm-rh-sub{font-size:13px;color:var(--muted);font-weight:500;margin-top:4px;letter-spacing:.02em}
+/* checklist Section A: known facts + tier */
+.crm-known{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.crm-known>div{display:flex;flex-direction:column;gap:2px}
+.crm-known .k{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.crm-known b{font-size:14px;color:var(--rail)}
+.crm-known .crm-lock{margin-left:auto}
+.crm-tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.crm-tiers.crm-bad .crm-opt{border-color:var(--bad)}
+.crm-tier{align-items:flex-start}
+.crm-tier input:disabled{opacity:.6}
+@media (max-width:700px){.crm-tiers{grid-template-columns:1fr}}
+.crm-ckb .crm-kyc-sec+.crm-kyc-sec{margin-top:18px;padding-top:16px;border-top:1px dashed var(--line-2)}
 
 /* ===== module: rates ===== */
 /* Rates module — every selector scoped with rt- */
@@ -3203,8 +3264,9 @@ const STAGES = [
 ];
 const stageLabel = k => (STAGES.find(s => s.key === k) || {}).label || k;
 const CLASSES = ['SME', 'Growth', 'Enterprise'];
-const PRODUCTS = ['Ocean freight', 'Air freight', 'Haulage', 'Customs clearance', 'Project cargo', 'Ro-Ro', 'FreightSaver', 'Reefer haulage'];
-const ACT_PRODUCTS = ['Ocean freight', 'Air freight', 'Haulage', 'Customs clearance', 'FreightSaver', 'OneExport', 'OneImport', 'Auto Import', 'VaaS', 'Other'];
+/* OnePort products = the Service Workbook's Tier 1 products */
+const PRODUCTS = ['OneExport', 'OneImport', 'FreightSaver', 'VAAS', 'Auto Import'];
+const ACT_PRODUCTS = [...PRODUCTS, 'Other'];
 const MEETING_TYPES = ['Call', 'In-Person Meeting', 'Email', 'TBD'];
 const ACT_STATUS = { scheduled: ['Scheduled', 'blue'], completed: ['Completed', 'green'], cancelled: ['Cancelled', 'grey'] };
 const LOST_REASONS = ['Price', 'Credit terms', 'Transit time / service', 'Went with a competitor', 'No response from customer', 'Shipment cancelled', 'Other'];
@@ -3212,10 +3274,10 @@ const MANAGER_ROLES = ['Sales Manager', 'Super Admin'];
 const SOURCES = ['Referral', 'Win-back', 'Outreach', 'Inbound'];
 
 /* Payment terms (checklist section A) */
-const TERMS = {
-  new: { t: 'Cash Before Service', d: 'Full payment before service starts' },
-  adv: { t: 'Advance payment', d: 'Minimum 90% paid upfront before service' },
-  credit: { t: 'Credit terms', d: 'Service first, invoice paid within an agreed credit period' },
+const TERMS = {   /* payment term Sales picks for the deal (keys kept for stored reviews) */
+  new: { t: 'Full Payment', d: 'Full payment before service starts' },
+  adv: { t: 'Advance Payment', d: 'Minimum 90% paid upfront before service' },
+  credit: { t: 'Credit Deal', d: 'Service first, invoice paid within an agreed credit period' },
 };
 const CLS_LABEL = { new: 'New customer · Cash Before Service', adv: 'Existing Advance Payment customer · min. 90% upfront', credit: 'Credit customer · approved credit terms' };
 const KYC_SECTIONS = [
@@ -3311,7 +3373,7 @@ D.dealHistory = D.dealHistory || {
     { t: 'Moved deal from Prospect to Contacted', by: 'u-ft', at: '2026-11-27T11:00', tag: 'Contacted' },
   ],
   'OP-2026-019': [
-    { t: 'Finance sent the profile back to sales', by: 'u-fa', at: '2026-11-07T15:20', tag: 'Sent back', tagCls: 'bad', comment: 'The tax clearance certificate is from 2025. Upload the 2026 TCC and send again.' },
+    { t: 'Finance disqualified the customer', by: 'u-fa', at: '2026-11-07T15:20', tag: 'Disqualified', tagCls: 'bad', comment: 'The tax clearance certificate is from 2025. Upload the 2026 TCC and send again.' },
     { t: 'Customer profile emailed to Finance for review', by: 'u-se', at: '2026-11-07T09:30', tag: 'Finance review' },
   ],
 };
@@ -3366,23 +3428,28 @@ const readyForQ = id => { const r = REV[id]; return !!r && r.status === 'cleared
 const LATER = ['qualified', 'quote', 'won'];
 /* Finance gate: only a forward move from Prospect/Contacted to Qualified or beyond, and only if Finance has never cleared this deal */
 function needsKyc(x, target) {
-  if (!['prospect', 'contacted'].includes(x.stage)) return false;
-  if ((REV[x.id] || {}).status === 'cleared') return false;
-  return LATER.includes(target);
+  if (target === 'qualified') return (x.stage !== 'qualified') && !readyForQ(x.id);
+  return LATER.includes(target) && (REV[x.id] || {}).status !== 'cleared' && ['prospect', 'contacted'].includes(x.stage);
 }
 const has = (a, id, v) => ((a || {})[id] || []).includes(v);
 const isCredit = a => has(a, 'cls', 'credit');
+/* Finance-level classification (Section A): the customer's tier */
+const TIERS = [['trial', 'Trial', 'First booking.'], ['basic', 'Basic', '3 months of on-time payment.'], ['prime', 'Prime', '6 months of on-time payment and a Finance credit check.']];
+const tierName = v => (TIERS.find(t => t[0] === v) || [])[1] || '';
+const ctypeOf = (x, r) => (r && r.customerType ? r.customerType : customerType(x).key) === 'existing' ? 'Existing customer' : 'New customer';
+const clsLine = (x, r) => [ctypeOf(x, r), r && r.terms ? TERMS[r.terms].t : '', r && r.a && r.a.tier ? `${tierName(r.a.tier)} tier` : ''].filter(Boolean).join(' · ');
 const optText = o => o.b ? `<b>${E(o.b)}</b> ${E(o.t)}` : E(o.t).replace('(credit customers only)', '<i>(credit customers only)</i>');
 const canEdit = () => OP.can('crm.edit');
 const canFin = () => OP.can('crm.finance');
+const inFinance = () => ((OP.me && OP.me()) || {}).dept === 'Finance';   /* Finance review tab + list: Finance department only */
 const canReassign = x => canEdit() && (x.ownerId === D.currentUserId || MANAGER_ROLES.includes((OP.me() || {}).role));
 function gate(ok, why) { return ok ? '' : ` aria-disabled="true" title="${E(why)}" data-why="${E(why)}"`; }
 const salesUsers = () => D.users.filter(u => u.status === 'Active' && (/Sales/.test(u.role) || D.deals.some(d => d.ownerId === u.id)));
 const dealOwners = () => D.users.filter(u => D.deals.some(d => d.ownerId === u.id));
 const emitDeal = id => OP.emit('data', { type: 'deal', id });
 OP.on('data', () => { if (OP._renderRail) OP._renderRail(); });
-const CP_HOME = '#finance--customers';
-const cpLink = (...p) => OP.link('finance', 'customers', ...p);
+const CP_HOME = '#crm--finance';
+const cpLink = (...p) => OP.link('crm', 'finance', ...p);
 const pendingCount = () => Object.entries(REV).filter(([id, r]) => r.status === 'pending' && OP.deal(id)).length;
 
 /* chips */
@@ -3390,9 +3457,9 @@ const clsChip = c => `<span class="crm-cls crm-cls-${E(c)}">${E(c)}</span>`;
 function reviewPill(id) {
   const r = REV[id], x = OP.deal(id);
   if (!r || !x || !isOpen(x)) return '';
-  if (r.status === 'pending') return `<span class="crm-pill crm-pill-warn">${r.openedAt ? 'Under Finance review' : 'Sent to Finance'}</span>`;
-  if (r.status === 'returned') return '<span class="crm-pill crm-pill-bad">Sent back by Finance</span>';
-  if (readyForQ(id)) return `<span class="crm-pill crm-pill-ok">${OP.icon('check', 12, 2.4)} Ready for Qualified</span>`;
+  if (r.status === 'pending') return `<span class="crm-pill crm-pill-warn">${r.openedAt ? 'In review' : 'Sent'}</span>`;
+  if (r.status === 'returned') return '<span class="crm-pill crm-pill-bad">Disqualified</span>';
+  if (readyForQ(id)) return `<span class="crm-pill crm-pill-ok">${OP.icon('check', 12, 2.4)} Cleared</span>`;
   return '';
 }
 function stageChip(x) {
@@ -3409,7 +3476,7 @@ function finChip(st) {
 }
 function revStatusChip(r) {
   if (r.status === 'cleared') return OP.chip('Cleared', 'green', 'check');
-  if (r.status === 'returned') return OP.chip('Sent back to sales', 'red');
+  if (r.status === 'returned') return OP.chip('Disqualified', 'red');
   return OP.chip(r.openedAt ? 'Under review' : 'Awaiting review', 'gold');
 }
 
@@ -3479,8 +3546,30 @@ function moveDeal(id, target) {
   confirmStage(x, target, cm => { applyStage(x, target, cm); OP.toast(`${x.id} moved to ${stageLabel(target)}`); OP.refresh(); });
 }
 
+
+/* Older deals carry service words ("Ocean freight", "Haulage"…) as their product. Convert them to the
+   workbook product: from the deal's shipment, else its RFQ's service combination, else a fixed mapping. */
+const OLD_PRODUCT = { 'air freight': 'VAAS', 'ro-ro': 'Auto Import', 'freightsaver': 'FreightSaver', 'ocean freight': 'OneImport', 'customs clearance': 'OneImport',
+  'haulage': 'VAAS', 'haulage contract': 'VAAS', 'reefer haulage': 'VAAS', 'project cargo': 'VAAS' };
+function productFor(x) {
+  const S = OP.ship; if (!S) return null;
+  const sh = (D.shipments || []).find(s => s.dealId === x.id && s.status !== 'Cancelled');
+  if (sh && S.productOf(sh).tier1 && S.productOf(sh).tier1 !== '—') return S.productOf(sh).tier1;
+  const r = (D.rfqs || []).find(q => q.dealId === x.id || (x.rfqIds || []).includes(q.id));
+  if (r && S.rfqCombinationOf && S.COMBOS) { const c = S.rfqCombinationOf(r, { mode: /air/i.test(r.service || '') ? 'Air Import' : 'Ocean Import' }); if (c && S.COMBOS[c.id]) return S.COMBOS[c.id].tier1_product; }
+  const k = String(x.product || '').toLowerCase().replace(/\s*\(.*\)$/, '');
+  return OLD_PRODUCT[k] || 'VAAS';
+}
+function migrateProducts() {
+  let n = 0;
+  D.deals.forEach(x => { if (!PRODUCTS.includes(x.product)) { const p = productFor(x); if (p) { x.product = p; n++; } } });
+  (D.activities || []).forEach(a => { if (a.product && !ACT_PRODUCTS.includes(a.product)) { const d = a.dealId && OP.deal(a.dealId); a.product = d && PRODUCTS.includes(d.product) ? d.product : (OLD_PRODUCT[String(a.product).toLowerCase()] || 'Other'); n++; } });
+  if (n) { OP.queueSave && OP.queueSave(); if (OP.current && OP.current.mod === 'crm' && !document.querySelector('.op-overlay,.op-drawer-wrap')) OP.refresh(); }
+}
+setTimeout(migrateProducts, 0);
+try { OP.sync && OP.sync.whenReady && OP.sync.whenReady.then(() => setTimeout(migrateProducts, 0)); } catch (e) {}
 /* ======================= module ======================= */
-const ui = { view: 'board', q: '', owner: '', status: '', date: '', sort: null, fq: '', fst: '', fpage: 1, fper: 10, coQ: '', coCls: '', coFin: '', ctQ: '', acQ: '', acOwner: '', acStatus: '', acType: '' };
+const ui = { view: 'board', q: '', owner: '', status: '', date: '', sort: null, fq: '', fst: '', fpage: 1, fper: 10, ftab: 'pending', coQ: '', coCls: '', coFin: '', ctQ: '', acQ: '', acOwner: '', acStatus: '', acType: '' };
 try { const v = localStorage.getItem('crm-view'); if (v === 'list' || v === 'board') ui.view = v; } catch (e) {}
 
 OP.register('crm', {
@@ -3495,8 +3584,12 @@ OP.register('crm', {
     if (a === 'company') return OP.company(b) ? companyPage(root, OP.company(b)) : notFound(root, 'Company not found', 'It may have been removed.');
     if (a === 'contacts') return contactsPage(root);
     if (a === 'activity') { location.replace('#crm'); return; } /* Activity tab removed; activity stays on deal & company pages */
-    if (OP.parse().mod === 'finance') { root.remove(); return renderCustomerProfiles(el, parts.slice(1)); } /* fallback while no Finance module is registered */
-    if (a === 'finance') { location.replace('#' + ['finance', 'customers', ...parts.slice(1)].join('--')); return; }
+    if (a === 'finance') {   /* Sales → Finance qualification: customer profile reviews live in CRM (original flow) */
+      if (b === 'review') return REV[c] && OP.deal(c) ? reviewPage(root, OP.deal(c)) : notFound(root, 'Review not found', 'This deal has not been sent to Finance.', CP_HOME, 'Back to customer reviews');
+      if (b === 'docs') return OP.company(c) ? docsPage(root, OP.company(c)) : notFound(root, 'Customer not found', '', CP_HOME, 'Back to customer reviews');
+      if (!inFinance()) { location.replace('#crm'); return; }   /* the review list is Finance-only; a single review stays reachable from its deal */
+      return financePage(root);
+    }
     return pipelinePage(root);
   },
 });
@@ -3507,13 +3600,8 @@ function notFound(root, t, p, href = '#crm', back = 'Back to pipeline') {
 
 /* delegated actions */
 const ACT = {};
-function renderCustomerProfiles(el, parts = []) {
-  const [b, c] = parts;
-  const root = OP.h('<div class="crm-root"></div>');
-  el.append(root); bindRoot(root);
-  if (b === 'review') return REV[c] && OP.deal(c) ? reviewPage(root, OP.deal(c)) : notFound(root, 'Review not found', 'This deal has not been sent to Finance.', CP_HOME, 'Back to customer profiles');
-  if (b === 'docs') return OP.company(c) ? docsPage(root, OP.company(c)) : notFound(root, 'Customer not found', '', CP_HOME, 'Back to customer profiles');
-  return financePage(root);
+function renderCustomerProfiles(el, parts = []) {   /* old #finance--customers links → CRM Finance review */
+  location.replace('#' + ['crm', 'finance', ...parts].join('--'));
 }
 OP.crm = Object.assign(OP.crm || {}, { renderCustomerProfiles, pendingReviewCount: () => pendingCount() });
 
@@ -3537,8 +3625,9 @@ function bindRoot(root) {
 /* bullseye icon for the Pipeline tab (added locally; core untouched) */
 if (!OP.icons.target) OP.icons.target = '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="2"/>';
 function tabsHtml(active) {
-  const t = [['deals', 'Pipeline', '#crm', 'target'], ['companies', 'Companies', '#crm--companies', 'building'], ['contacts', 'Contacts', '#crm--contacts', 'user']];
-  return `<nav class="tabs crm-tabs" aria-label="CRM sections">${t.map(([k, l, h, ic]) => `<a class="tab ${k === active ? 'on' : ''}" href="${h}" ${k === active ? 'aria-current="page"' : ''}>${OP.icon(ic, 17)}${l}</a>`).join('')}</nav>`;
+  const n = pendingCount();
+  const t = [['deals', 'Pipeline', '#crm', 'target'], ['companies', 'Companies', '#crm--companies', 'building'], ['contacts', 'Contacts', '#crm--contacts', 'user'], ...(inFinance() ? [['finance', 'Finance review', '#crm--finance', 'money']] : [])];   /* Finance review tab: Finance department only */
+  return `<nav class="tabs crm-tabs" aria-label="CRM sections">${t.map(([k, l, h, ic]) => `<a class="tab ${k === active ? 'on' : ''}" href="${h}" ${k === active ? 'aria-current="page"' : ''}>${OP.icon(ic, 17)}${l}${k === 'finance' && n ? ` <span class="count-badge crm-tab-badge">${n}</span>` : ''}</a>`).join('')}</nav>`;
 }
 
 /* ======================= PIPELINE ======================= */
@@ -3710,7 +3799,7 @@ function newDealModal(pre = {}) {
       <div class="field"><label for="nd-amt">Deal amount (USD)</label><input class="input" id="nd-amt" type="number" min="1" step="any" placeholder="Optional"><span class="err-msg" id="nd-amt-err" hidden>Enter an amount above 0, or leave it blank.</span></div>
       <div class="field"><label for="nd-cls">Class <span class="req">*</span></label><select class="select" id="nd-cls" required disabled><option value="">Select a company first</option></select></div>
       <div class="field"><label for="nd-src">Source <span class="req">*</span></label><select class="select" id="nd-src" required>${OP.options(SOURCES, '', 'Select a source')}</select></div>
-      <div class="field"><label for="nd-prod">Product <span class="req">*</span></label><select class="select" id="nd-prod" required>${OP.options(PRODUCTS, 'Ocean freight')}</select></div>
+      <div class="field"><label for="nd-prod">Product <span class="req">*</span></label><select class="select" id="nd-prod" required>${OP.options(PRODUCTS, 'OneImport')}</select></div>
       <div class="field"><label for="nd-own">Sales owner <span class="req">*</span></label><select class="select" id="nd-own" required>${OP.options(salesUsers().map(u => ({ value: u.id, label: `${u.name} · ${u.role}` })), '', 'Select owner')}</select></div>
       <div class="field full"><label for="nd-note">Note</label><textarea class="textarea" id="nd-note" placeholder="Additional context for this deal"></textarea></div>
     </div>`,
@@ -3940,12 +4029,12 @@ function financeTracker(x) {
       steps = [sent, opened ? ['now', opened[1], opened[2]] : ['now', 'Under review by Finance', 'Waiting for Finance to open the profile'], ['todo', 'Reviewed by Finance', 'Waiting']];
       foot = `<span>You'll be notified when Finance has reviewed the profile.</span><a class="btn btn-sm btn-outline" href="${review}">View customer profile ${OP.icon('chevRight', 15)}</a>`;
     } else if (r.status === 'returned') {
-      pill = OP.chip('Sent back by Finance', 'red');
-      steps = [sent, opened || ['done', 'Under review by Finance', ''], ['bad', 'Reviewed: sent back', `${when(r.reviewedAt, r.reviewedBy)}<br><b>${E(r.comment)}</b>`]];
+      pill = OP.chip('Disqualified by Finance', 'red');
+      steps = [sent, opened || ['done', 'Under review by Finance', ''], ['bad', 'Reviewed: customer disqualified', `${when(r.reviewedAt, r.reviewedBy)}<br><b>${E(r.comment)}</b>`]];
       foot = `<span>Fix what Finance asked for, then send the profile again.</span><button class="btn btn-sm btn-primary" data-act="sendFinance" data-id="${x.id}"${sendGate}>Resend to Finance</button>`;
     } else {
       pill = OP.chip('Reviewed by Finance', 'green', 'check');
-      steps = [sent, opened || ['done', 'Under review by Finance', ''], ['done', 'Reviewed: cleared', `${when(r.reviewedAt, r.reviewedBy)}<br>${E(CLS_LABEL[r.a.cls[0]])}`]];
+      steps = [sent, opened || ['done', 'Under review by Finance', ''], ['done', 'Reviewed: cleared', `${when(r.reviewedAt, r.reviewedBy)}<br>${E(clsLine(x, r))}`]];
       foot = readyForQ(x.id) && isOpen(x)
         ? `<span><b>Ready to move to Qualified.</b></span><button class="btn btn-sm btn-dark" data-act="moveQualified" data-id="${x.id}"${gate(canEdit(), "Your role can't move deals")}>Move to Qualified</button>`
         : `<span>Payment terms checklist cleared.</span><a class="btn btn-sm btn-outline" href="${review}">View review ${OP.icon('chevRight', 15)}</a>`;
@@ -3955,14 +4044,16 @@ function financeTracker(x) {
     <div class="crm-card-h"><div class="card-title">Payment terms checklist</div><div class="row-tight"><span class="crm-lock">${OP.icon('lock', 12)} Read only</span>${pill}</div></div>
     <ol class="crm-ftrack">${steps.map(([st, t, d]) => `<li class="crm-ft-${st}"><span class="crm-ft-dot">${st === 'done' ? OP.icon('check', 12, 3) : st === 'bad' ? '!' : ''}</span><div><b>${t}</b><small>${d}</small></div></li>`).join('')}</ol>
     <div class="crm-ftrack-f">${foot}</div>
-    ${r && r.status === 'cleared' ? `<div class="crm-ck-detail"><div class="kv c2"><div class="crm-full"><div class="k">Customer classification</div><div class="v">${E(CLS_LABEL[r.a.cls[0]])}</div></div></div>
+    ${r && r.status === 'cleared' ? `<div class="crm-ck-detail"><div class="kv c2"><div class="crm-full"><div class="k">Customer classification</div><div class="v">${E(clsLine(x, r))}</div></div></div>
       ${r.finComment ? `<div class="crm-fin-cmt"><b>Finance comment</b>${E(r.finComment)}</div>` : ''}
-      <details class="crm-kyc-all"><summary>View checklist</summary>${checklistSummary(r.a)}</details></div>` : ''}
+      <details class="crm-kyc-all"><summary>View checklist</summary>${checklistSummary(r.a, false, x, r)}</details></div>` : ''}
   </div>`;
 }
-function checklistSummary(a, withCls) {
-  return `${withCls ? `<div class="kv c2" style="margin-top:14px"><div class="crm-full"><div class="k">Customer classification</div><div class="v">${E(CLS_LABEL[a.cls[0]])}</div></div></div>` : ''}
-    ${KYC_SECTIONS.map(sec => `<div class="crm-kyc-grp"><b>${sec.h}</b><ul>${sec.q.flatMap(q => q.opts.filter(o => q.id !== 'cls' || has(a, 'cls', o.v)).map(o => {
+function checklistSummary(a, withCls, x, r) {
+  return `${withCls && x ? `<div class="kv c2" style="margin-top:14px"><div class="crm-full"><div class="k">Customer classification</div><div class="v">${E(clsLine(x, r))}</div></div></div>` : ''}
+    ${KYC_SECTIONS.map((sec, si) => si === 0 ? (x ? `<div class="crm-kyc-grp"><b>${sec.h}</b><ul>
+        <li class="${a.tier ? 'on' : ''}"><span class="crm-bx">${a.tier ? OP.icon('check', 11, 3) : ''}</span><span><b>Customer tier:</b> ${a.tier ? E(tierName(a.tier)) : 'Not recorded'}</span></li></ul></div>` : '')
+      : `<div class="crm-kyc-grp"><b>${sec.h}</b><ul>${sec.q.flatMap(q => q.opts.map(o => {
       const na = o.creditOnly && !isCredit(a), on = has(a, q.id, o.v);
       return `<li class="${on ? 'on' : ''}"><span class="crm-bx">${on ? OP.icon('check', 11, 3) : ''}</span><span>${optText(o)}${na ? ' · not applicable' : ''}</span></li>`;
     })).join('')}</ul></div>`).join('')}`;
@@ -3982,7 +4073,7 @@ ACT.dealMenu = (d, el) => {
     { label: 'Add activity', icon: 'plus', onClick: () => canEdit() ? activityModal({ dealId: x.id }) : OP.toast("Your role can't log activities", 'error') },
     { label: 'Reassign owner', icon: 'user', onClick: () => reassignModal(x) },
     ...(isOpen(x) && (!r || ['returned', 'withdrawn'].includes(r.status) || !r.status) ? [{ label: 'Send to Finance', icon: 'money', onClick: () => canEdit() ? sendFinanceModal(x.id, { stage: 'qualified' }) : OP.toast("Your role can't send deals to Finance", 'error') }] : []),
-    ...(r && r.status !== 'withdrawn' ? [{ label: 'View customer profile review', icon: 'eye', onClick: () => OP.go('finance', 'customers', 'review', x.id) }] : []),
+    ...(r && r.status !== 'withdrawn' ? [{ label: 'View customer profile review', icon: 'eye', onClick: () => OP.go('crm', 'finance', 'review', x.id) }] : []),
     { label: 'View activity log', icon: 'activity', onClick: () => activityLogDrawer(x.id) },
     '-', { label: 'Open company', icon: 'building', onClick: () => OP.go('crm', 'company', x.companyId) },
   ]);
@@ -4209,156 +4300,141 @@ function activityLogDrawer(dealId) {
 }
 
 /* ======================= SEND TO FINANCE (sales) ======================= */
+/* New vs Existing customer, detected by the system: existing = the company has at least one
+   other deal closed as Won with us. Sales no longer picks this — they only pick the payment term. */
+function customerType(x) {
+  const won = D.deals.filter(d => d.companyId === x.companyId && d.id !== x.id && d.stage === 'closed' && d.outcome === 'won').length;
+  const existing = won > 0;
+  const why = existing ? `${won} won deal${won === 1 ? '' : 's'} with OnePort 365` : 'No won deals with OnePort 365 yet';
+  return { key: existing ? 'existing' : 'new', label: existing ? 'Existing customer' : 'New customer', why };
+}
+const TERM_OPTS = [['new', 'Full Payment', 'Full payment before service starts'], ['adv', 'Advance Payment', 'Minimum 90% paid upfront before service'], ['credit', 'Credit Deal', 'Service first, invoice paid within an agreed credit period']];
+
 function sendFinanceModal(dealId, pending = {}) {
   const x = OP.deal(dealId), r = REV[dealId] || {};
   if (!canEdit()) return OP.toast("Your role can't send deals to Finance", 'error');
   const onFile = companyDocs(x.companyId).docs;
   const up = Object.fromEntries(onFile.map(d => [d.did, { name: d.name, size: d.size, type: d.type, url: d.url, onFile: true, dealId: d.dealId, at: d.at, by: d.by }]));
-  let step = 1;
-  const clsOf = root => (root.querySelector('input[name="sf-cls"]:checked') || {}).value;
-  const target = pending.stage || 'qualified';
+  const cust = customerType(x), target = pending.stage || 'qualified';
+  const st = { step: 1, term: r.terms || null, note: r.note || '' };
   OP.modal({
-    title: 'Customer Payment Terms · Qualifying Checklist', size: 'wide', sticky: true,
-    sub: `${x.name} · ${x.id} · Complete before any payment terms are agreed or communicated to the customer.`,
-    body: `<div class="crm-kprog" aria-hidden="true"><span class="on" id="sf-p1"></span><span id="sf-p2"></span><span></span></div>
-      <div class="crm-kstep" id="sf-l">Step 1 of 3 · Customer classification</div>
-      <div id="sf-s1">
-        <h4 class="crm-kh">${KYC_SECTIONS[0].h} <small>(tick one)</small></h4>
-        <div class="crm-ticks" data-q="cls">${KYC_SECTIONS[0].q[0].opts.map(o => `<label class="crm-tick"><input type="checkbox" name="sf-cls" value="${o.v}" ${r.terms === o.v ? 'checked' : ''}><span>${optText(o)}</span></label>`).join('')}</div>
-        <div class="crm-sf-docs" id="sf-docs" hidden></div>
-        ${r.status === 'pending' ? `<div class="crm-callout" style="margin-top:12px">${OP.icon('alert', 16)}<span>Already with Finance since ${OP.fmt.dateLong(r.sentAt)}. Sending again updates the request and emails Finance.</span></div>` : ''}
-        ${r.status === 'returned' ? `<div class="crm-callout crm-callout-bad" style="margin-top:12px">${OP.icon('alert', 16)}<span><b>Finance sent this back:</b> ${E(r.comment)}</span></div>` : ''}
-        <p class="crm-hint">Steps 2 and 3 are completed by Finance. Once you tick one, the customer profile is emailed to Finance to review.</p>
-      </div>
-      <div id="sf-s2" hidden></div>
+    title: 'Send to Finance', size: 'wide', sticky: true,
+    sub: `${x.name} · ${x.id} · Finance confirms the payment terms before the deal moves to ${stageLabel(target === 'won' ? 'qualified' : target)}.`,
+    body: `<div id="sf-s1"></div><div id="sf-s2" hidden></div>
       <div id="sf-err" class="crm-err"></div>`,
-    actions: [{ label: 'Cancel', id: 'sf-back', onClick: (close, root) => { if (step === 1) return close(); step = 1; paint(root); } },
+    actions: [{ label: 'Cancel', id: 'sf-back', onClick: (close, root) => { if (st.step === 1) return close(); st.step = 1; paint(root); } },
       { label: 'Next', kind: 'dark', id: 'sf-next', onClick: (close, root) => {
         const err = root.querySelector('#sf-err');
-        if (step === 1) {
-          const cls = clsOf(root);
-          if (!cls) { root.querySelector('[data-q="cls"]').classList.add('crm-bad'); err.textContent = 'Tick one customer classification to continue.'; return; }
-          const need = DOCS[cls] || [], miss = need.filter(d => !up[d.id]);
-          if (miss.length) { OP.qsa('.crm-doc[data-doc]', root).forEach(el => el.classList.toggle('crm-bad', !up[el.dataset.doc])); err.textContent = `Upload all ${need.length} required documents to continue. Missing: ${miss.map(d => d.t).join(', ')}.`; return; }
-          step = 2; paint(root); return;
+        if (st.step === 1) {
+          if (!st.term) { root.querySelector('.crm-terms').classList.add('crm-bad'); err.textContent = 'Select the payment term for this deal to continue.'; return; }
+          st.step = 2; paint(root); return;
         }
-        const cls = clsOf(root), prev = REV[dealId];
+        const need = DOCS[st.term] || [], miss = need.filter(d => !up[d.id]);
+        if (miss.length) { OP.qsa('.crm-doc[data-doc]', root).forEach(el => el.classList.toggle('crm-bad', !up[el.dataset.doc])); err.textContent = `Upload all ${need.length} required documents to continue. Missing: ${miss.map(d => d.t).join(', ')}.`; return; }
+        st.note = root.querySelector('#sf-n').value.trim();
+        const prev = REV[dealId];
         if (pending.apply) pending.apply();
-        REV[dealId] = { status: 'pending', a: prev && prev.a, sentBy: D.currentUserId, sentAt: nowIso(), from: stageName(x), target, terms: cls,
-          note: root.querySelector('#sf-n').value.trim(), mailedTo: FINANCE_MAIL, docs: Object.fromEntries((DOCS[cls] || []).map(d => [d.id, up[d.id]])) };
+        REV[dealId] = { status: 'pending', a: prev && prev.a, sentBy: D.currentUserId, sentAt: nowIso(), from: stageName(x), target, terms: st.term, customerType: cust.key,
+          note: st.note, mailedTo: FINANCE_MAIL, docs: Object.fromEntries(need.map(d => [d.id, up[d.id]])) };
         const co = OP.company(x.companyId); if (co && co.financeStatus !== 'Approved') co.financeStatus = 'Pending review';
-        const need = DOCS[cls] || [];
-        addHistory(dealId, { t: 'Customer profile emailed to Finance for review', tag: 'Finance review', comment: `Classification: ${CLS_LABEL[cls]} · ${need.length} documents (${need.filter(d => up[d.id].onFile).length} already on file)${pending.comment ? ` · ${pending.comment}` : ''}` });
+        addHistory(dealId, { t: 'Customer profile emailed to Finance for review', tag: 'Finance review', comment: `${cust.label} (detected) · ${TERMS[st.term].t} · ${need.length} documents (${need.filter(d => up[d.id].onFile).length} already on file)${st.note ? ` · Note: ${st.note}` : ''}${pending.comment ? ` · ${pending.comment}` : ''}` });
         x.readyForQualified = false;
         OP.notify({ text: `${x.name} (${x.id}) sent to Finance for a payment terms review.`, href: cpLink('review', dealId) });
-        emitDeal(dealId); close();
-        OP.toast(`Sent to Finance. You'll be notified when ${x.name} is ready for ${stageLabel(target === 'won' ? 'qualified' : target)}`);
-        OP.refresh();
+        emitDeal(dealId); close(); OP.refresh();
+        successModal(need.length);
       } }],
-    onOpen(root) {
-      OP.qsa('input[name="sf-cls"]', root).forEach(i => i.addEventListener('change', () => {
-        if (i.checked) OP.qsa('input[name="sf-cls"]', root).forEach(o => { if (o !== i) o.checked = false; });
-        root.querySelector('[data-q="cls"]').classList.remove('crm-bad'); root.querySelector('#sf-err').textContent = '';
-        docs(root);
-      }));
-      docs(root);
-    },
+    onOpen(root) { paint(root); },
   });
-  function docs(root) {
-    const box = root.querySelector('#sf-docs'), cls = clsOf(root), list = DOCS[cls] || [];
-    box.hidden = !list.length; if (!list.length) { box.innerHTML = ''; return; }
+  function step1(root) {
+    root.querySelector('#sf-s1').innerHTML = `
+      <div class="crm-sf-h"><div class="crm-kh" style="margin:0">Payment term for this deal</div>
+        <span class="chip ${cust.key === 'existing' ? 'chip-green' : 'chip-blue'} crm-cust-pill" title="${E(cust.why)}">${OP.icon(cust.key === 'existing' ? 'check' : 'user', 12, 2.4)}${cust.label}</span></div>
+      <div class="crm-terms" role="radiogroup" aria-label="Payment term">${TERM_OPTS.map(([v, t]) => `<label class="crm-opt"><input type="radio" name="sf-term" value="${v}" ${st.term === v ? 'checked' : ''}><b>${t}</b></label>`).join('')}</div>
+      ${r.status === 'pending' ? `<div class="crm-callout" style="margin-top:12px">${OP.icon('alert', 16)}<span>Already with Finance since ${OP.fmt.dateLong(r.sentAt)}. Sending again updates the request and emails Finance.</span></div>` : ''}
+      ${r.status === 'returned' ? `<div class="crm-callout crm-callout-bad" style="margin-top:12px">${OP.icon('alert', 16)}<span><b>Finance disqualified this customer:</b> ${E(r.comment)}</span></div>` : ''}`;
+    OP.qsa('input[name="sf-term"]', root).forEach(i => i.onchange = () => { st.term = i.value; root.querySelector('.crm-terms').classList.remove('crm-bad'); root.querySelector('#sf-err').textContent = ''; });
+  }
+  function step2(root) {
+    const box = root.querySelector('#sf-s2'), list = DOCS[st.term] || [];
     const nOn = list.filter(d => up[d.id] && up[d.id].onFile).length, nMiss = list.filter(d => !up[d.id]).length;
     box.innerHTML = `<div class="crm-docs-h"><b>Documents required</b><span>${list.length - nMiss} of ${list.length} ready${nOn ? ` · ${nOn} on file` : ''}</span></div>
-      ${nOn ? `<div class="crm-callout crm-callout-ok">${OP.icon('check', 16)}<span>${nMiss ? `${nOn} of these documents are already on file for this customer, so you only need to upload the ${nMiss} missing.` : 'All these documents are already on file for this customer. No need to upload them again.'}</span></div>` : ''}
-      <p class="crm-hint">${{ new: 'Cash Before Service', adv: 'Existing Advance Payment', credit: 'Credit' }[cls]} customers need these documents before Finance can review the profile. PDF, JPG or PNG.</p>
+      <p class="crm-hint">${TERMS[st.term].t} deals need these documents before Finance can review the profile. PDF, JPG or PNG.</p>
       <div class="crm-docs">${list.map(d => { const f = up[d.id]; return `<div class="crm-doc ${f ? 'crm-doc-ok' : ''}" data-doc="${d.id}">
         <span class="crm-doc-ic">${OP.icon(f ? 'check' : 'doc', 15, f ? 2.6 : 1.8)}</span>
-        <div class="crm-doc-tx"><b>${E(d.t)}</b><small>${f ? `${E(f.name)} · ${fileSize(f.size)}${f.onFile ? ` · <span class="green">On file since ${OP.fmt.date(f.at)} (${f.dealId})</span>` : ''}` : 'Not uploaded'}</small></div>
-        <label class="btn btn-sm ${f ? 'btn-outline' : 'btn-dark'}" for="sf-f-${d.id}">${f ? (f.onFile ? 'Upload newer' : 'Replace') : 'Upload'}</label>
-        <input type="file" id="sf-f-${d.id}" data-did="${d.id}" accept=".pdf,.jpg,.jpeg,.png" hidden>
-        ${f && !f.onFile ? `<button type="button" class="link crm-rm" data-rm="${d.id}">Remove</button>` : ''}</div>`; }).join('')}</div>`;
+        <div class="crm-doc-tx"><b>${E(d.t)}</b><small>${f ? E(f.name) : 'Not uploaded'}</small></div>
+        ${f ? `<button type="button" class="btn btn-sm btn-outline" data-view="${d.id}">View</button>` : ''}
+        <label class="btn btn-sm ${f ? 'btn-outline' : 'btn-dark'}" for="sf-f-${d.id}">${f ? 'Update' : 'Upload'}</label>
+        <input type="file" id="sf-f-${d.id}" data-did="${d.id}" accept=".pdf,.jpg,.jpeg,.png" hidden></div>`; }).join('')}</div>
+      <div class="field" style="margin-top:16px"><label for="sf-n">Note to Finance (optional)</label><textarea class="textarea" id="sf-n" rows="3" placeholder="Anything Finance should know about this customer">${E(st.note)}</textarea></div>`;
+    const n = box.querySelector('#sf-n'); n.oninput = () => { st.note = n.value; };
     OP.qsa('input[type=file]', box).forEach(inp => inp.onchange = () => {
       const f = inp.files && inp.files[0]; if (!f) return;
       if (!/\.(pdf|jpe?g|png)$/i.test(f.name)) { root.querySelector('#sf-err').textContent = 'Upload a PDF, JPG or PNG file.'; return; }
       up[inp.dataset.did] = { name: f.name, size: f.size, type: f.type, url: URL.createObjectURL(f) };
-      root.querySelector('#sf-err').textContent = ''; docs(root);
+      root.querySelector('#sf-err').textContent = ''; step2(root);
     });
-    OP.qsa('[data-rm]', box).forEach(b => b.onclick = () => { delete up[b.dataset.rm]; docs(root); });
+    OP.qsa('[data-view]', box).forEach(b => b.onclick = () => {
+      const f = up[b.dataset.view], t = (list.find(o => o.id === b.dataset.view) || {}).t || '';
+      const img = f.url && /^image\//.test(f.type || '');
+      OP.modal({ title: t, sub: f.name,
+        body: img ? `<img src="${f.url}" alt="${E(t)}" style="width:100%;border:1px solid var(--line);border-radius:8px">`
+          : `<div class="crm-doc-preview">${OP.icon('doc', 40, 1.4)}<b>${E(f.name)}</b><span class="t-sub">A preview of this file type isn't available in the prototype.</span></div>`,
+        actions: [{ label: 'Close', kind: 'dark' }] });
+    });
   }
   function paint(root) {
-    const s1 = root.querySelector('#sf-s1'), s2 = root.querySelector('#sf-s2');
     root.querySelector('#sf-err').textContent = '';
-    root.querySelector('#sf-p2').className = step === 2 ? 'on' : '';
-    root.querySelector('#sf-p1').className = step === 2 ? 'done' : 'on';
-    root.querySelector('#sf-back').textContent = step === 1 ? 'Cancel' : 'Back';
-    root.querySelector('#sf-next').textContent = step === 1 ? 'Next' : 'Send to Finance';
-    root.querySelector('#sf-l').textContent = step === 1 ? 'Step 1 of 3 · Customer classification' : 'Review the email to Finance';
-    s1.hidden = step !== 1; s2.hidden = step !== 2;
-    if (step !== 2) return;
-    const cls = clsOf(root), c = coOf(x), ct = ctOf(x);
-    const row = (k, v) => `<tr><th>${k}</th><td>${v || '<span class="muted">Not on file</span>'}</td></tr>`;
-    s2.innerHTML = `<div class="crm-mail"><div class="crm-mail-h"><span>To</span><b>${E(FINANCE_MAIL)}</b><span>Subject</span><b>Payment terms review · ${E(x.name)} · ${x.id}</b></div>
-      <table class="crm-mail-t"><tbody>
-        ${row('Company', E(x.name))}${row('Industry', E(c.industry))}${row('RC number', E(c.rc))}
-        ${row('Contact', E(ct.name || '') + (ct.title ? ` · ${E(ct.title)}` : ''))}${row('Email', E(ct.email))}${row('Phone', E(ct.phone))}
-        ${row('Product', E(x.product))}${row('Deal amount', money(x.amount))}${row('Moving to', E(stageLabel(target === 'won' ? 'qualified' : target)))}
-        ${row('Classification', `<b>${E(CLS_LABEL[cls])}</b> (selected by sales)`)}
-        ${(DOCS[cls] || []).length ? row('Documents', DOCS[cls].map(d => `${E(d.t)} <span class="muted">(${up[d.id].onFile ? 'on file' : E(up[d.id].name)})</span>`).join('<br>')) : ''}
-      </tbody></table></div>
-      <div class="field" style="margin-top:14px"><label for="sf-n">Note to Finance (optional)</label><textarea class="textarea" id="sf-n" placeholder="Anything Finance should know about this customer">${E(r.note || '')}</textarea></div>`;
+    root.querySelector('#sf-back').textContent = st.step === 1 ? 'Cancel' : 'Back';
+    root.querySelector('#sf-next').textContent = st.step === 1 ? 'Next' : 'Send to Finance';
+    root.querySelector('#sf-s1').hidden = st.step !== 1; root.querySelector('#sf-s2').hidden = st.step !== 2;
+    if (st.step === 1) step1(root); else step2(root);
     root.querySelector('.op-modal-body').scrollTop = 0;
+  }
+  function successModal(nDocs) {
+    OP.modal({ size: 'sh-success', sticky: true,
+      body: `<div class="sh-ok">
+        <div class="sh-ok-ico">${OP.icon('check', 30, 2.6)}</div>
+        <h3>Sent to Finance</h3>
+        <p class="sh-ok-id">${E(x.id)} · ${E(x.name)}</p>
+        <div class="sh-ok-card">
+          <div class="sh-ok-t1">${E(cust.label)}</div>
+          <div class="sh-ok-t2">${E(TERMS[st.term].t)}</div>
+          <div class="sh-ok-n">${nDocs} document${nDocs === 1 ? '' : 's'} · emailed to ${E(FINANCE_MAIL)}</div>
+        </div>
+        <p class="crm-hint" style="margin-top:14px">You'll be notified when Finance clears it, so you can move the deal to ${E(stageLabel(target === 'won' ? 'qualified' : target))}.</p>
+      </div>`,
+      actions: [{ label: 'Done', kind: 'primary' }] });
   }
 }
 
 /* ======================= FINANCE · CUSTOMER PROFILES ======================= */
-const REV_STATUS = { pending: 'Awaiting review', review: 'Under review', cleared: 'Cleared', returned: 'Sent back' };
+const REV_STATUS = { pending: 'Awaiting review', review: 'Under review', cleared: 'Cleared', returned: 'Disqualified' };
 const revKey = r => r.status === 'pending' ? (r.openedAt ? 'review' : 'pending') : r.status;
 const REV_ORDER = { pending: 0, review: 0, returned: 1, cleared: 2 };
+const customersWithDocs = () => D.companies.map(c => Object.assign({ company: c }, companyDocs(c.id))).filter(c => c.docs.length).sort((a, b) => b.last.localeCompare(a.last));
 function financePage(root) {
-  OP.setCrumbs([{ label: 'Finance', href: '#finance' }, { label: 'Customer Profiles' }]);
-  root.innerHTML = `
-    <div class="toolbar">
-      <label class="search">${OP.icon('search', 18)}<input class="input" id="cp-q" placeholder="Search customer, deal ID or sales owner" value="${E(ui.fq)}" aria-label="Search customer profiles"></label>
-      <select class="select" id="cp-st" aria-label="Status">${OP.options(Object.entries(REV_STATUS).map(([value, label]) => ({ value, label })), ui.fst, 'All Statuses')}</select>
-      ${canFin() ? '' : `<span class="crm-lock">${OP.icon('lock', 12)} View only · your role can't complete reviews</span>`}
-    </div>
-    <div class="table-wrap crm-cp">
-      <div class="tabs crm-cp-tabs"><span class="tab on">Customer Profiles</span></div>
-      <div id="cp-res"></div>
-    </div>`;
-  const paint = () => {
-    const q = ui.fq.trim().toLowerCase();
-    const all = Object.entries(REV).map(([id, r]) => ({ x: OP.deal(id), r })).filter(o => o.x && o.r.status !== 'withdrawn')
-      .filter(o => (!ui.fst || revKey(o.r) === ui.fst) && (!q || [o.x.id, o.x.name, uname(o.x.ownerId), ctOf(o.x).name].join(' ').toLowerCase().includes(q)))
-      .sort((a, b) => (REV_ORDER[revKey(a.r)] - REV_ORDER[revKey(b.r)]) || (b.r.reviewedAt || b.r.sentAt).localeCompare(a.r.reviewedAt || a.r.sentAt));
-    const pages = Math.max(1, Math.ceil(all.length / ui.fper)); ui.fpage = Math.max(1, Math.min(ui.fpage, pages));
-    const list = all.slice((ui.fpage - 1) * ui.fper, ui.fpage * ui.fper);
-    const ck = r => r.status === 'cleared' ? ['3 of 3 complete', 'green'] : r.status === 'returned' ? ['Sent back', 'red'] : ['1 of 3 · with Finance', 'grey'];
-    root.querySelector('#cp-res').innerHTML = (list.length ? `<table class="tbl crm-cp-tbl">
-      <thead><tr><th>Deal</th><th>Customer</th><th>Sales owner</th><th class="num">Amount</th><th>Payment terms class</th><th>Documents</th><th>Finance checklist</th><th>Sent to Finance</th><th>Status</th><th class="actions">Action</th></tr></thead>
-      <tbody>${list.map(({ x, r }) => { const need = DOCS[r.terms] || [], have = need.filter(d => (r.docs || {})[d.id]).length, k = revKey(r), open = k === 'pending' || k === 'review';
-        return `<tr class="click" tabindex="0" data-href="${cpLink('review', x.id)}">
-        <td class="nowrap"><span class="t-main">${x.id}</span></td>
-        <td><div class="strong">${E(x.name)}</div><div class="t-sub">${E(ctOf(x).name || '—')} · ${E(x.product)}</div></td>
-        <td>${OP.who(x.ownerId)}</td><td class="num gold strong">${money(x.amount)}</td>
-        <td>${r.terms ? `<div>${E(TERMS[r.terms].t)}</div><div class="t-sub">${E(r.termsNote || TERMS[r.terms].d)}</div>` : '—'}</td>
-        <td><a class="link nowrap" href="${cpLink('docs', x.companyId)}">${have} of ${need.length} uploaded</a></td>
-        <td>${OP.chip(ck(r)[0], ck(r)[1])}</td>
-        <td class="nowrap tnum">${OP.fmt.date(r.sentAt)}<div class="t-sub">${E(uname(r.sentBy))}</div></td>
-        <td>${OP.chip(REV_STATUS[k], { pending: 'gold', review: 'gold', cleared: 'green', returned: 'red' }[k], k === 'cleared' ? 'check' : '')}</td>
-        <td class="actions"><a class="btn btn-sm ${open && canFin() ? 'btn-primary' : 'btn-outline'}" href="${cpLink('review', x.id)}">${open && canFin() ? 'Review' : 'View'}</a></td></tr>`; }).join('')}</tbody></table>`
-      : `<div class="empty"><div class="e-ico">${OP.icon('check', 22)}</div><h3>No customer profiles match</h3><p>Profiles appear here when sales moves a deal toward Qualified.</p></div>`)
-      + `<div class="tbl-foot"><div class="row-tight">Showing <select class="select crm-per" id="cp-per" aria-label="Items per page">${OP.options([10, 20, 50], ui.fper)}</select> items per page</div>
-        <div class="row-tight"><span>${ui.fpage} of ${pages} page${pages === 1 ? '' : 's'}</span><div class="pager"><button id="cp-prev" aria-label="Previous page" ${ui.fpage <= 1 ? 'disabled' : ''}>${OP.icon('chevLeft', 14)}</button><button id="cp-next" aria-label="Next page" ${ui.fpage >= pages ? 'disabled' : ''}>${OP.icon('chevRight', 14)}</button></div></div></div>`;
-    root.querySelector('#cp-per').onchange = e => { ui.fper = +e.target.value; ui.fpage = 1; paint(); };
-    root.querySelector('#cp-prev').onclick = () => { ui.fpage--; paint(); };
-    root.querySelector('#cp-next').onclick = () => { ui.fpage++; paint(); };
-  };
-  const q = root.querySelector('#cp-q');
-  q.addEventListener('input', OP.debounce(() => { ui.fq = q.value; ui.fpage = 1; paint(); }, 120));
-  root.querySelector('#cp-st').onchange = e => { ui.fst = e.target.value; ui.fpage = 1; paint(); };
-  paint();
+  /* Finance table: Pending | Cleared | Rejected, same columns on every tab */
+  const rows = Object.entries(REV).map(([id, r]) => ({ x: OP.deal(id), r })).filter(o => o.x && o.r.status !== 'withdrawn');
+  const by = st => rows.filter(o => o.r.status === st);
+  if (!['pending', 'cleared', 'returned'].includes(ui.ftab)) ui.ftab = 'pending';
+  const tabs = [['pending', 'Pending', by('pending').length], ['cleared', 'Cleared', by('cleared').length], ['returned', 'Disqualified', by('returned').length]];
+  const list = by(ui.ftab).sort((a, b) => (b.r.reviewedAt || b.r.sentAt).localeCompare(a.r.reviewedAt || a.r.sentAt));
+  const ctype = (x, r) => (r.customerType || customerType(x).key) === 'existing' ? 'Existing' : 'New';
+  const status = r => r.status === 'cleared' ? OP.chip('Cleared', 'green', 'check') : r.status === 'returned' ? OP.chip('Disqualified', 'red') : OP.chip(r.openedAt ? 'Under review' : 'Pending', 'gold');
+  root.innerHTML = `${tabsHtml('finance')}
+    <div class="crm-fin-head"><div><div class="section-title" style="margin:0">Customer profile reviews</div><div class="t-sub">Sales sends a deal here before it moves to Qualified. Finance checks the profile, completes the payment terms checklist, and the deal can move on.</div></div>
+      ${canFin() ? '' : `<span class="crm-lock">${OP.icon('lock', 12)} View only · your role can't complete reviews</span>`}</div>
+    <div class="seg light crm-fseg" role="tablist">${tabs.map(([k, l, n]) => `<button type="button" role="tab" aria-selected="${ui.ftab === k}" class="${ui.ftab === k ? 'on' : ''}" data-act="ftab" data-k="${k}">${l} <span class="crm-cnt">${n}</span></button>`).join('')}</div>
+    ${list.length ? `<div class="table-wrap"><table class="tbl">
+      <thead><tr><th>Deal ID</th><th>Company</th><th>Customer type</th><th>Payment term</th><th>Product</th><th class="num">Amount</th><th>Status</th></tr></thead>
+      <tbody>${list.map(({ x, r }) => `<tr class="click" tabindex="0" data-href="${OP.link('crm', 'finance', 'review', x.id)}">
+        <td class="nowrap"><span class="t-main">${x.id}</span></td><td class="strong">${E(x.name)}</td>
+        <td>${OP.chip(ctype(x, r), ctype(x, r) === 'Existing' ? 'green' : 'blue')}</td>
+        <td>${r.terms ? E(TERMS[r.terms].t) : '—'}</td><td>${E(x.product)}</td>
+        <td class="num gold strong">${money(x.amount)}</td><td>${status(r)}</td></tr>`).join('')}</tbody></table></div>`
+      : emptyCard('check', { pending: 'Nothing pending', cleared: 'Nothing cleared yet', returned: 'Nothing disqualified' }[ui.ftab], ui.ftab === 'pending' ? 'Deals appear here when sales sends them to Finance before Qualified.' : 'Reviewed deals show up here.')}`;
 }
+ACT.ftab = d => { ui.ftab = d.k; OP.go('crm', 'finance'); };
 const emptyCard = (ic, t, p) => `<div class="card"><div class="empty"><div class="e-ico">${OP.icon(ic, 22)}</div><h3>${E(t)}</h3><p>${E(p)}</p></div></div>`;
 
 function reviewPage(root, x) {
@@ -4368,50 +4444,62 @@ function reviewPage(root, x) {
     Object.assign(r, { openedAt: nowIso(), openedBy: D.currentUserId });
     addHistory(x.id, { t: 'Finance opened the customer profile for review', tag: 'Under review' });
   }
-  OP.setCrumbs([{ label: 'Finance', href: '#finance' }, { label: 'Customer Profiles', href: CP_HOME }, { label: x.name }]);
+  OP.setCrumbs([{ label: 'CRM', href: '#crm' }, { label: 'Finance review', href: '#crm--finance' }, { label: x.name }]);
   const c = coOf(x), ct = ctOf(x);
   const past = D.deals.filter(d => d.companyId === x.companyId && d.id !== x.id), won = past.filter(d => d.outcome === 'won');
   const histTxt = past.length ? `${past.length} other deal${past.length === 1 ? '' : 's'} · ${won.length} won${won.length ? ` (${money(won.reduce((a, d) => a + d.amount, 0))})` : ''}` : 'No previous deals with OnePort365';
   const kv = (k, v, full) => `<div class="${full ? 'crm-full' : ''}"><div class="k">${k}</div><div class="v">${v || '<span class="muted">Not on file</span>'}</div></div>`;
   const secH = (ic, t) => `<div class="crm-sec-h"><span class="crm-sec-ic">${OP.icon(ic, 16)}</span><div class="card-title" style="margin:0">${t}</div></div>`;
+  const ctype = r.customerType ? (r.customerType === 'existing' ? 'Existing customer' : 'New customer') : customerType(x).label;
+  const sub = (t, first) => `<div class="crm-bi-sub ${first ? 'first' : ''}">${t}</div>`;
+  const cell = (k, v) => `<div class="crm-rh-cell"><div class="k">${k}</div><div class="v">${v}</div></div>`;
   root.innerHTML = `
-    <a class="back" href="${CP_HOME}">${OP.icon('arrowLeft', 16)} Back to customer profiles</a>
-    <div class="card card-pad crm-rv-head">
-      <div><h1 class="crm-h1">${E(x.name)}</h1>
-        <div class="crm-dh-chips"><a class="chip chip-grey chip-sq" href="${OP.link('crm', 'deal', x.id)}">${x.id}</a>${revStatusChip(r)}${clsChip(x.cls)}</div>
-        <div class="crm-rv-meta"><span>Sent by <b>${E(uname(r.sentBy))}</b> · ${OP.fmt.dateTime(r.sentAt)}</span><span>Moving from ${E(r.from)} to ${E(stageLabel(r.target && r.target !== 'won' ? r.target : 'qualified'))}</span>${r.mailedTo ? `<span>Emailed to ${E(r.mailedTo)}</span>` : ''}
-          ${r.reviewedAt ? `<span>${r.status === 'cleared' ? 'Cleared' : 'Sent back'} by <b>${E(uname(r.reviewedBy))}</b> · ${OP.fmt.dateLong(r.reviewedAt)}</span>` : ''}</div></div>
-      <a class="btn btn-outline" href="${OP.link('crm', 'deal', x.id)}">Open deal ${OP.icon('chevRight', 16)}</a>
-    </div>
-    ${r.note ? `<div class="crm-callout crm-callout-info" style="margin-bottom:20px">${OP.icon('message', 16)}<span><b>Note from sales:</b> ${E(r.note)}</span></div>` : ''}
-    <div class="crm-grid2 crm-grid2-rv">
-      <div class="stack">
-        <div class="card card-pad">${secH('building', 'Company profile')}<div class="kv c2">
-          ${kv('Company name', `<a class="link" href="${OP.link('crm', 'company', x.companyId)}">${E(x.name)}</a>`, 1)}${kv('Industry', E(c.industry))}${kv('Customer class', clsChip(x.cls))}
-          ${kv('RC number', E(c.rc))}${kv('Tax ID (TIN)', E(c.tin))}${kv('Registered address', E(c.address), 1)}
-          ${kv('Website', c.web ? E(c.web) : '')}${kv('Customer history', E(histTxt))}</div></div>
-        <div class="card card-pad">${secH('user', 'Contact details')}<div class="kv c2">
-          ${kv('Contact person', E(ct.name))}${kv('Role', E(ct.title))}${kv('Email', ct.email ? `<a class="link" href="mailto:${E(ct.email)}">${E(ct.email)}</a>` : '')}${kv('Phone', ct.phone ? `<a class="link" href="tel:${E(ct.phone.replace(/\s/g, ''))}">${E(ct.phone)}</a>` : '')}
-          <div class="crm-full"><div class="k">Sales owner</div><div class="crm-owner">${OP.avatar(x.ownerId, 'av-md')}<div><b>${E(uname(x.ownerId))}</b><small>${E((OP.user(x.ownerId) || {}).role || '')}</small></div></div></div></div></div>
-        <div class="card card-pad">${secH('box', 'Product details')}<div class="kv c2">
-          ${kv('Product type', E(x.product))}${kv('Deal amount', `<span class="gold strong tnum">${money(x.amount)}</span>`)}
-          ${x.route ? kv('Route', E(x.route)) : ''}${x.volume ? kv('Volume', E(x.volume)) : ''}
-          ${kv('Requested terms', r.terms ? E(TERMS[r.terms].t) + (r.termsNote ? ` · ${E(r.termsNote)}` : '') : '')}</div></div>
-        ${docsPanel(x, r)}
+    <a class="back" href="#crm--finance">${OP.icon('arrowLeft', 16)} Back to customer reviews</a>
+    <div class="card crm-rh">
+      <div class="crm-rh-row">
+        <div><div class="crm-rh-id"><h1>${E(x.name)}</h1>${revStatusChip(r)}</div><div class="crm-rh-sub">${x.id}</div></div>
+        <a class="btn btn-outline btn-sm" href="${OP.link('crm', 'deal', x.id)}">Open deal ${OP.icon('chevRight', 15)}</a>
       </div>
+      <div class="crm-rh-strip">
+        ${cell('Customer type', E(ctype))}
+        ${cell('Company class', E(x.cls || '—'))}
+        ${cell('Product', E(x.product || '—'))}
+        ${cell('Amount', `<span class="gold tnum">${money(x.amount)}</span>`)}
+        ${cell('Payment term', r.terms ? E(TERMS[r.terms].t) : '—')}
+      </div>
+      <details class="crm-rh-more"><summary><span class="crm-rh-c">View more details</span><span class="crm-rh-o">Hide details</span>${OP.icon('chevDown', 15)}</summary>
+        <div class="crm-rh-body">
+          ${sub('Company', 1)}<div class="kv c3">
+            ${kv('Industry', E(c.industry))}${kv('RC number', E(c.rc))}${kv('Tax ID (TIN)', E(c.tin))}
+            ${kv('Registered address', E(c.address))}${kv('Website', c.web ? E(c.web) : '')}${kv('Customer history', E(histTxt))}</div>
+          ${sub('Contact')}<div class="kv c3">
+            ${kv('Contact person', E(ct.name))}${kv('Role', E(ct.title))}
+            ${kv('Email', ct.email ? `<a class="link" href="mailto:${E(ct.email)}">${E(ct.email)}</a>` : '')}${kv('Phone', ct.phone ? `<a class="link" href="tel:${E(ct.phone.replace(/\s/g, ''))}">${E(ct.phone)}</a>` : '')}
+            <div><div class="k">Sales owner</div><div class="crm-owner">${OP.avatar(x.ownerId, 'av-md')}<div><b>${E(uname(x.ownerId))}</b><small>${E((OP.user(x.ownerId) || {}).role || '')}</small></div></div></div></div>
+          ${sub('Deal')}<div class="kv c3">
+            ${x.route ? kv('Route', E(x.route)) : ''}${x.volume ? kv('Volume', E(x.volume)) : ''}
+            ${kv('Sent by', `${E(uname(r.sentBy))} · ${OP.fmt.dateTime(r.sentAt)}`)}${kv('Moving', `${E(r.from)} → ${E(stageLabel(r.target && r.target !== 'won' ? r.target : 'qualified'))}`)}
+            ${r.reviewedAt ? kv(r.status === 'cleared' ? 'Cleared by' : 'Disqualified by', `${E(uname(r.reviewedBy))} · ${OP.fmt.dateLong(r.reviewedAt)}`) : ''}
+            ${r.note ? kv('Note from sales', E(r.note), 1) : ''}</div>
+        </div></details>
+    </div>
+    <div class="crm-rv-cols">
       <div class="card card-pad crm-ck-panel" id="crm-ck">${checklistPanel(x, r, !fin)}</div>
+      ${docsPanel(x, r)}
     </div>`;
   if (fin && r.status === 'pending') bindChecklist(root, x, r);
 }
 function docsPanel(x, r) {
-  const list = DOCS[r.terms] || []; if (!list.length) return '';
-  const docs = r.docs || {};
-  return `<div class="card card-pad"><div class="crm-sec-h"><span class="crm-sec-ic">${OP.icon('doc', 16)}</span><div class="card-title" style="margin:0">Documents</div>
-    <a class="btn btn-sm btn-outline" style="margin-left:auto" href="${cpLink('docs', x.companyId)}">All customer documents ${OP.icon('chevRight', 14)}</a></div>
-    <div class="crm-docs">${list.map(d => { const f = docs[d.id]; return `<div class="crm-doc ${f ? 'crm-doc-ok' : 'crm-doc-miss'}">
+  const list = DOCS[r.terms] || [], docs = r.docs || {};
+  const others = companyDocs(x.companyId).docs.filter(d => !list.some(o => o.id === d.did));
+  const row = (t, f, view) => `<div class="crm-doc ${f ? 'crm-doc-ok' : 'crm-doc-miss'}">
       <span class="crm-doc-ic">${OP.icon(f ? 'check' : 'alert', 15, f ? 2.6 : 1.8)}</span>
-      <div class="crm-doc-tx"><b>${E(d.t)}</b><small>${f ? `${E(f.name)} · ${fileSize(f.size)}${f.onFile ? ` · <span class="green">On file since ${OP.fmt.date(f.at)} (${f.dealId})</span>` : ''}` : 'Not uploaded'}</small></div>
-      ${f ? `<button class="btn btn-sm btn-outline" data-act="viewDoc" data-id="${x.id}" data-doc="${d.id}">View</button>` : ''}</div>`; }).join('')}</div></div>`;
+      <div class="crm-doc-tx"><b>${E(t)}</b><small>${f ? E(f.name) : 'Not uploaded'}</small></div>
+      ${f ? view : ''}</div>`;
+  return `<div class="card card-pad crm-rv-docs"><div class="crm-sec-h"><span class="crm-sec-ic">${OP.icon('doc', 16)}</span><div class="card-title" style="margin:0">Documents</div></div>
+    <div class="crm-docs">${list.map(d => row(d.t, docs[d.id], `<button class="btn btn-sm btn-outline" data-act="viewDoc" data-id="${x.id}" data-doc="${d.id}">View</button>`)).join('') || '<p class="crm-hint">No documents required for this payment term.</p>'}</div>
+    ${others.length ? `<div class="crm-bi-sub">Other documents on file</div><div class="crm-docs">${others.map(d => row(d.t, d, `<button class="btn btn-sm btn-outline" data-act="viewDoc" data-id="${d.dealId}" data-doc="${d.did}">View</button>`)).join('')}</div>` : ''}
+  </div>`;
 }
 ACT.viewDoc = d => {
   const r = REV[d.id], f = r.docs[d.doc], t = ((DOCS[r.terms] || []).find(o => o.id === d.doc) || {}).t || d.doc;
@@ -4421,101 +4509,93 @@ ACT.viewDoc = d => {
       : `<div class="crm-doc-preview">${OP.icon('doc', 40, 1.4)}<b>${E(f.name)}</b><span class="t-sub">A preview of this file type isn't available in the prototype.</span></div>`,
     actions: [{ label: 'Close', kind: 'dark' }] });
 };
+function sectionA(x, r, a, editable) {
+  const tiers = `
+    <div class="crm-tiers" data-q="tier" role="radiogroup" aria-label="Customer tier">${TIERS.map(([v, t, h]) => `<label class="crm-opt crm-tier"><input type="radio" name="k-tier" value="${v}" ${a.tier === v ? 'checked' : ''} ${editable ? '' : 'disabled'}><div><b>${t}</b><span>${h}</span></div></label>`).join('')}</div>`;
+  return `<div class="crm-kyc-locked"><h4 class="crm-kh">A. Customer classification <small>(${editable ? 'select one' : 'Finance selects one'})</small></h4>${tiers}</div>`;
+}
 function checklistPanel(x, r, ro) {
-  const head = `<div class="crm-ckh"><h3>Customer Payment Terms · Qualifying Checklist</h3><p><i>Complete before any payment terms are agreed or communicated to the customer.</i></p></div>`;
+  const head = `<div class="crm-ckh"><h3>Qualification process</h3><p>Customer Payment Terms · Qualifying Checklist. <i>Complete before any payment terms are agreed or communicated to the customer.</i></p></div>`;
   if (r.status === 'cleared') return `${head}
     <div class="crm-ck-stat">${OP.chip(`Cleared · sales notified${r.used ? '' : ': ready for Qualified'}`, 'green', 'check')}<span class="t-sub">${E(uname(r.reviewedBy))} · ${OP.fmt.dateTime(r.reviewedAt)}</span></div>
     ${r.finComment ? `<div class="crm-fin-cmt"><b>Finance comment</b>${E(r.finComment)}</div>` : ''}
-    ${checklistSummary(r.a, true)}`;
+    ${checklistSummary(r.a, false, x, r)}`;
   if (r.status === 'returned') return `${head}
-    <div class="crm-callout crm-callout-bad" style="margin-top:18px">${OP.icon('alert', 16)}<span><b>Sent back to sales:</b> ${E(r.comment)}<br>${ro ? 'Fix what Finance asked for, then resend from the deal page.' : 'The checklist reopens here when sales sends the deal again.'}</span></div>`;
+    <div class="crm-callout crm-callout-bad" style="margin-top:18px">${OP.icon('alert', 16)}<span><b>Customer disqualified:</b> ${E(r.comment)}<br>${ro ? 'Fix what Finance asked for, then resend from the deal page.' : 'The checklist reopens here when sales sends the deal again.'}</span></div>`;
   const a = Object.assign({}, r.a || {}, r.terms ? { cls: [r.terms] } : {}, { clr: [] });
   const A0 = KYC_SECTIONS[0];
   if (ro) return `${head}
     <div class="crm-ck-stat">${OP.chip('With Finance', 'gold')}<span class="crm-lock">${OP.icon('lock', 12)} Read only</span></div>
-    <div class="crm-kyc-grp"><b>${A0.h}</b><ul>${A0.q[0].opts.filter(o => has(a, 'cls', o.v)).map(o => `<li class="on"><span class="crm-bx">${OP.icon('check', 11, 3)}</span><span>${optText(o)}</span></li>`).join('')}</ul></div>
+    ${sectionA(x, r, a, false)}
     ${FIN_STEPS.map(si => { const sec = KYC_SECTIONS[si]; return `<div class="crm-kyc-grp"><b>${sec.h}</b><ul>${sec.q.flatMap(q => q.opts.map(o => `<li><span class="crm-bx"></span><span>${optText(o)}</span></li>`)).join('')}</ul></div>`; }).join('')}
     <div class="crm-callout" style="margin-top:18px">${OP.icon('info', 16)}<span>Finance completes steps B and C. Sales is notified when the deal is ready to move to Qualified.</span></div>`;
   return `${head}
-    <div class="crm-kprog" aria-hidden="true">${FIN_STEPS.map((_, i) => `<span data-p="${i}"></span>`).join('')}</div>
-    <div class="crm-kstep" id="k-stepl"></div>
-    <div class="crm-kyc-locked"><h4 class="crm-kh">${A0.h} <small>· completed by sales</small><span class="crm-lock" style="margin-left:auto">${OP.icon('lock', 12)} Read only</span></h4>
-      <div class="crm-ticks">${A0.q[0].opts.filter(o => has(a, 'cls', o.v)).map(o => `<label class="crm-tick"><input type="checkbox" name="k-cls" value="${o.v}" checked disabled><span>${optText(o)}</span></label>`).join('')}</div>
-      <p class="crm-hint">Selected by ${E(uname(r.sentBy))}.</p></div>
-    <div class="crm-ckb">${FIN_STEPS.map((si, i) => { const sec = KYC_SECTIONS[si]; return `<div class="crm-kyc-sec" data-step="${i}" hidden><h4 class="crm-kh">${sec.h}${sec.hint ? ` <small>(${sec.hint.toLowerCase()})</small>` : ''}</h4>
+    <div id="k-secA">${sectionA(x, r, a, true)}</div>
+    <div class="crm-ckb">${FIN_STEPS.map((si, i) => { const sec = KYC_SECTIONS[si]; return `<div class="crm-kyc-sec" data-step="${i}"><h4 class="crm-kh">${sec.h}${sec.hint ? ` <small>(${sec.hint.toLowerCase()})</small>` : ''}</h4>
       ${sec.q.map(q => `<div class="crm-ticks" data-q="${q.id}">${q.opts.map(o => `<label class="crm-tick" data-v="${o.v}"><input type="checkbox" name="k-${q.id}" value="${o.v}" ${has(a, q.id, o.v) ? 'checked' : ''}>
         <span>${optText(o)}${o.creditOnly ? '<em class="crm-na">Not applicable: customer is not a credit customer</em>' : ''}</span></label>`).join('')}</div>`).join('')}
-      ${i === FIN_STEPS.length - 1 ? `<div class="field" style="margin-top:16px"><label for="k-cmt">Comment for sales (optional)</label><textarea class="textarea" id="k-cmt" placeholder="e.g. Approved for 30-day credit up to $10,000. Review again after 3 shipments.">${E(r.finComment || '')}</textarea></div>` : ''}</div>`; }).join('')}</div>
+      </div>`; }).join('')}</div>
     <div class="crm-err" id="k-err"></div>
     <div class="crm-ckf">
-      <button class="btn btn-danger-outline btn-sm" id="k-ret">Send back to sales</button><span class="spacer"></span>
-      <button class="btn btn-outline" id="k-back">Back</button>
-      <button class="btn btn-dark" id="k-next">Next</button>
+      <button class="btn btn-danger-outline btn-sm" id="k-ret">Disqualify this customer</button><span class="spacer"></span>
+      <button class="btn btn-dark" id="k-next">${OP.icon('check', 16)}Clear customer</button>
     </div>`;
 }
 function bindChecklist(root, x, r) {
   const panel = root.querySelector('#crm-ck');
-  let step = 0;
   const credit = has(Object.assign({}, r.a, { cls: [r.terms] }), 'cls', 'credit');
   const dd = panel.querySelector('.crm-tick[data-v="dd"]');
   if (dd) { dd.classList.toggle('crm-off', !credit); const b = dd.querySelector('input'); b.disabled = !credit; if (!credit) b.checked = false; }
-  const read = () => { const a = { cls: [r.terms] }; KYC_Q.slice(1).forEach(q => { a[q.id] = OP.qsa(`input[name="k-${q.id}"]:checked`, panel).map(i => i.value); }); return a; };
-  const show = (i, focus) => {
-    step = i;
-    OP.qsa('[data-step]', panel).forEach(el => el.hidden = +el.dataset.step !== i);
-    OP.qsa('[data-p]', panel).forEach(el => el.className = +el.dataset.p < i ? 'done' : +el.dataset.p === i ? 'on' : '');
-    panel.querySelector('#k-stepl').textContent = `Finance step ${i + 1} of ${FIN_STEPS.length} · ${KYC_SECTIONS[FIN_STEPS[i]].t}`;
-    panel.querySelector('#k-back').hidden = i === 0;
-    panel.querySelector('#k-next').textContent = i < FIN_STEPS.length - 1 ? 'Next' : 'Clear and notify sales';
-    panel.querySelector('#k-err').textContent = '';
-    if (focus) { const f = panel.querySelector(`[data-step="${i}"] input:not(:disabled)`); if (f) f.focus({ preventScroll: true }); }
-  };
-  panel.querySelector('#k-back').onclick = () => { if (step > 0) show(step - 1, true); };
+  const read = () => { const a = { cls: [r.terms], tier: (panel.querySelector('input[name="k-tier"]:checked') || {}).value || null }; KYC_Q.slice(1).forEach(q => { a[q.id] = OP.qsa(`input[name="k-${q.id}"]:checked`, panel).map(i => i.value); }); return a; };
+  panel.addEventListener('change', e => { const g = e.target.closest('[data-q]'); if (g) g.classList.remove('crm-bad'); if (!panel.querySelector('.crm-bad')) panel.querySelector('#k-err').textContent = ''; });
   panel.querySelector('#k-next').onclick = () => {
-    const sec = KYC_SECTIONS[FIN_STEPS[step]], a = read();
+    const a = read();
     OP.qsa('.crm-bad', panel).forEach(f => f.classList.remove('crm-bad'));
-    let msg = '';
-    sec.q.forEach(q => {
+    const issues = [];
+    if (!a.tier) { issues.push('select the customer tier (Section A)'); panel.querySelector('[data-q="tier"]').classList.add('crm-bad'); }
+    FIN_STEPS.map(si => KYC_SECTIONS[si]).flatMap(sec => sec.q).forEach(q => {
       const need = q.opts.filter(o => !(o.creditOnly && !isCredit(a))).map(o => o.v), got = a[q.id] || [];
       if (q.all && need.some(v => !got.includes(v))) {
-        msg = q.id === 'clr' ? 'Tick the clearance box to confirm service may proceed.' : `Tick all ${need.length} applicable requirements to continue. ${need.filter(v => !got.includes(v)).length} still unticked.`;
+        issues.push(q.id === 'clr' ? 'tick the clearance box (Section C)' : `tick all ${need.length} applicable requirements in Section B (${need.filter(v => !got.includes(v)).length} unticked)`);
         panel.querySelector(`[data-q="${q.id}"]`).classList.add('crm-bad');
       }
     });
-    if (msg) { panel.querySelector('#k-err').textContent = msg; return; }
-    if (step < FIN_STEPS.length - 1) return show(step + 1, true);
+    if (issues.length) { panel.querySelector('#k-err').textContent = `To clear this customer, ${issues.join('; ')}.`; const bad = panel.querySelector('.crm-bad'); if (bad) bad.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    OP.modal({ title: 'Clear this customer', sub: `${x.name} · ${x.id}`,
+      body: `<div class="field"><label for="k-cmt">Note for sales (optional)</label><textarea class="textarea" id="k-cmt" placeholder="e.g. Approved for 30-day credit up to $10,000. Review again after 3 shipments.">${E(r.finComment || '')}</textarea></div>`,
+      actions: [{ label: 'Cancel' }, { label: 'Clear customer', kind: 'primary', onClick: (close, m) => { const cmt = m.querySelector('#k-cmt').value.trim(); close(); clearIt(a, cmt); } }] });
+  };
+  const clearIt = (a, cmt) => {
     /* clear: sales owner is told the deal is ready to move to Qualified */
     const inQ = x.stage === 'qualified' && isOpen(x);
-    const cmt = (panel.querySelector('#k-cmt') || {}).value?.trim() || '';
     Object.assign(r, { status: 'cleared', a, reviewedBy: D.currentUserId, reviewedAt: nowIso(), used: inQ, finComment: cmt });
     const co = OP.company(x.companyId); if (co) { co.financeStatus = 'Approved'; co.creditTerms = r.terms === 'credit' ? (r.termsNote || 'Credit terms') : TERMS[r.terms].t; }
     x.readyForQualified = !inQ;
-    addHistory(x.id, { t: 'Finance cleared the payment terms checklist', tag: 'Cleared', tagCls: 'won', comment: cmt || `${CLS_LABEL[r.terms]}. ${inQ ? 'Deal is already in Qualified.' : 'Sales notified: ready to move to Qualified.'}` });
+    addHistory(x.id, { t: 'Finance cleared the payment terms checklist', tag: 'Cleared', tagCls: 'won', comment: cmt || `${clsLine(x, r)}. ${inQ ? 'Deal is already in Qualified.' : 'Sales notified: ready to move to Qualified.'}` });
     OP.notify({ text: inQ ? `${x.name} (${x.id}) cleared by Finance.` : `${x.name} is ready to move to Qualified. Finance cleared ${x.id}.`, href: OP.link('crm', 'deal', x.id) });
     emitDeal(x.id);
     OP.toast(`Cleared. ${uname(x.ownerId)} notified that ${x.id} is ready for Qualified`); OP.refresh(); OP._renderRail && OP._renderRail();
   };
   panel.querySelector('#k-ret').onclick = () => OP.modal({
-    title: 'Send back to sales', sub: `${x.name} · ${x.id}`,
-    body: `<div class="field"><label for="ret-c">What does sales need to fix? <span class="req">*</span></label><textarea class="textarea" id="ret-c" required placeholder="e.g. The tax clearance certificate has expired. Upload the 2026 TCC."></textarea></div>`,
-    actions: [{ label: 'Cancel' }, { label: 'Send back', kind: 'danger', onClick: (close, m) => {
+    title: 'Disqualify this customer', sub: `${x.name} · ${x.id}`,
+    body: `<div class="field"><label for="ret-c">Reason for disqualifying <span class="req">*</span></label><textarea class="textarea" id="ret-c" required placeholder="e.g. The tax clearance certificate has expired. Upload the 2026 TCC."></textarea></div>`,
+    actions: [{ label: 'Cancel' }, { label: 'Disqualify', kind: 'danger', onClick: (close, m) => {
       if (!OP.validate(m)) return;
       const cm = m.querySelector('#ret-c').value.trim();
       Object.assign(r, { status: 'returned', comment: cm, reviewedBy: D.currentUserId, reviewedAt: nowIso() });
-      addHistory(x.id, { t: 'Finance sent the profile back to sales', tag: 'Sent back', tagCls: 'bad', comment: cm });
-      OP.notify({ text: `Finance sent ${x.name} (${x.id}) back: ${cm}`, href: OP.link('crm', 'deal', x.id) });
-      emitDeal(x.id); close(); OP.toast(`Sent back to ${uname(x.ownerId)}`); OP.refresh(); OP._renderRail && OP._renderRail();
+      addHistory(x.id, { t: 'Finance disqualified the customer', tag: 'Disqualified', tagCls: 'bad', comment: cm });
+      OP.notify({ text: `Finance disqualified ${x.name} (${x.id}): ${cm}`, href: OP.link('crm', 'deal', x.id) });
+      emitDeal(x.id); close(); OP.toast(`${x.name} disqualified. ${uname(x.ownerId)} notified`); OP.refresh(); OP._renderRail && OP._renderRail();
     } }],
   });
-  show(0, false);
 }
 
 function docsPage(root, co) {
   const c = companyDocs(co.id);
-  OP.setCrumbs([{ label: 'Finance', href: '#finance' }, { label: 'Customer Profiles', href: CP_HOME }, { label: `${co.name} documents` }]);
+  OP.setCrumbs([{ label: 'CRM', href: '#crm' }, { label: 'Finance review', href: '#crm--finance' }, { label: `${co.name} documents` }]);
   const need = DOCS[c.cls] || [];
   const order = d => { const i = need.findIndex(o => o.id === d.did); return i < 0 ? 99 : i; };
-  root.innerHTML = `<a class="back" href="${CP_HOME}">${OP.icon('arrowLeft', 16)} Back to customer profiles</a>
+  root.innerHTML = `<a class="back" href="#crm--finance" data-act="ftab" data-k="pending">${OP.icon('arrowLeft', 16)} Back to customer reviews</a>
     <div class="card card-pad crm-rv-head"><div><h1 class="crm-h1">${E(co.name)}</h1>
       <div class="crm-dh-chips">${c.deals.map(id => `<a class="chip chip-grey chip-sq" href="${cpLink('review', id)}" title="Open review for ${id}">${id}</a>`).join('')}${finChip(co.financeStatus)}</div>
       <div class="crm-rv-meta">${[co.industry, co.rc, c.cls ? CLS_LABEL[c.cls] : ''].filter(Boolean).map(s => `<span>${E(s)}</span>`).join('')}</div></div>
@@ -6483,6 +6563,7 @@ function rfqCombination(r, s){
   return { id, label, rfqId: r.id, F, H, C, mode, route, car: k === 'roro', kind:k, where };
 }
 SH.rfqCombination = (s) => { const r = rfqForShipment(s); return r ? rfqCombination(r, s) : null; };
+SH.rfqCombinationOf = rfqCombination;
 /* old prototype task names → workbook names (cosmetic renames keep their state) */
 const RENAMED = {
   'Open job file and confirm service scope': ['File entry and activation','Build shipment on Back Office','Build shipment on platform','Gate 1: open file; assign Clearing Officer; record ETA and free time','Open file; assign Clearing Officer'],
@@ -9284,7 +9365,7 @@ OP.register('quotes', {
    Finance (Propay + Customer Profiles) — module key: finance, prefix: ex-
    Routes:
      #finance, #finance--propay       Propay register (payables / receivables)
-     #finance--customers[--...]       Customer Profiles (rendered by OP.crm.renderCustomerProfiles)
+     #finance--customers[--...]       redirects to #crm--finance (customer profile reviews)
      #expenses[--<id>]                legacy alias → #finance / #shipments--<id>--propay
    API: OP.finance.renderShipmentPropay(el, shipmentId) — the shipment page's Propay tab
    Data added: OP.data.payables, OP.data.receivables, OP.data.fxNGNperUSD
@@ -10003,29 +10084,15 @@ function exportCsv(){
   } catch(e) { OP.toast('Export is not available in this browser', 'error'); }
 }
 
-/* ---------- Finance module: Propay | Customer Profiles ---------- */
+/* ---------- Finance module: Propay (customer profile reviews live in CRM → Finance review) ---------- */
 function render(el, parts){
   parts = parts || [];
-  const sec = parts[0] === 'customers' ? 'customers' : 'propay';
+  if (parts[0] === 'customers'){ location.replace('#' + ['crm', 'finance', ...parts.slice(1)].join('--')); return; }   // old links
   OP.setCrumbs([{ label:'Finance' }]);
-  el.innerHTML = `<div class="ex">
-    <div class="seg ex-seg" role="tablist" aria-label="Finance sections">
-      <button role="tab" class="${sec==='propay'?'on':''}" aria-selected="${sec==='propay'}" data-sec="propay">Propay</button>
-      <button role="tab" class="${sec==='customers'?'on':''}" aria-selected="${sec==='customers'}" data-sec="customers">Customer Profiles</button>
-    </div>
-    <div class="ex-sec"></div>
-  </div>`;
-  OP.qsa('[data-sec]', el).forEach(b => b.onclick = () => { if (b.dataset.sec !== sec) OP.go('finance', b.dataset.sec); });
-  const host = OP.qs('.ex-sec', el);
-  if (sec === 'propay') return renderPropay(host);
-  if (typeof OP.crm?.renderCustomerProfiles === 'function') {
-    try { OP.crm.renderCustomerProfiles(host, parts.slice(1)); }
-    catch (e) { console.error(e); host.innerHTML = `<div class="card"><div class="empty"><h3>Customer Profiles couldn't load</h3><p>${esc(e.message)}</p></div></div>`; }
-  } else {
-    host.innerHTML = `<div class="card"><div class="empty"><div class="e-ico">${OP.icon('building',24)}</div><h3>No customer profiles to review</h3><p>Customers sent for finance review from the CRM will appear here.</p></div></div>`;
-  }
+  el.innerHTML = `<div class="ex"><div class="ex-sec"></div></div>`;
+  return renderPropay(OP.qs('.ex-sec', el));
 }
-const pendingCount = () => D.payables.filter(p => p.status === 'Awaiting approval').length + (Number(OP.crm?.pendingReviewCount?.()) || 0);
+const pendingCount = () => D.payables.filter(p => p.status === 'Awaiting approval').length;
 OP.register('finance', { title:'Finance', icon:'money', badge: () => pendingCount() || null, render });
 // old links: #expenses → #finance, #expenses--<id> → #shipments--<id>--propay
 OP.register('expenses', { title:'Finance', icon:'money', render(el, parts){
@@ -11025,7 +11092,7 @@ function pendingNow(){
     const nm = `${d.id} · ${d.name}`, href = OP.link('crm','deal',d.id);
     if (d.stage === 'prospect') add('opp', d.id, nm, href, d.ownerId);
     else if (d.stage === 'contacted' && (!fr || fr.status === 'returned' || !fr.status)) add('qualify', d.id, nm, href, d.ownerId);
-    if (fr && fr.status === 'pending') add('review', d.id, nm, OP.link('finance','customers','review',d.id), firstUser('finance'));
+    if (fr && fr.status === 'pending') add('review', d.id, nm, OP.link('crm','finance','review',d.id), firstUser('finance'));
     if ((d.stage === 'qualified' || (fr && fr.status === 'cleared' && d.stage === 'contacted')) && !dealRfqs(d).length) add('rfq', d.id, nm, href, d.ownerId);
   });
   (D.rfqs||[]).forEach(r => {
