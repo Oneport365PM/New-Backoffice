@@ -3457,9 +3457,9 @@ const clsChip = c => `<span class="crm-cls crm-cls-${E(c)}">${E(c)}</span>`;
 function reviewPill(id) {
   const r = REV[id], x = OP.deal(id);
   if (!r || !x || !isOpen(x)) return '';
-  if (r.status === 'pending') return `<span class="crm-pill crm-pill-warn">${r.openedAt ? 'Under Finance review' : 'Sent to Finance'}</span>`;
-  if (r.status === 'returned') return '<span class="crm-pill crm-pill-bad">Disqualified by Finance</span>';
-  if (readyForQ(id)) return `<span class="crm-pill crm-pill-ok">${OP.icon('check', 12, 2.4)} Ready for Qualified</span>`;
+  if (r.status === 'pending') return `<span class="crm-pill crm-pill-warn">${r.openedAt ? 'In review' : 'Sent'}</span>`;
+  if (r.status === 'returned') return '<span class="crm-pill crm-pill-bad">Disqualified</span>';
+  if (readyForQ(id)) return `<span class="crm-pill crm-pill-ok">${OP.icon('check', 12, 2.4)} Cleared</span>`;
   return '';
 }
 function stageChip(x) {
