@@ -414,7 +414,9 @@ window.addEventListener('pagehide', () => OP.saveState());
 OP.boot = () => {
   OP._booted = true;
   // persona users start with the persona's grants; User Management › Module Permissions can change them live
-  (OP.data.personas||[]).forEach(p => { const u = p.userId && OP.user(p.userId); if (u) u.permissions = p.permissions.slice(); });
+  const grants = {};
+  (OP.data.personas||[]).forEach(p => { if (!p.userId || !OP.user(p.userId)) return; const g = grants[p.userId] ||= new Set(); p.permissions.forEach(x => g.add(x)); });
+  Object.entries(grants).forEach(([id, set]) => { OP.user(id).permissions = set.has('*') ? ['*'] : [...set]; });
   // remember the built-in sample data (shared mode stores only changes against it)
   OP._seedData = {}; Object.keys(OP.data).forEach(k => { const v = OP.data[k]; if (k === 'personaId' || k === 'currentUserId') return; if (typeof v !== 'function') { try { OP._seedData[k] = JSON.stringify(v, (kk, x) => typeof x === 'function' ? undefined : (x instanceof Set ? [...x] : x)); } catch (e) {} } });
   OP.loadState();   // restores saved demo data (incl. any Module Permissions edits)

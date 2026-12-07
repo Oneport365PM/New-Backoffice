@@ -100,12 +100,13 @@ OP.escalationTick = () => {
     if (w.resolvedAt || w.baseline) return;
     const st = STEP[w.step], p = pendKeys.get(w.id); if (!st || !p) return;
     const age = now - w.startedAt;
-    [[1, st.t1, ROLE[st.l1], st.l1Text], [2, st.t2, 'CEO', st.l2Text]].forEach(([lvl, t, rcpt, txt]) => {
+    const l1 = l1To(st);
+    [[1, st.t1, ROLE[l1], l1 === st.l1 ? st.l1Text : 'CEO (no department Head set)'], [2, st.t2, 'CEO', st.l2Text]].forEach(([lvl, t, rcpt, txt]) => {
       if (!t || age < sec(t)) return;
       const id = `${w.id}:${w.cycle||1}:L${lvl}`;
       if (D.escalations.some(e => e.id === id)) return;
       const rec = { id, key:w.id, cycle:w.cycle||1, level:lvl, step:w.step, entityId:w.entityId, title:`${st.no}. ${st.title}`, label:p.label, detail:st.what,
-        href:p.href, ownerUserId:p.ownerUserId||null, ownerRole:st.owner, recipient:rcpt, ladder:txt, sla:st.sla,
+        href:p.href, ownerUserId:p.ownerUserId||null, ownerRole:st.owner, recipient:rcpt, to: lvl === 2 ? 'ceo' : l1, ladder:txt, sla:st.sla,
         startedAt:new Date(w.startedAt).toISOString(), at:new Date(w.startedAt + sec(t)).toISOString(), status:'open', resolvedAt:null, readBy:{} };
       D.escalations.unshift(rec); fresh.push(rec); changed = true;
     });
@@ -125,7 +126,9 @@ OP.isRecipient = (level) => (level === 2 ? L2_RECIPIENTS : L1_RECIPIENTS).includ
 OP.isEscalationRecipient = () => OP.isRecipient(1) || OP.isRecipient(2);
 const isMine = (e) => { const me = OP.me(); return !!me && !OP.isCustomer?.() && e.ownerUserId === me.id; };
 /* an escalation concerns a persona only if it is sent to them: L1 → that step's Head (STEP.l1), L2 → CEO */
-const sentTo = (e) => e.level === 2 ? 'ceo' : STEP[e.step]?.l1;
+const sentTo = (e) => e.to || (e.level === 2 ? 'ceo' : STEP[e.step]?.l1);
+/* L1 = the Head of the step's department (User Management › Org Structure); no Head set → CEO */
+function l1To(st){ return st.l1 !== 'ceo' && OP.org && !OP.org.headForPersona(st.l1) ? 'ceo' : st.l1; }
 OP.canSeeEscalation = (e) => sentTo(e) === OP.persona()?.id || isMine(e);
 OP.escalationsFor = (level) => (D.escalations||[]).filter(e => e.level === level && sentTo(e) === OP.persona()?.id);
 OP.myEscalations = () => (D.escalations||[]).filter(isMine);

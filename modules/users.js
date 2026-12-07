@@ -64,6 +64,47 @@ D.users.forEach((u, i) => {
 });
 D.users.find(u => u.id === 'u-td').mfa = false;
 
+/* ---------- organisation structure ----------
+   Departments each have one Head (or none yet); the CEO sits at the top.
+   Reporting lines come from each user's Reporting manager.
+   The Head-of personas (persona switcher) follow the Heads set here, and
+   L1 escalations go to the Head of the step's department (no Head → CEO).
+   Out of office: a user can set dates and a delegate who covers for them. */
+const PERSONA_DEPT = { hos:'Sales', hof:'Finance', hoo:'Operations', hoc:'Commercial' };
+const DEPT_PERSONA = Object.fromEntries(Object.entries(PERSONA_DEPT).map(([p, d]) => [d, p]));
+const HEAD_LABEL = { Sales:'Head of Sales', Finance:'Head of Finance', Operations:'Head of Ops', Commercial:'Head of Commercial', 'Tech & Product':'Head of Tech & Product' };
+D.org = D.org || {
+  ceoId: 'u-hs',
+  heads: { Sales:'u-ka', Finance:'u-fa', Operations:'u-sa', Commercial:null, 'Tech & Product':'u-fu' },
+  /* which department each shipment-team role belongs to (Unassigned tasks go to that Head) */
+  roleDepts: { 'Operations Manager':'Operations', 'QA Manager':'Operations', 'Clearing Officer':'Operations', 'Customer Success Officer':'Operations', Finance:'Finance',
+    'Documentation Officer / Admin':'Operations', 'Transport Manager':'Operations', 'Transport Officer':'Operations', 'Vendor Manager':'Operations' },
+};
+const ORG = OP.org = {
+  headOf: dept => { const id = (D.org.heads || {})[dept]; const u = id && OP.user(id); return u && u.status !== 'Deactivated' ? u : null; },
+  headForPersona: pid => pid === 'ceo' ? OP.user(D.org.ceoId) : PERSONA_DEPT[pid] ? ORG.headOf(PERSONA_DEPT[pid]) : null,
+  ceo: () => OP.user(D.org.ceoId),
+  headedBy: uid => Object.keys(D.org.heads || {}).filter(d => D.org.heads[d] === uid),
+  titleFor: uid => uid === D.org.ceoId ? 'CEO' : ORG.headedBy(uid).map(d => HEAD_LABEL[d] || `Head of ${d}`).join(' · '),
+  roleDept: role => (D.org.roleDepts || {})[role] || null,
+  /* out of office: today (demo date) between from and to, inclusive */
+  isAway: (u, day = T) => !!(u && u.oooFrom && u.oooTo && u.oooFrom <= day && day <= u.oooTo),
+  /* who acts for this user today: their delegate while away (one hop, never back to someone away) */
+  coverFor: uid => { const u = OP.user(uid); if (!ORG.isAway(u)) return u; const d = OP.user(u.oooDelegateId); return d && d.status === 'Active' && !ORG.isAway(d) ? d : u; },
+  /* the Head-of and CEO personas point at whoever holds the job now */
+  syncPersonas(){
+    (D.personas || []).forEach(p => {
+      if (!p._builtUserId) p._builtUserId = p.userId;
+      const h = ORG.headForPersona(p.id);
+      if (p.id === 'ceo' || PERSONA_DEPT[p.id]) p.userId = h ? h.id : p._builtUserId;
+    });
+  },
+};
+const _persona = OP.persona;
+OP.persona = () => { ORG.syncPersonas(); return _persona(); };
+const fmtDay = iso => iso ? OP.fmt.dateLong(iso) : '—';
+const awayChip = u => ORG.isAway(u) ? `<span class="chip um-ooo" title="Out of office ${esc(fmtDay(u.oooFrom))} – ${esc(fmtDay(u.oooTo))}${OP.user(u.oooDelegateId) ? ` · ${esc(OP.user(u.oooDelegateId).name)} covers` : ''}">${OP.icon('clock', 12)}Out of office</span>` : '';
+
 /* ---------- audit log (shared; Rates also writes to it) ---------- */
 const A = (at, actorId, category, action, targetType, targetId, targetLabel, detail='') => ({ id:'al-' + at.replace(/\D/g, '') + actorId, at, actorId, category, action, targetType, targetId, targetLabel, detail });
 D.auditLog = (D.auditLog || []).concat([
@@ -141,19 +182,20 @@ function render(el, parts){
   const [a, b] = parts;
   if (a === 'roles' || a === 'role') { location.replace('#users--permissions'); return; }
   if (a === 'user') return profile(el, b);
-  const tab = a === 'permissions' ? 'permissions' : a === 'audit' ? 'audit' : 'team';
+  const tab = a === 'permissions' ? 'permissions' : a === 'audit' ? 'audit' : a === 'org' ? 'org' : 'team';
   el.innerHTML = `<div class="um-actions">
-      <button class="btn btn-outline" id="um-export">${OP.icon('download', 17)}Export CSV</button>
+      ${tab === 'org' ? '' : `<button class="btn btn-outline" id="um-export">${OP.icon('download', 17)}Export CSV</button>`}
       <button class="btn btn-primary" id="um-add" ${gateAttr(canUsers(), NO_USERS)}>${OP.icon('plus', 17)}Add User</button></div>
     <div class="tabs-card um-tabs"><div class="tabs" role="tablist">
       <a class="tab ${tab === 'team' ? 'on' : ''}" role="tab" aria-selected="${tab === 'team'}" href="#users">Team Members</a>
+      <a class="tab ${tab === 'org' ? 'on' : ''}" role="tab" aria-selected="${tab === 'org'}" href="#users--org">Org Structure</a>
       <a class="tab ${tab === 'permissions' ? 'on' : ''}" role="tab" aria-selected="${tab === 'permissions'}" href="#users--permissions">Module Permissions</a>
       <a class="tab ${tab === 'audit' ? 'on' : ''}" role="tab" aria-selected="${tab === 'audit'}" href="#users--audit">Audit Log</a>
     </div></div><div id="um-body"></div>`;
   const body = el.querySelector('#um-body');
   el.querySelector('#um-add').onclick = () => canUsers() ? inviteModal() : blocked(NO_USERS);
-  el.querySelector('#um-export').onclick = () => exportModal(tab);
-  if (tab === 'team') teamTab(body); else if (tab === 'permissions') permsTab(body); else auditTab(body);
+  const ex = el.querySelector('#um-export'); if (ex) ex.onclick = () => exportModal(tab);
+  if (tab === 'team') teamTab(body); else if (tab === 'org') orgTab(body); else if (tab === 'permissions') permsTab(body); else auditTab(body);
 }
 
 /* ---------- Team Members ---------- */
@@ -181,7 +223,7 @@ function drawTeam(body){
   const slice = list.slice((S.page - 1) * S.per, S.page * S.per), me = D.currentUserId;
   wrap.innerHTML = `<table class="tbl um-tbl"><thead><tr><th>User</th><th>Department</th><th>Role</th><th>Status</th><th>Last Active</th><th>Created On</th><th class="actions"><span class="um-sr">Actions</span></th></tr></thead>
     <tbody>${slice.map(u => `<tr class="click ${u.status === 'Deactivated' ? 'um-off' : ''}" data-id="${u.id}" tabindex="0">
-      <td><div class="um-user">${av(u)}<div><div class="um-nm">${esc(u.name)}${u.id === me ? ' <span class="um-you">You</span>' : ''}</div><div class="um-em">${esc(u.email)}</div></div></div></td>
+      <td><div class="um-user">${av(u)}<div><div class="um-nm">${esc(u.name)}${u.id === me ? ' <span class="um-you">You</span>' : ''}${awayChip(u)}</div><div class="um-em">${esc(u.email)}</div></div></div></td>
       <td>${esc(u.dept)}</td><td>${accessChip(u)}</td><td>${statusChip(u)}</td><td class="nowrap">${lastSeen(u)}</td><td class="nowrap">${OP.fmt.dateLong(u.joined)}</td>
       <td class="actions"><button class="um-kebab" data-id="${u.id}" aria-label="Actions for ${esc(u.name)}" ${gateAttr(canUsers(), NO_USERS)}>${OP.icon('moreV', 16)}</button></td></tr>`).join('')}</tbody></table>
     ${!list.length ? `<div class="empty"><div class="e-ico">${OP.icon('users', 24)}</div><h3>No users match these filters</h3><p>Try another name, department or status.</p><button class="btn btn-outline btn-sm" id="um-clear">Clear filters</button></div>` : ''}${foot}`;
@@ -217,7 +259,15 @@ const userForm = (u, invite) => {
     <div class="field"><label for="um-mgr">Reporting manager</label><select class="select" id="um-mgr" name="managerId">${OP.options(managers, u?.managerId, 'No manager')}</select></div>
     ${invite ? `<div class="field"><label for="um-msg">Personal note <span class="muted">(optional)</span></label><input class="input" id="um-msg" name="note" placeholder="Added to the invite email"></div>`
       : `<div class="field"><label class="check um-mfa-check"><input type="checkbox" name="mfa" ${u?.mfa ? 'checked' : ''}> Require multi-factor authentication</label></div>`}
-  </div>`;
+  </div>
+  ${invite ? '' : `<fieldset class="um-ooo-set"><legend>Out of office</legend>
+    <p class="hint">While they're away, their delegate covers their tasks, escalations and approvals.</p>
+    <div class="form-grid">
+      <div class="field"><label for="um-oof">From</label><input class="input" type="date" id="um-oof" name="oooFrom" value="${esc(u?.oooFrom || '')}"></div>
+      <div class="field"><label for="um-oot">To</label><input class="input" type="date" id="um-oot" name="oooTo" value="${esc(u?.oooTo || '')}"></div>
+      <div class="field"><label for="um-ood">Delegate</label><select class="select" id="um-ood" name="oooDelegateId">${OP.options(D.users.filter(x => x.status === 'Active' && x.id !== u?.id).map(x => ({ value:x.id, label:`${x.name} — ${x.title || x.role}` })), u?.oooDelegateId, 'Select…')}</select></div>
+    </div>
+    ${u?.oooFrom ? '<label class="check"><input type="checkbox" name="oooClear"> Clear out of office</label>' : ''}</fieldset>`}`;
 };
 function checkEmail(root, f, selfId){
   if (!EMAIL_RE.test(f.email)) return fieldErr(root, 'email', 'Use their @oneport365.com work email.');
@@ -258,8 +308,18 @@ function editModal(u){
       const diffs = [];
       [['name','Name'],['email','Email'],['title','Title'],['dept','Department'],['branch','Branch'],['phone','Phone']].forEach(([k, l]) => { if ((u[k] || '') !== (f[k] || '')) diffs.push(`${l} ${u[k] || '—'} → ${f[k] || '—'}`); });
       if ((u.managerId || '') !== (f.managerId || '')) diffs.push(`Manager → ${OP.user(f.managerId)?.name || 'none'}`);
+      if (f.oooClear) { f.oooFrom = f.oooTo = f.oooDelegateId = ''; }
+      else if (f.oooFrom || f.oooTo || f.oooDelegateId) {
+        if (!f.oooFrom) return fieldErr(ov, 'oooFrom', 'Enter the first day away.');
+        if (!f.oooTo) return fieldErr(ov, 'oooTo', 'Enter the last day away.');
+        if (f.oooTo < f.oooFrom) return fieldErr(ov, 'oooTo', 'The last day must be on or after the first day.');
+        if (!f.oooDelegateId) return fieldErr(ov, 'oooDelegateId', 'Choose who covers for them.');
+        const dg = OP.user(f.oooDelegateId); if (dg.oooFrom && dg.oooFrom <= f.oooTo && f.oooFrom <= dg.oooTo) return fieldErr(ov, 'oooDelegateId', `${dg.name} is also out of office then. Pick someone else.`);
+      }
+      if ((u.oooFrom || '') !== (f.oooFrom || '') || (u.oooTo || '') !== (f.oooTo || '') || (u.oooDelegateId || '') !== (f.oooDelegateId || ''))
+        diffs.push(f.oooFrom ? `Out of office ${f.oooFrom} → ${f.oooTo}, ${OP.user(f.oooDelegateId).name} covers` : 'Out of office cleared');
       if (!!u.mfa !== !!f.mfa) diffs.push(`MFA ${f.mfa ? 'required' : 'not required'}`);
-      Object.assign(u, { name:f.name, initials:OP.fmt.initials(f.name), email:f.email, title:f.title, dept:f.dept, branch:f.branch, phone:f.phone, managerId:f.managerId || null, mfa:!!f.mfa });
+      Object.assign(u, { name:f.name, initials:OP.fmt.initials(f.name), email:f.email, title:f.title, dept:f.dept, branch:f.branch, phone:f.phone, managerId:f.managerId || null, mfa:!!f.mfa, oooFrom:f.oooFrom || null, oooTo:f.oooTo || null, oooDelegateId:f.oooDelegateId || null });
       if (diffs.length) audit('User', 'Updated user details', 'user', u.id, u.name, diffs.join('; '));
       close(); changed(); if (u.id === D.currentUserId) OP.qs('#rail-me').textContent = u.initials;
       OP.toast(diffs.length ? `${u.name} updated` : 'No changes to save'); OP.refresh();
@@ -317,6 +377,11 @@ function resetPassword(u){
 function deactivate(u){
   if (u.id === D.currentUserId) return OP.toast("You can't deactivate your own account", 'error');
   if (isSuper(u) && activeSupers().length <= 1) return OP.toast(`${u.name} is the only active Super Admin`, 'error');
+  const heads = ORG.headedBy(u.id), reps = D.users.filter(x => x.managerId === u.id && x.status !== 'Deactivated');
+  if (u.id === D.org.ceoId || heads.length || reps.length) return OP.modal({ title:`Reassign before deactivating ${u.name}`, body:`<p class="ink2" style="margin:0 0 10px">${esc(u.name)} still has a place in the org structure:</p><ul class="um-blk">
+      ${u.id === D.org.ceoId ? '<li>They are the CEO. Choose a new CEO in Org Structure.</li>' : ''}${heads.length ? `<li>They head ${esc(heads.join(', '))}. Set a new Head in Org Structure.</li>` : ''}
+      ${reps.length ? `<li>${reps.length} ${reps.length > 1 ? 'people report' : 'person reports'} to them (${esc(reps.map(r => r.name).join(', '))}). Change their Reporting manager first.</li>` : ''}</ul>`,
+    actions:[{ label:'Close' }, { label:'Open Org Structure', kind:'primary', onClick:(close) => { close(); OP.go('users', 'org'); } }] });
   const openDeals = D.deals.filter(d => d.ownerId === u.id && d.stage !== 'closed').length;
   const liveShip = D.shipments.filter(s => s.status === 'Active' && (s.ownerId === u.id || (s.supportingOwnerIds || []).includes(u.id))).length;
   OP.confirm({ title:`Deactivate ${u.name}?`, danger:true, confirmLabel:'Deactivate user',
@@ -404,7 +469,7 @@ function profile(el, id){
       <div class="um-hero-main">
         <div class="row-tight um-hero-name"><h2>${esc(u.name)}</h2>${me ? '<span class="um-you">You</span>' : ''}</div>
         <div class="ink2 small">${esc(u.email)}</div>
-        <div class="row-tight um-hero-chips">${accessChip(u)}${statusChip(u)}<span class="muted small">${esc(u.title || '')} · ${esc(u.dept)} · ${esc(u.branch)}</span></div>
+        <div class="row-tight um-hero-chips">${accessChip(u)}${statusChip(u)}${ORG.titleFor(u.id) ? `<span class="chip um-thead">${esc(ORG.titleFor(u.id))}</span>` : ''}${awayChip(u)}<span class="muted small">${esc(u.title || '')} · ${esc(u.dept)} · ${esc(u.branch)}</span></div>
       </div>
       <div class="um-hero-act">
         <button class="btn btn-outline btn-sm" id="um-p-edit" ${gateAttr(can, NO_USERS)}>${OP.icon('edit', 15)}Edit details</button>
@@ -413,6 +478,7 @@ function profile(el, id){
       </div>
     </div>
     ${u.status === 'Invited' ? `<div class="um-note warn">${OP.icon('mail', 16)}Invite sent ${OP.fmt.rel(u.invitedAt.slice(0, 10))} by ${esc(OP.user(u.invitedBy)?.name || 'an admin')}. They haven't accepted yet.</div>` : ''}
+    ${u.oooFrom && u.oooTo >= T ? `<div class="um-note warn">${OP.icon('clock', 16)}${ORG.isAway(u) ? 'Out of office' : 'Out of office from'} ${esc(fmtDay(u.oooFrom))} – ${esc(fmtDay(u.oooTo))}.${OP.user(u.oooDelegateId) ? ` ${esc(OP.user(u.oooDelegateId).name)} covers their work.` : ''}</div>` : ''}
     ${u.status === 'Deactivated' ? `<div class="um-note bad">${OP.icon('lock', 16)}Deactivated on ${OP.fmt.dateLong(u.deactivatedAt?.slice(0, 10))}. They can't sign in.</div>` : ''}
     <div class="um-grid">
       <div class="stack">
@@ -467,7 +533,7 @@ function auditTab(body){
   body.innerHTML = `<div class="toolbar um-toolbar">
       <label class="search">${OP.icon('search', 17)}<input class="input" id="um-aq" placeholder="Search action, person or detail..." value="${esc(A_S.q)}" aria-label="Search audit log"></label>
       <select class="select" id="um-a-actor" aria-label="Who">${OP.options(actors.map(u => ({ value:u.id, label:u.name })), A_S.actor, 'Everyone')}</select>
-      <select class="select" id="um-a-cat" aria-label="Category">${OP.options(['User', 'Permissions', 'Access', 'Rates'], A_S.cat, 'All categories')}</select>
+      <select class="select" id="um-a-cat" aria-label="Category">${OP.options(['User', 'Permissions', 'Organisation', 'Access', 'Rates'], A_S.cat, 'All categories')}</select>
       <select class="select" id="um-a-per" aria-label="Period">${OP.options([{ value:'1', label:'Today' }, { value:'7', label:'Last 7 days' }, { value:'30', label:'Last 30 days' }], A_S.period, 'All time')}</select>
     </div><div class="table-wrap um-twrap" id="um-atable"></div>`;
   const q = body.querySelector('#um-aq'); q.oninput = OP.debounce(() => { A_S.q = q.value.trim(); A_S.page = 1; drawAudit(body); }, 140);
@@ -496,6 +562,102 @@ function drawAudit(body){
       <td class="nowrap">${target(a)}</td><td class="ink2 um-adetail">${esc(a.detail || '—')}</td></tr>`).join('')}</tbody></table>
     ${!list.length ? `<div class="empty"><div class="e-ico">${OP.icon('activity', 24)}</div><h3>No activity matches</h3><p>Try a longer period or clear the filters.</p></div>` : ''}${foot}`;
   bindFoot(wrap, A_S, () => drawAudit(body));
+}
+
+
+/* ---------- Org Structure ---------- */
+const ORG_S = { open: {} };
+function orgTab(body){
+  const can = canUsers(), ceo = ORG.ceo();
+  const active = D.users.filter(u => u.status !== 'Deactivated');
+  const members = d => active.filter(u => u.dept === d);
+  body.innerHTML = `<div class="um-org">
+    <div class="card um-org-card">
+      <div class="um-org-h"><div><h3>Departments</h3><p>Each department's Head receives its L1 escalations and approves extra time. A department with no Head escalates straight to the CEO.</p></div></div>
+      <div class="um-org-ceo">${ceo ? av(ceo) : ''}<div><div class="um-org-k">Chief Executive Officer</div><div class="um-org-v">${ceo ? `${esc(ceo.name)}${awayChip(ceo)}` : '<span class="muted">Not set</span>'}</div></div>
+        <button class="btn btn-outline btn-sm" data-ceo ${gateAttr(can, NO_USERS)}>${OP.icon('edit', 14)}Change</button></div>
+      <div class="table-wrap um-org-tw"><table class="tbl um-tbl">
+        <thead><tr><th>Department</th><th>Head</th><th>Members</th><th>Branches</th><th class="actions"><span class="um-sr">Actions</span></th></tr></thead>
+        <tbody>${D.departments.map(d => { const h = ORG.headOf(d), m = members(d), br = [...new Set(m.map(u => u.branch))];
+          return `<tr><td><b>${esc(d)}</b></td>
+            <td>${h ? `<span class="um-org-head">${userLink(h.id)}${awayChip(h)}</span>` : `<span class="chip um-nohead">${OP.icon('alert', 12)}No Head · escalates to CEO</span>`}</td>
+            <td>${m.length}</td><td class="muted">${esc(br.join(', ') || '—')}</td>
+            <td class="actions"><button class="btn btn-outline btn-sm" data-head="${esc(d)}" ${gateAttr(can, NO_USERS)}>${h ? 'Change Head' : 'Set Head'}</button></td></tr>`; }).join('')}</tbody></table></div>
+    </div>
+    <div class="card um-org-card">
+      <div class="um-org-h"><div><h3>Org chart</h3><p>Built from each person's Reporting manager. Change it with Edit details on their profile.</p></div>
+        <div class="row-tight"><button class="btn btn-ghost btn-sm" data-all="1">Expand all</button><button class="btn btn-ghost btn-sm" data-all="0">Collapse all</button></div></div>
+      <div class="um-tree" id="um-tree"></div>
+    </div>
+    <div class="card um-org-card">
+      <div class="um-org-h"><div><h3>Shipment team roles</h3><p>The department each Service Workbook role belongs to. When nobody on a shipment team holds a role, its tasks go to that department's Head.</p></div></div>
+      <div class="table-wrap um-org-tw"><table class="tbl um-tbl"><thead><tr><th>Role</th><th>Department</th></tr></thead>
+        <tbody>${Object.keys(D.org.roleDepts).map(r => `<tr><td>${esc(r)}</td><td><select class="select um-org-sel" data-role="${esc(r)}" ${can ? '' : 'disabled'} aria-label="Department for ${esc(r)}">${OP.options(D.departments, D.org.roleDepts[r])}</select></td></tr>`).join('')}</tbody></table></div>
+    </div></div>`;
+  drawTree(body);
+  body.querySelectorAll('[data-head]').forEach(b => b.onclick = () => can ? headModal(b.dataset.head) : blocked(NO_USERS));
+  body.querySelector('[data-ceo]').onclick = () => can ? ceoModal() : blocked(NO_USERS);
+  body.querySelectorAll('[data-all]').forEach(b => b.onclick = () => { const on = b.dataset.all === '1'; active.forEach(u => { ORG_S.open[u.id] = on; }); drawTree(body); });
+  body.querySelectorAll('[data-role]').forEach(s => s.onchange = () => {
+    const was = D.org.roleDepts[s.dataset.role]; D.org.roleDepts = Object.assign({}, D.org.roleDepts, { [s.dataset.role]: s.value });
+    audit('Organisation', 'Changed role department', 'role', null, s.dataset.role, `${was} → ${s.value}`); changed(); OP.toast(`${s.dataset.role} now belongs to ${s.value}`);
+  });
+}
+function drawTree(body){
+  const live = D.users.filter(u => u.status !== 'Deactivated');
+  const kids = id => live.filter(u => u.managerId === id).sort((a, b) => a.name.localeCompare(b.name));
+  const top = ORG.ceo();
+  const node = (u, depth, seen) => {
+    if (seen.has(u.id)) return ''; seen.add(u.id);
+    const k = kids(u.id), open = ORG_S.open[u.id] ?? depth < 2, head = ORG.titleFor(u.id);
+    return `<li><div class="um-tn">
+        ${k.length ? `<button class="um-tg" data-tg="${u.id}" aria-expanded="${open}" aria-label="${open ? 'Collapse' : 'Expand'} ${esc(u.name)}">${OP.icon(open ? 'chevDown' : 'chevRight', 14)}</button>` : '<span class="um-tg-sp"></span>'}
+        <a class="um-tcard" href="${OP.link('users', 'user', u.id)}">${av(u)}<span class="um-tmain"><span class="um-tnm">${esc(u.name)}${u.status === 'Invited' ? ' <span class="muted xs">(invited)</span>' : ''}</span>
+          <span class="um-tsub">${esc(u.title || u.role)} · ${esc(u.dept)} · ${esc(u.branch)}</span></span>
+          ${head ? `<span class="chip um-thead">${esc(head)}</span>` : ''}${awayChip(u)}${k.length ? `<span class="um-tcount" title="Direct reports">${k.length}</span>` : ''}</a></div>
+      ${k.length && open ? `<ul>${k.map(c => node(c, depth + 1, seen)).join('')}</ul>` : ''}</li>`;
+  };
+  const seen = new Set();
+  let html = top ? `<ul class="um-tree-root">${node(top, 0, seen)}</ul>` : '';
+  const loose = live.filter(u => !seen.has(u.id) && !(u.managerId && live.some(x => x.id === u.managerId)));
+  loose.forEach(u => { html += `<ul class="um-tree-root">${node(u, 1, seen)}</ul>`; });
+  /* everyone reachable from a top-level node, collapsed or not; anyone left is in a reporting loop */
+  const reach = new Set(), walk = id => { if (reach.has(id)) return; reach.add(id); kids(id).forEach(k => walk(k.id)); };
+  [top, ...loose].filter(Boolean).forEach(u => walk(u.id));
+  const orphan = live.filter(u => !reach.has(u.id));
+  if (orphan.length) html += `<p class="muted small">Not shown (circular reporting): ${orphan.map(u => esc(u.name)).join(', ')}</p>`;
+  const box = body.querySelector('#um-tree'); box.innerHTML = html;
+  box.querySelectorAll('[data-tg]').forEach(b => b.onclick = () => { const id = b.dataset.tg; ORG_S.open[id] = !(b.getAttribute('aria-expanded') === 'true'); drawTree(body); });
+}
+const personPick = (exclude) => D.users.filter(u => u.status === 'Active' && u.id !== exclude).sort((a, b) => a.dept.localeCompare(b.dept) || a.name.localeCompare(b.name))
+  .map(u => ({ value:u.id, label:`${u.name} — ${u.title || u.role} · ${u.dept}` }));
+function headModal(dept){
+  const cur = ORG.headOf(dept);
+  OP.modal({ title:`${cur ? 'Change' : 'Set'} Head of ${dept}`, body:`
+    <div class="field"><label for="um-hd">Head <span class="req">*</span></label><select class="select" id="um-hd" name="head" required>${OP.options(personPick(), cur?.id, 'Select…')}</select>
+      <div class="hint">They receive ${esc(dept)}'s L1 escalations and extra-time requests${DEPT_PERSONA[dept] ? `, and they're who the ${esc(HEAD_LABEL[dept])} persona opens as` : ''}.</div></div>
+    ${cur ? `<label class="check"><input type="checkbox" id="um-hd-none"> Leave ${esc(dept)} without a Head (escalations go to the CEO)</label>` : ''}`,
+    actions:[{ label:'Cancel' }, { label:'Save', kind:'primary', onClick:(close, ov) => {
+      const none = ov.querySelector('#um-hd-none')?.checked, id = none ? null : ov.querySelector('#um-hd').value;
+      if (!none && !id) { clearErrs(ov); fieldErr(ov, 'head', 'Choose who heads this department.'); return false; }
+      const u = id && OP.user(id), p = DEPT_PERSONA[dept] && D.personas.find(x => x.id === DEPT_PERSONA[dept]);
+      D.org.heads = Object.assign({}, D.org.heads, { [dept]: id });
+      /* the new Head gets the Head-of access for their department (added, never removed) */
+      if (u && p && !isSuper(u)) { const s = new Set(u.permissions || []); p.permissions.forEach(x => s.add(x)); u.permissions = [...s]; }
+      audit('Organisation', none ? 'Removed department Head' : 'Set department Head', 'user', id, u ? u.name : dept, `${dept}: ${cur ? cur.name : 'none'} → ${u ? u.name : 'none'}`);
+      ORG.syncPersonas(); close(); changed(); OP._renderPersona && OP._renderPersona(); OP.toast(u ? `${u.name} is now Head of ${dept}` : `${dept} has no Head. Escalations go to the CEO.`); OP.refresh();
+    } }] });
+}
+function ceoModal(){
+  const cur = ORG.ceo();
+  OP.modal({ title:'Change CEO', body:`<div class="field"><label for="um-ceo">Chief Executive Officer <span class="req">*</span></label><select class="select" id="um-ceo" name="ceo" required>${OP.options(personPick(), cur?.id, 'Select…')}</select>
+      <div class="hint">The CEO receives every L2 escalation, and L1 for departments with no Head.</div></div>`,
+    actions:[{ label:'Cancel' }, { label:'Save', kind:'primary', onClick:(close, ov) => {
+      const id = ov.querySelector('#um-ceo').value; if (!id) { clearErrs(ov); fieldErr(ov, 'ceo', 'Choose the CEO.'); return false; }
+      D.org = Object.assign({}, D.org, { ceoId:id }); const u = OP.user(id);
+      audit('Organisation', 'Changed CEO', 'user', id, u.name, `${cur ? cur.name : 'none'} → ${u.name}`);
+      ORG.syncPersonas(); close(); changed(); OP._renderPersona && OP._renderPersona(); OP.toast(`${u.name} is now CEO`); OP.refresh();
+    } }] });
 }
 
 /* ---------- Export CSV (downloads are blocked in the artifact, so show the CSV to copy) ---------- */
