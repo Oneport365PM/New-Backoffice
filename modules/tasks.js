@@ -141,10 +141,10 @@ function reqLine(t){
 function requestModal(t){
   const lvl = t.esc === 'l2' ? 2 : 1, step = (OP.SLA_STEPS || []).find(s => s.id === t.step) || {};
   const approver = lvl === 2 ? 'ceo' : step.l1, approverLabel = (OP.ESC_ROLE || {})[approver] || approver;
-  const left = MAX_EXT - t.extensions;
+  const ap = (D.personas || []).find(x => x.id === approver), apUser = ap && (ap.user || OP.user(ap.userId)), approverName = apUser ? apUser.name : '';
   const ov = OP.modal({ title: 'Request extra time', sub: `${t.title} · ${t.record}`, body: `
     <div class="tk-rq">
-      <p class="tk-rq-to">${OP.icon('info', 14)}<span>Goes to <b>${esc(approverLabel)}</b> (L${lvl}). If approved, the escalation is cleared and a new clock starts for the time approved. ${left === 1 ? 'This is the last extension allowed on this task.' : `Up to ${MAX_EXT} extensions per task.`}</span></p>
+      <p class="tk-rq-rcpt"><span>Recipient:</span> <b>${esc(approverName ? `${approverName} · ${approverLabel}` : approverLabel)}</b></p>
       <div class="field"><label>How much extra time? <span class="req">*</span></label>
         <div class="tk-rq-opts" role="radiogroup">${PRESETS.map(o => `<label class="tk-rq-opt"><input type="radio" name="tk-rq-o" value="${o.id}"><span><b>${o.label}</b><small>Demo: ${o.demo}</small></span></label>`).join('')}</div>
         <div class="tk-rq-err" id="tk-rq-e1" hidden>Choose how much time you need.</div></div>

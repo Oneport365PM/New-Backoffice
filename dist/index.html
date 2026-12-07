@@ -2376,6 +2376,8 @@ button.qt-ver:hover{border-color:var(--rail)}
 .tk-ap-act{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:6px;flex:none}
 .tk-ap-act small{font-size:11px;color:var(--muted)}
 @media (max-width:700px){.tk-rq-opts{grid-template-columns:1fr}.tk-ap{flex-direction:column}.tk-ap-act{flex-direction:row;align-items:center}}
+.tk-rq-rcpt{margin:0;padding:10px 12px;font-size:13.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;color:var(--ink)}
+.tk-rq-rcpt span{color:var(--muted)} .tk-rq-rcpt b{font-weight:600}
 
 </style>
 <div class="app">
@@ -11265,10 +11267,10 @@ function reqLine(t){
 function requestModal(t){
   const lvl = t.esc === 'l2' ? 2 : 1, step = (OP.SLA_STEPS || []).find(s => s.id === t.step) || {};
   const approver = lvl === 2 ? 'ceo' : step.l1, approverLabel = (OP.ESC_ROLE || {})[approver] || approver;
-  const left = MAX_EXT - t.extensions;
+  const ap = (D.personas || []).find(x => x.id === approver), apUser = ap && (ap.user || OP.user(ap.userId)), approverName = apUser ? apUser.name : '';
   const ov = OP.modal({ title: 'Request extra time', sub: `${t.title} · ${t.record}`, body: `
     <div class="tk-rq">
-      <p class="tk-rq-to">${OP.icon('info', 14)}<span>Goes to <b>${esc(approverLabel)}</b> (L${lvl}). If approved, the escalation is cleared and a new clock starts for the time approved. ${left === 1 ? 'This is the last extension allowed on this task.' : `Up to ${MAX_EXT} extensions per task.`}</span></p>
+      <p class="tk-rq-rcpt"><span>Recipient:</span> <b>${esc(approverName ? `${approverName} · ${approverLabel}` : approverLabel)}</b></p>
       <div class="field"><label>How much extra time? <span class="req">*</span></label>
         <div class="tk-rq-opts" role="radiogroup">${PRESETS.map(o => `<label class="tk-rq-opt"><input type="radio" name="tk-rq-o" value="${o.id}"><span><b>${o.label}</b><small>Demo: ${o.demo}</small></span></label>`).join('')}</div>
         <div class="tk-rq-err" id="tk-rq-e1" hidden>Choose how much time you need.</div></div>
