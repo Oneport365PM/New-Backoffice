@@ -11491,6 +11491,15 @@ OP.escalationTick = () => {
   let changed = false;
   const first = !D.slaMeta.length;
   if (first) { D.slaMeta.push({ id:'meta', initializedAt: new Date(now).toISOString() }); changed = true; }
+  /* one-off demo reset (7 Dec): every open step back to Not started with a fresh clock;
+     escalations, extra-time requests and their notifications cleared */
+  const RESET = 'reset-2026-12-07';
+  if (!D.slaMeta.some(m => m.id === RESET)) {
+    D.escalations.splice(0); (D.timeRequests || []).splice(0);
+    D.slaWatches.forEach(w => { if (!w.resolvedAt) Object.assign(w, { startedAt: now, cycle: (w.cycle || 1) + 1, grantMs: null, extensions: 0, baseline: false }); });
+    if (D.notifications) { const keep = D.notifications.filter(n => n.module !== 'tasks'); D.notifications.splice(0, D.notifications.length, ...keep); }
+    D.slaMeta.push({ id: RESET, at: new Date(now).toISOString() }); changed = true;
+  }
   // every open step is timed: steps left untimed by the earlier baseline rule start their clock now
   D.slaWatches.forEach(w => { if (w.baseline && !w.resolvedAt) { Object.assign(w, { baseline:false, startedAt: now }); changed = true; } });
   // start / restart clocks
