@@ -4507,9 +4507,9 @@ ACT.viewDoc = d => {
     actions: [{ label: 'Close', kind: 'dark' }] });
 };
 function sectionA(x, r, a, editable) {
-  const tiers = `<div class="crm-kh" style="margin:4px 0 0">Customer tier <small>(${editable ? 'select one' : 'Finance selects'})</small></div>
+  const tiers = `
     <div class="crm-tiers" data-q="tier" role="radiogroup" aria-label="Customer tier">${TIERS.map(([v, t, h]) => `<label class="crm-opt crm-tier"><input type="radio" name="k-tier" value="${v}" ${a.tier === v ? 'checked' : ''} ${editable ? '' : 'disabled'}><div><b>${t}</b><span>${h}</span></div></label>`).join('')}</div>`;
-  return `<div class="crm-kyc-locked"><h4 class="crm-kh">A. Customer classification</h4>${tiers}</div>`;
+  return `<div class="crm-kyc-locked"><h4 class="crm-kh">A. Customer classification <small>(${editable ? 'select one' : 'Finance selects one'})</small></h4>${tiers}</div>`;
 }
 function checklistPanel(x, r, ro) {
   const head = `<div class="crm-ckh"><h3>Qualification process</h3><p>Customer Payment Terms · Qualifying Checklist. <i>Complete before any payment terms are agreed or communicated to the customer.</i></p></div>`;
