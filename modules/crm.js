@@ -319,6 +319,8 @@ function productFor(x) {
 }
 function migrateProducts() {
   let n = 0;
+  /* clearances made before customer tiers existed default to Trial */
+  Object.values(REV).forEach(r => { if (r && r.status === 'cleared' && r.a && !r.a.tier) { r.a.tier = 'trial'; n++; } });
   D.deals.forEach(x => { if (!PRODUCTS.includes(x.product)) { const p = productFor(x); if (p) { x.product = p; n++; } } });
   (D.activities || []).forEach(a => { if (a.product && !ACT_PRODUCTS.includes(a.product)) { const d = a.dealId && OP.deal(a.dealId); a.product = d && PRODUCTS.includes(d.product) ? d.product : (OLD_PRODUCT[String(a.product).toLowerCase()] || 'Other'); n++; } });
   if (n) { OP.queueSave && OP.queueSave(); if (OP.current && OP.current.mod === 'crm' && !document.querySelector('.op-overlay,.op-drawer-wrap')) OP.refresh(); }
