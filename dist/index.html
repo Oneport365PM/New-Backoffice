@@ -3433,7 +3433,7 @@ function needsKyc(x, target) {
 const has = (a, id, v) => ((a || {})[id] || []).includes(v);
 const isCredit = a => has(a, 'cls', 'credit');
 /* Finance-level classification (Section A): the customer's tier */
-const TIERS = [['trail', 'Trail', 'First booking.'], ['basic', 'Basic', '3 months of on-time payment.'], ['prime', 'Prime', '6 months of on-time payment and a Finance credit check.']];
+const TIERS = [['trial', 'Trial', 'First booking.'], ['basic', 'Basic', '3 months of on-time payment.'], ['prime', 'Prime', '6 months of on-time payment and a Finance credit check.']];
 const tierName = v => (TIERS.find(t => t[0] === v) || [])[1] || '';
 const ctypeOf = (x, r) => (r && r.customerType ? r.customerType : customerType(x).key) === 'existing' ? 'Existing customer' : 'New customer';
 const clsLine = (x, r) => [ctypeOf(x, r), r && r.terms ? TERMS[r.terms].t : '', r && r.a && r.a.tier ? `${tierName(r.a.tier)} tier` : ''].filter(Boolean).join(' · ');
