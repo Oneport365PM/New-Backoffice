@@ -90,9 +90,7 @@ function left(ms){
 }
 function timerText(tm){
   const age = Date.now() - tm.start;
-  if (age < tm.t1) return `${left(tm.t1 - age)} left before L1`;
-  if (age < tm.t2) return `${left(tm.t2 - age)} left before L2`;
-  return 'L2 reached';
+  return left(age < tm.t1 ? tm.t1 - age : tm.t2 - age);
 }
 let tick = null;
 function startTicker(){
@@ -132,7 +130,7 @@ function render(el){
     ['Done', 'green', t => t.done],
   ];
   const badge = t => { if (t.esc === 'none' || t.esc === 'ok') return ''; const [l, c] = ESC[t.esc]; return `<span class="tk-b tk-b-${c}" title="${esc(t.recipient ? `Escalated to ${t.recipient}` : '')}">${l}</span>`; };
-  const card = t => `<article class="tk-card ${t.esc === 'over' || t.esc === 'l2' ? 'over' : t.esc === 'risk' || t.esc === 'l1' ? 'risk' : ''}" tabindex="0" role="link" data-href="${esc(t.href)}" title="${esc(t.title + (t.role ? ' · ' + t.role : ''))}">
+  const card = t => `<article class="tk-card ${{ l2: 'l2', l1: 'l1', over: 'over', risk: 'risk' }[t.esc] || ''}" tabindex="0" role="link" data-href="${esc(t.href)}" title="${esc(t.title + (t.role ? ' · ' + t.role : ''))}">
       <div class="tk-c-t">${esc(t.title)}</div>
       <div class="tk-c-meta">${esc(t.record)}${t.customer ? ` · ${esc(t.customer)}` : ''}</div>
       <div class="tk-c-foot">${!t.done && t.timer ? `<span class="tk-timer" data-start="${t.timer.start}" data-t1="${t.timer.t1}" data-t2="${t.timer.t2}">${OP.icon('clock', 12)}<b>${timerText(t.timer)}</b></span>` : `<span>${t.done ? `Done ${esc(t.doneAt ? OP.ship.fmtDT(t.doneAt) : '—')}` : esc(t.due)}</span>`}${badge(t)}</div>

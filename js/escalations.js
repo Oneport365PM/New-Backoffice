@@ -6,8 +6,7 @@
      L1 = the step's first escalation (a Head of …, or the CEO for the margin gate)
      L2 = the final escalation to the CEO
    A clock starts when a step becomes pending while the prototype is open
-   (work that was already open the first time the engine ran is a quiet
-   baseline and is not timed). When the step is completed the clock stops and
+   (work already open when the engine first runs starts its clock then). When the step is completed the clock stops and
    its escalations are marked resolved. Escalations live in OP.data, so with
    shared data everyone sees the same ones.
    ========================================================================== */
@@ -82,10 +81,12 @@ OP.escalationTick = () => {
   let changed = false;
   const first = !D.slaMeta.length;
   if (first) { D.slaMeta.push({ id:'meta', initializedAt: new Date(now).toISOString() }); changed = true; }
+  // every open step is timed: steps left untimed by the earlier baseline rule start their clock now
+  D.slaWatches.forEach(w => { if (w.baseline && !w.resolvedAt) { Object.assign(w, { baseline:false, startedAt: now }); changed = true; } });
   // start / restart clocks
   pend.forEach(p => {
     const w = D.slaWatches.find(x => x.id === p.key);
-    if (!w) { D.slaWatches.push({ id:p.key, step:p.step, entityId:p.entityId, startedAt: now, resolvedAt:null, cycle:1, baseline: first }); changed = true; }
+    if (!w) { D.slaWatches.push({ id:p.key, step:p.step, entityId:p.entityId, startedAt: now, resolvedAt:null, cycle:1, baseline: false }); changed = true; }
     else if (w.resolvedAt) { Object.assign(w, { startedAt: now, resolvedAt: null, cycle: (w.cycle||1) + 1, baseline: false }); changed = true; }
   });
   pend.forEach(p => { const w = D.slaWatches.find(x => x.id === p.key); if (w && (w.ownerUserId !== (p.ownerUserId || null) || w.label !== p.label)) { Object.assign(w, { ownerUserId: p.ownerUserId || null, label: p.label, href: p.href }); changed = true; } });

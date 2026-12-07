@@ -31,3 +31,13 @@
 .tk-timer{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;color:var(--ink-2)}
 .tk-timer b{font-weight:600}
 .tk-timer.soon{color:var(--gold-ink)} .tk-timer.l1{color:var(--bad)}
+/* L1 vs L2 */
+.tk-card.l1{background:#fff8e6;border-color:#f1dca3;border-left-color:#e0a400}
+.tk-card.l2{background:#fdecec;border-color:#f3c2c2;border-left:3px solid var(--bad)}
+.tk-card.l1 .tk-b{background:#e0a400;color:#fff}
+.tk-card.l2 .tk-b{background:var(--bad);color:#fff}
+.tk-card.l1 .tk-timer,.tk-card.l1 .tk-timer.l1{color:#8a6400}
+.tk-card.l2 .tk-timer{color:var(--bad)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tk-card.l1{background:rgba(224,164,0,.13);border-color:rgba(224,164,0,.35)}:root:not([data-theme="light"]) .tk-card.l2{background:rgba(220,60,60,.14);border-color:rgba(220,60,60,.35)}}
+:root[data-theme="dark"] .tk-card.l1{background:rgba(224,164,0,.13);border-color:rgba(224,164,0,.35)}
+:root[data-theme="dark"] .tk-card.l2{background:rgba(220,60,60,.14);border-color:rgba(220,60,60,.35)}

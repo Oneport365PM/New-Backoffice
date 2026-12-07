@@ -2333,6 +2333,16 @@ button.qt-ver:hover{border-color:var(--rail)}
 .tk-timer{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;color:var(--ink-2)}
 .tk-timer b{font-weight:600}
 .tk-timer.soon{color:var(--gold-ink)} .tk-timer.l1{color:var(--bad)}
+/* L1 vs L2 */
+.tk-card.l1{background:#fff8e6;border-color:#f1dca3;border-left-color:#e0a400}
+.tk-card.l2{background:#fdecec;border-color:#f3c2c2;border-left:3px solid var(--bad)}
+.tk-card.l1 .tk-b{background:#e0a400;color:#fff}
+.tk-card.l2 .tk-b{background:var(--bad);color:#fff}
+.tk-card.l1 .tk-timer,.tk-card.l1 .tk-timer.l1{color:#8a6400}
+.tk-card.l2 .tk-timer{color:var(--bad)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tk-card.l1{background:rgba(224,164,0,.13);border-color:rgba(224,164,0,.35)}:root:not([data-theme="light"]) .tk-card.l2{background:rgba(220,60,60,.14);border-color:rgba(220,60,60,.35)}}
+:root[data-theme="dark"] .tk-card.l1{background:rgba(224,164,0,.13);border-color:rgba(224,164,0,.35)}
+:root[data-theme="dark"] .tk-card.l2{background:rgba(220,60,60,.14);border-color:rgba(220,60,60,.35)}
 
 </style>
 <div class="app">
@@ -11169,9 +11179,7 @@ function left(ms){
 }
 function timerText(tm){
   const age = Date.now() - tm.start;
-  if (age < tm.t1) return `${left(tm.t1 - age)} left before L1`;
-  if (age < tm.t2) return `${left(tm.t2 - age)} left before L2`;
-  return 'L2 reached';
+  return left(age < tm.t1 ? tm.t1 - age : tm.t2 - age);
 }
 let tick = null;
 function startTicker(){
@@ -11211,7 +11219,7 @@ function render(el){
     ['Done', 'green', t => t.done],
   ];
   const badge = t => { if (t.esc === 'none' || t.esc === 'ok') return ''; const [l, c] = ESC[t.esc]; return `<span class="tk-b tk-b-${c}" title="${esc(t.recipient ? `Escalated to ${t.recipient}` : '')}">${l}</span>`; };
-  const card = t => `<article class="tk-card ${t.esc === 'over' || t.esc === 'l2' ? 'over' : t.esc === 'risk' || t.esc === 'l1' ? 'risk' : ''}" tabindex="0" role="link" data-href="${esc(t.href)}" title="${esc(t.title + (t.role ? ' · ' + t.role : ''))}">
+  const card = t => `<article class="tk-card ${{ l2: 'l2', l1: 'l1', over: 'over', risk: 'risk' }[t.esc] || ''}" tabindex="0" role="link" data-href="${esc(t.href)}" title="${esc(t.title + (t.role ? ' · ' + t.role : ''))}">
       <div class="tk-c-t">${esc(t.title)}</div>
       <div class="tk-c-meta">${esc(t.record)}${t.customer ? ` · ${esc(t.customer)}` : ''}</div>
       <div class="tk-c-foot">${!t.done && t.timer ? `<span class="tk-timer" data-start="${t.timer.start}" data-t1="${t.timer.t1}" data-t2="${t.timer.t2}">${OP.icon('clock', 12)}<b>${timerText(t.timer)}</b></span>` : `<span>${t.done ? `Done ${esc(t.doneAt ? OP.ship.fmtDT(t.doneAt) : '—')}` : esc(t.due)}</span>`}${badge(t)}</div>
@@ -11249,8 +11257,7 @@ OP.on('data', p => { if (OP.current && OP.current.mod === 'tasks' && !document.q
      L1 = the step's first escalation (a Head of …, or the CEO for the margin gate)
      L2 = the final escalation to the CEO
    A clock starts when a step becomes pending while the prototype is open
-   (work that was already open the first time the engine ran is a quiet
-   baseline and is not timed). When the step is completed the clock stops and
+   (work already open when the engine first runs starts its clock then). When the step is completed the clock stops and
    its escalations are marked resolved. Escalations live in OP.data, so with
    shared data everyone sees the same ones.
    ========================================================================== */
@@ -11325,10 +11332,12 @@ OP.escalationTick = () => {
   let changed = false;
   const first = !D.slaMeta.length;
   if (first) { D.slaMeta.push({ id:'meta', initializedAt: new Date(now).toISOString() }); changed = true; }
+  // every open step is timed: steps left untimed by the earlier baseline rule start their clock now
+  D.slaWatches.forEach(w => { if (w.baseline && !w.resolvedAt) { Object.assign(w, { baseline:false, startedAt: now }); changed = true; } });
   // start / restart clocks
   pend.forEach(p => {
     const w = D.slaWatches.find(x => x.id === p.key);
-    if (!w) { D.slaWatches.push({ id:p.key, step:p.step, entityId:p.entityId, startedAt: now, resolvedAt:null, cycle:1, baseline: first }); changed = true; }
+    if (!w) { D.slaWatches.push({ id:p.key, step:p.step, entityId:p.entityId, startedAt: now, resolvedAt:null, cycle:1, baseline: false }); changed = true; }
     else if (w.resolvedAt) { Object.assign(w, { startedAt: now, resolvedAt: null, cycle: (w.cycle||1) + 1, baseline: false }); changed = true; }
   });
   pend.forEach(p => { const w = D.slaWatches.find(x => x.id === p.key); if (w && (w.ownerUserId !== (p.ownerUserId || null) || w.label !== p.label)) { Object.assign(w, { ownerUserId: p.ownerUserId || null, label: p.label, href: p.href }); changed = true; } });
