@@ -1272,9 +1272,8 @@ function sectionA(x, r, a, editable) {
   return `<div class="crm-kyc-locked"><h4 class="crm-kh">A. Customer classification <small>(${editable ? 'select one' : 'Finance selects one'})</small></h4>${tiers}</div>`;
 }
 function checklistPanel(x, r, ro) {
-  const head = `<div class="crm-ckh"><h3>Qualification process</h3><p>Customer Payment Terms · Qualifying Checklist. <i>Complete before any payment terms are agreed or communicated to the customer.</i></p></div>`;
+  const head = `<div class="crm-ckh"><h3>Qualification process</h3></div>`;
   if (r.status === 'cleared') return `${head}
-    <div class="crm-ck-stat">${OP.chip(`Cleared · sales notified${r.used ? '' : ': ready for Qualified'}`, 'green', 'check')}<span class="t-sub">${E(uname(r.reviewedBy))} · ${OP.fmt.dateTime(r.reviewedAt)}</span></div>
     ${r.finComment ? `<div class="crm-fin-cmt"><b>Finance comment</b>${E(r.finComment)}</div>` : ''}
     ${checklistSummary(r.a, false, x, r)}`;
   if (r.status === 'returned') return `${head}
