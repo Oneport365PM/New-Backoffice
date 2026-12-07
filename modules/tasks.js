@@ -45,7 +45,8 @@ function allTasks(){
     const st = steps[p.step] || {}, w = (D.slaWatches || []).find(x => x.id === p.key), lvl = openEsc(p.key);
     out.push({ id: 'p:' + p.key, src: 'step', title: `${st.no}. ${st.title}`, record: p.entityId, href: p.href, customer: customerOf(p.step, p.entityId),
       owner: p.ownerUserId || null, due: st.sla ? `SLA: ${st.sla}` : '—', dueAt: null, started: w && w.startedAt ? new Date(w.startedAt) : null,
-      timer: w && !w.baseline && !w.resolvedAt && st.t1 ? { start: +w.startedAt, t1: st.t1 * 1000, t2: st.t2 * 1000 } : null,
+      timer: w && !w.baseline && !w.resolvedAt && st.t1 ? Object.assign({ start: +w.startedAt }, OP.stepTimes(w)) : null,
+      key: p.key, step: p.step, label: p.label, extensions: (w && w.extensions) || 0,
       status: 'Not started', esc: lvl === 2 ? 'l2' : lvl === 1 ? 'l1' : 'ok', done: false, recipient: lvl ? ((D.escalations || []).find(e => e.key === p.key && e.status === 'open' && e.level === lvl) || {}).recipient : '' });
   });
   /* process steps finished in the last 30 days */
@@ -105,6 +106,120 @@ function startTicker(){
   }, 1000);
 }
 
+/* ---------- extra time on escalated process steps ----------
+   The owner of an escalated step asks for more time with a reason. The request
+   goes to whoever the task is escalated to (L1: the step's Head, L2: CEO).
+   Approved: the escalation is resolved and the step gets a new clock of the
+   approved time; if that runs out it escalates again from L1. One open request
+   per task, at most 2 approved extensions per task.
+   Real-life options are compressed for the demo, like the SLA clocks. */
+const PRESETS = [
+  { id: '4h', label: '4 hrs',  ms: 60e3,  demo: '1 min' },
+  { id: '1d', label: '1 day',  ms: 120e3, demo: '2 min' },
+  { id: '2d', label: '2 days', ms: 180e3, demo: '3 min' },
+];
+const MAX_EXT = 2;
+const APPROVERS = ['hos', 'hof', 'hoc', 'hoo', 'ceo'];
+const isApprover = () => APPROVERS.includes((OP.persona() || {}).id);
+const reqs = () => (D.timeRequests = D.timeRequests || []);
+const openReq = key => reqs().find(r => r.key === key && r.status === 'pending');
+const myApprovals = () => reqs().filter(r => r.approver === (OP.persona() || {}).id);
+const watchOf = key => (D.slaWatches || []).find(w => w.id === key);
+const fmtAt = d => d ? OP.ship.fmtDT(new Date(d)) : '—';
+
+function reqLine(t){
+  if (t.src !== 'step' || t.done || !(t.esc === 'l1' || t.esc === 'l2')) return '';
+  const me = (OP.me() || {}).id; if (t.owner !== me) return '';
+  const r = openReq(t.key);
+  if (r) return `<div class="tk-req pending">${OP.icon('clock', 12)} Extra time requested · ${esc(r.optionLabel)} · waiting for ${esc(r.approverLabel)}</div>`;
+  const last = reqs().filter(x => x.key === t.key && x.cycleAt === t.timer?.start && x.status === 'rejected')[0];
+  if (t.extensions >= MAX_EXT) return `<div class="tk-req muted">No more extensions (${MAX_EXT} used)</div>`;
+  return `${last ? `<div class="tk-req bad" title="${esc(last.decisionReason || '')}">Declined: ${esc(last.decisionReason || '')}</div>` : ''}
+    <button type="button" class="tk-req-btn" data-req="${esc(t.id)}">${OP.icon('clock', 12)} Request extra time</button>`;
+}
+
+function requestModal(t){
+  const lvl = t.esc === 'l2' ? 2 : 1, step = (OP.SLA_STEPS || []).find(s => s.id === t.step) || {};
+  const approver = lvl === 2 ? 'ceo' : step.l1, approverLabel = (OP.ESC_ROLE || {})[approver] || approver;
+  const left = MAX_EXT - t.extensions;
+  const ov = OP.modal({ title: 'Request extra time', sub: `${t.title} · ${t.record}`, body: `
+    <div class="tk-rq">
+      <p class="tk-rq-to">${OP.icon('info', 14)}<span>Goes to <b>${esc(approverLabel)}</b> (L${lvl}). If approved, the escalation is cleared and a new clock starts for the time approved. ${left === 1 ? 'This is the last extension allowed on this task.' : `Up to ${MAX_EXT} extensions per task.`}</span></p>
+      <div class="field"><label>How much extra time? <span class="req">*</span></label>
+        <div class="tk-rq-opts" role="radiogroup">${PRESETS.map(o => `<label class="tk-rq-opt"><input type="radio" name="tk-rq-o" value="${o.id}"><span><b>${o.label}</b><small>Demo: ${o.demo}</small></span></label>`).join('')}</div>
+        <div class="tk-rq-err" id="tk-rq-e1" hidden>Choose how much time you need.</div></div>
+      <div class="field"><label for="tk-rq-r">Reason <span class="req">*</span></label>
+        <textarea class="textarea" id="tk-rq-r" rows="3" placeholder="Why do you need more time?"></textarea>
+        <div class="tk-rq-err" id="tk-rq-e2" hidden>Enter a reason.</div></div>
+    </div>`,
+    actions: [{ label: 'Cancel' }, { label: 'Send request', kind: 'primary', onClick: (close, box) => {
+      const o = PRESETS.find(x => x.id === (box.querySelector('input[name=tk-rq-o]:checked') || {}).value), reason = box.querySelector('#tk-rq-r').value.trim();
+      box.querySelector('#tk-rq-e1').hidden = !!o; box.querySelector('#tk-rq-e2').hidden = !!reason;
+      if (!o || !reason) return false;
+      if (openReq(t.key)) { OP.toast('A request is already waiting on this task.', 'error'); close(); return; }
+      const me = OP.me() || {};
+      reqs().unshift({ id: OP.uid('TR'), key: t.key, step: t.step, entityId: t.record, title: t.title, label: t.label || t.record, customer: t.customer, href: t.href,
+        level: lvl, approver, approverLabel, requesterId: me.id, requesterName: me.name, option: o.id, optionLabel: o.label, ms: o.ms, reason,
+        cycleAt: t.timer ? t.timer.start : null, status: 'pending', createdAt: new Date().toISOString() });
+      OP.notify({ text: `${me.name} asked for ${o.label} extra time on ${t.title} · ${t.record}: “${reason}”`, href: OP.link('tasks'), module: 'tasks', forPersona: approver });
+      OP.queueSave && OP.queueSave(); OP.toast(`Request sent to ${approverLabel}`);
+      close(); OP.refresh();
+    } }] });
+  return ov;
+}
+
+function decide(id, approve){
+  const r = reqs().find(x => x.id === id); if (!r || r.status !== 'pending') return;
+  const finish = (reason) => {
+    const me = OP.me() || {}, w = watchOf(r.key);
+    if (approve) {
+      if (!w || w.resolvedAt) { Object.assign(r, { status: 'closed', decidedAt: new Date().toISOString() }); OP.toast('That step is already done. Nothing to approve.', 'error'); }
+      else {
+        OP.extendStep(r.key, r.ms);
+        Object.assign(r, { status: 'approved', decidedAt: new Date().toISOString(), decidedBy: me.name, decisionReason: reason || '' });
+        OP.notify({ text: `${me.name} approved ${r.optionLabel} extra time on ${r.title} · ${r.entityId}. The new clock has started.`, href: r.href, module: 'tasks', forUser: r.requesterId });
+        OP.toast('Extra time approved');
+      }
+    } else {
+      Object.assign(r, { status: 'rejected', decidedAt: new Date().toISOString(), decidedBy: me.name, decisionReason: reason });
+      OP.notify({ text: `${me.name} declined your extra-time request on ${r.title} · ${r.entityId}: “${reason}”`, href: r.href, module: 'tasks', forUser: r.requesterId });
+      OP.toast('Request declined');
+    }
+    OP.queueSave && OP.queueSave(); OP.refresh();
+  };
+  const sum = `<div class="tk-rq-sum"><div><span>Task</span><b>${esc(r.title)} · ${esc(r.entityId)}</b></div><div><span>Asked by</span><b>${esc(r.requesterName || '')}</b></div>
+    <div><span>Extra time</span><b>${esc(r.optionLabel)}</b></div><div><span>Reason</span><b>${esc(r.reason)}</b></div></div>`;
+  if (approve) OP.modal({ title: 'Approve extra time?', body: `${sum}<p class="tk-rq-to">${OP.icon('info', 14)}<span>The L${r.level} escalation is cleared and a new ${esc(r.optionLabel)} clock starts. If it runs out, the task escalates again from L1.</span></p>
+      <div class="field"><label for="tk-ap-n">Note (optional)</label><textarea class="textarea" id="tk-ap-n" rows="2"></textarea></div>`,
+    actions: [{ label: 'Cancel' }, { label: 'Approve', kind: 'primary', onClick: (close, box) => { const n = box.querySelector('#tk-ap-n').value.trim(); close(); finish(n); } }] });
+  else OP.modal({ title: 'Decline request', body: `${sum}<div class="field"><label for="tk-rj-r">Reason <span class="req">*</span></label><textarea class="textarea" id="tk-rj-r" rows="3" placeholder="Tell them why"></textarea><div class="tk-rq-err" id="tk-rj-e" hidden>Enter a reason.</div></div>`,
+    actions: [{ label: 'Cancel' }, { label: 'Decline', kind: 'danger', onClick: (close, box) => { const n = box.querySelector('#tk-rj-r').value.trim(); box.querySelector('#tk-rj-e').hidden = !!n; if (!n) return false; close(); finish(n); } }] });
+}
+
+function approvalsHTML(q){
+  /* a step finished while its request waited: nothing left to approve */
+  myApprovals().forEach(r => { if (r.status === 'pending') { const w = watchOf(r.key); if (!w || w.resolvedAt) { r.status = 'closed'; r.decidedAt = new Date().toISOString(); OP.queueSave && OP.queueSave(); } } });
+  const match = r => !q || [r.title, r.entityId, r.customer, r.requesterName, r.reason].join(' ').toLowerCase().includes(q);
+  const list = myApprovals().filter(match);
+  const pend = list.filter(r => r.status === 'pending'), past = list.filter(r => r.status !== 'pending' && Date.now() - new Date(r.decidedAt || r.createdAt) < 30 * DAY);
+  const ST = { approved: ['Approved', 'green'], rejected: ['Declined', 'red'], closed: ['Step done', 'grey'] };
+  const row = (r, open) => `<article class="tk-ap ${r.level === 2 ? 'l2' : 'l1'}">
+      <div class="tk-ap-main">
+        <div class="tk-ap-top"><span class="tk-b tk-b-${r.level === 2 ? 'red' : 'gold'}">L${r.level}</span><b>${esc(r.title)}</b></div>
+        <div class="tk-c-meta">${esc(r.entityId)}${r.customer ? ` · ${esc(r.customer)}` : ''} · asked by ${esc(r.requesterName || '')} · ${esc(fmtAt(r.createdAt))}</div>
+        <div class="tk-ap-reason"><span>${esc(r.optionLabel)} extra</span> “${esc(r.reason)}”</div>
+        ${!open && r.decisionReason ? `<div class="tk-c-meta">${r.status === 'rejected' ? 'Reason' : 'Note'}: ${esc(r.decisionReason)}</div>` : ''}
+      </div>
+      <div class="tk-ap-act">${open ? `<button type="button" class="btn btn-outline btn-sm" data-reject="${r.id}">Decline</button><button type="button" class="btn btn-primary btn-sm" data-approve="${r.id}">Approve</button>`
+        : `${OP.chip(ST[r.status][0], ST[r.status][1])}<small>${esc(fmtAt(r.decidedAt))}</small>`}</div>
+    </article>`;
+  return `<div class="tk-aps">
+    <section class="tk-col tk-ap-col"><header><span class="tk-dot" style="background:var(--gold-ink)"></span>Waiting for you<span class="count-badge">${pend.length}</span></header>
+      <div class="tk-list">${pend.length ? pend.map(r => row(r, true)).join('') : `<div class="tk-empty">No requests waiting</div>`}</div></section>
+    <section class="tk-col tk-ap-col"><header><span class="tk-dot tk-dot-g"></span>Decided<span class="count-badge">${past.length}</span><small>Last 30 days</small></header>
+      <div class="tk-list">${past.length ? past.map(r => row(r, false)).join('') : `<div class="tk-empty">Nothing decided yet</div>`}</div></section></div>`;
+}
+
 function render(el){
   OP.setCrumbs([{ label: 'My Tasks' }]);
   const root = OP.h('<div class="tk"></div>'); el.append(root);
@@ -113,7 +228,10 @@ function render(el){
   const mine = all.filter(t => t.owner === me.id);
   const unassigned = headDept ? all.filter(t => !t.owner && !t.done && t.unassignedDept === headDept) : [];
   if (!headDept && ui.view === 'unassigned') ui.view = 'mine';
-  const views = [['mine', 'My tasks', mine.length]].concat(headDept ? [['unassigned', 'Unassigned', unassigned.length]] : []);
+  const approver = isApprover();
+  if (!approver && ui.view === 'approvals') ui.view = 'mine';
+  const pendingMine = approver ? myApprovals().filter(r => r.status === 'pending') : [];
+  const views = [['mine', 'My tasks', mine.length]].concat(headDept ? [['unassigned', 'Unassigned', unassigned.length]] : []).concat(approver ? [['approvals', 'Time requests', pendingMine.length]] : []);
   root.innerHTML = `
     <div class="tk-bar">
       ${views.length > 1 ? `<div class="tk-seg" role="tablist">${views.map(([k, l, n]) => `<button type="button" role="tab" class="${ui.view === k ? 'on' : ''}" aria-selected="${ui.view === k}" data-view="${k}">${l} <span class="count-badge">${n}</span></button>`).join('')}</div>` : '<span></span>'}
@@ -133,10 +251,12 @@ function render(el){
   const card = t => `<article class="tk-card ${{ l2: 'l2', l1: 'l1', over: 'over', risk: 'risk' }[t.esc] || ''}" tabindex="0" role="link" data-href="${esc(t.href)}" title="${esc(t.title + (t.role ? ' · ' + t.role : ''))}">
       <div class="tk-c-t">${esc(t.title)}</div>
       <div class="tk-c-meta">${esc(t.record)}${t.customer ? ` · ${esc(t.customer)}` : ''}</div>
+      ${reqLine(t)}
       <div class="tk-c-foot">${!t.done && t.timer ? `<span class="tk-timer" data-start="${t.timer.start}" data-t1="${t.timer.t1}" data-t2="${t.timer.t2}">${OP.icon('clock', 12)}<b>${timerText(t.timer)}</b></span>` : `<span>${t.done ? `Done ${esc(t.doneAt ? OP.ship.fmtDT(t.doneAt) : '—')}` : esc(t.due)}</span>`}${badge(t)}</div>
     </article>`;
   const paint = () => {
     const q = ui.q.trim().toLowerCase();
+    if (ui.view === 'approvals') { root.querySelector('#tk-board').innerHTML = approvalsHTML(q); return; }
     const base = (ui.view === 'unassigned' ? unassigned : mine).filter(t => !q || [t.title, t.record, t.customer, t.role].join(' ').toLowerCase().includes(q));
     root.querySelector('#tk-board').innerHTML = COLS.map(([st, c, test]) => {
       if (ui.view === 'unassigned' && st === 'Done') return '';
@@ -149,7 +269,10 @@ function render(el){
   paint(); startTicker();
   root.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { ui.view = b.dataset.view; el.innerHTML = ''; render(el); });
   const qi = root.querySelector('#tk-q'); qi.addEventListener('input', OP.debounce(() => { ui.q = qi.value; paint(); }, 120));
-  root.addEventListener('click', e => { const r = e.target.closest('.tk-card[data-href]'); if (r && r.dataset.href) location.hash = r.dataset.href; });
+  root.addEventListener('click', e => {
+    const rq = e.target.closest('[data-req]'); if (rq) { e.stopPropagation(); const t = all.find(x => x.id === rq.dataset.req); if (t) requestModal(t); return; }
+    const ap = e.target.closest('[data-approve]'); if (ap) { e.stopPropagation(); decide(ap.dataset.approve, true); return; }
+    const rj = e.target.closest('[data-reject]'); if (rj) { e.stopPropagation(); decide(rj.dataset.reject, false); return; } const r = e.target.closest('.tk-card[data-href]'); if (r && r.dataset.href) location.hash = r.dataset.href; });
   root.addEventListener('keydown', e => { const r = e.target.closest && e.target.closest('.tk-card[data-href]'); if (r && e.key === 'Enter' && r.dataset.href) location.hash = r.dataset.href; });
 }
 

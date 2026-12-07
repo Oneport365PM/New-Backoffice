@@ -13,6 +13,7 @@
 (function(){
 const OP = window.OP, D = OP.data;
 D.escalations = D.escalations || [];   // {id, key, cycle, level, step, entityId, title, detail, href, ownerUserId, ownerRole, recipient, at, status, resolvedAt, readBy:{personaId:true}}
+D.timeRequests = D.timeRequests || [];   // extra-time requests on escalated steps (modules/tasks.js)
 D.slaWatches = D.slaWatches || [];     // {id:key, step, entityId, startedAt, resolvedAt, cycle, baseline}
 D.slaMeta = D.slaMeta || [];           // [{id:'meta', initializedAt}]
 
@@ -87,7 +88,7 @@ OP.escalationTick = () => {
   pend.forEach(p => {
     const w = D.slaWatches.find(x => x.id === p.key);
     if (!w) { D.slaWatches.push({ id:p.key, step:p.step, entityId:p.entityId, startedAt: now, resolvedAt:null, cycle:1, baseline: false }); changed = true; }
-    else if (w.resolvedAt) { Object.assign(w, { startedAt: now, resolvedAt: null, cycle: (w.cycle||1) + 1, baseline: false }); changed = true; }
+    else if (w.resolvedAt) { Object.assign(w, { startedAt: now, resolvedAt: null, cycle: (w.cycle||1) + 1, baseline: false, grantMs: null }); changed = true; }
   });
   pend.forEach(p => { const w = D.slaWatches.find(x => x.id === p.key); if (w && (w.ownerUserId !== (p.ownerUserId || null) || w.label !== p.label)) { Object.assign(w, { ownerUserId: p.ownerUserId || null, label: p.label, href: p.href }); changed = true; } });
   // stop clocks for completed steps and resolve their escalations
@@ -102,14 +103,14 @@ OP.escalationTick = () => {
   D.slaWatches.forEach(w => {
     if (w.resolvedAt || w.baseline) return;
     const st = STEP[w.step], p = pendKeys.get(w.id); if (!st || !p) return;
-    const age = now - w.startedAt;
-    [[1, st.t1, ROLE[st.l1], st.l1Text], [2, st.t2, 'CEO', st.l2Text]].forEach(([lvl, t, rcpt, txt]) => {
-      if (!t || age < sec(t)) return;
+    const age = now - w.startedAt, tm = OP.stepTimes(w);
+    [[1, tm.t1, ROLE[st.l1], st.l1Text], [2, tm.t2, 'CEO', st.l2Text]].forEach(([lvl, t, rcpt, txt]) => {
+      if (!t || age < t) return;
       const id = `${w.id}:${w.cycle||1}:L${lvl}`;
       if (D.escalations.some(e => e.id === id)) return;
       const rec = { id, key:w.id, cycle:w.cycle||1, level:lvl, step:w.step, entityId:w.entityId, title:`${st.no}. ${st.title}`, label:p.label, detail:st.what,
         href:p.href, ownerUserId:p.ownerUserId||null, ownerRole:st.owner, recipient:rcpt, ladder:txt, sla:st.sla,
-        startedAt:new Date(w.startedAt).toISOString(), at:new Date(w.startedAt + sec(t)).toISOString(), status:'open', resolvedAt:null, readBy:{} };
+        startedAt:new Date(w.startedAt).toISOString(), at:new Date(w.startedAt + t).toISOString(), status:'open', resolvedAt:null, readBy:{} };
       D.escalations.unshift(rec); fresh.push(rec); changed = true;
     });
   });
@@ -126,6 +127,20 @@ OP.escalationTick = () => {
 const L1_RECIPIENTS = ['hos','hof','hoc','hoo','ceo'], L2_RECIPIENTS = ['ceo'];
 OP.isRecipient = (level) => (level === 2 ? L2_RECIPIENTS : L1_RECIPIENTS).includes(OP.persona()?.id);
 OP.isEscalationRecipient = () => OP.isRecipient(1) || OP.isRecipient(2);
+/* time to L1 / L2 for a clock, in ms. After an approved extension the L1 deadline is
+   the approved time, and L2 keeps the step's normal gap after L1. */
+OP.stepTimes = (w) => { const st = STEP[w && w.step] || {}; const t1 = sec(st.t1 || 0), t2 = sec(st.t2 || 0);
+  return w && w.grantMs ? { t1: w.grantMs, t2: w.grantMs + (t2 - t1) } : { t1, t2 }; };
+/* approved extra time: the escalation is resolved and the step is back on time with a new clock */
+OP.extendStep = (key, ms) => {
+  const w = D.slaWatches.find(x => x.id === key); if (!w || w.resolvedAt) return false;
+  const now = Date.now();
+  D.escalations.forEach(e => { if (e.key === key && e.status === 'open') { e.status = 'resolved'; e.resolvedAt = new Date(now).toISOString(); e.resolvedBy = 'extension'; } });
+  Object.assign(w, { startedAt: now, cycle: (w.cycle || 1) + 1, grantMs: ms, extensions: (w.extensions || 0) + 1 });
+  OP.emit('data', { type:'escalation' }); OP._renderAlerts && OP._renderAlerts();
+  return true;
+};
+OP.ESC_ROLE = ROLE;
 const isMine = (e) => { const me = OP.me(); return !!me && !OP.isCustomer?.() && e.ownerUserId === me.id; };
 /* an escalation concerns a persona only if it is sent to them: L1 → that step's Head (STEP.l1), L2 → CEO */
 const sentTo = (e) => e.level === 2 ? 'ceo' : STEP[e.step]?.l1;

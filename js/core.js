@@ -273,15 +273,17 @@ OP.notify = (n) => { // {text, href, module}
   OP.data.notifications.unshift(Object.assign({ id: OP.uid('n'), at: new Date(), unread: true }, n));
   OP._renderBell();
 };
+/* a notification can target one persona (forPersona) or one user (forUser); others are for everyone */
+OP.myNotifs = () => (OP.data.notifications||[]).filter(n => (!n.forPersona || n.forPersona === OP.data.personaId) && (!n.forUser || n.forUser === (OP.me()||{}).id));
 OP._renderBell = () => {
   const b = OP.qs('#tb-bell'); if (!b) return;
-  const n = (OP.data.notifications||[]).filter(x => x.unread).length;
+  const n = OP.myNotifs().filter(x => x.unread).length;
   b.querySelector('.b-dot')?.remove();
   if (n) b.append(OP.h(`<span class="b-dot">${n}</span>`));
 };
 OP._openNotifs = () => {
   if (OP.qs('.notif-panel')) return OP.qs('.notif-panel').remove();
-  const list = OP.data.notifications || [];
+  const list = OP.myNotifs();
   const p = OP.h(`<div class="notif-panel"><div class="np-head"><span>Notifications</span><button class="link" id="np-all">Mark all read</button></div>
     ${list.length ? list.map(n => `<div class="notif-item ${n.unread?'unread':''}" data-id="${n.id}">${n.unread?'<span class="dot" style="background:var(--lime-hover);margin-top:6px"></span>':'<span class="dot"></span>'}<div><div>${OP.esc(n.text)}</div><div class="n-time">${OP.fmt.dateTime(n.at)}</div></div></div>`).join('') : '<div class="empty">You\'re all caught up.</div>'}</div>`);
   p.querySelector('#np-all').onclick = (e) => { e.stopPropagation(); list.forEach(n => n.unread = false); p.remove(); OP._renderBell(); };

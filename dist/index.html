@@ -2343,6 +2343,39 @@ button.qt-ver:hover{border-color:var(--rail)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tk-card.l1{background:rgba(224,164,0,.13);border-color:rgba(224,164,0,.35)}:root:not([data-theme="light"]) .tk-card.l2{background:rgba(220,60,60,.14);border-color:rgba(220,60,60,.35)}}
 :root[data-theme="dark"] .tk-card.l1{background:rgba(224,164,0,.13);border-color:rgba(224,164,0,.35)}
 :root[data-theme="dark"] .tk-card.l2{background:rgba(220,60,60,.14);border-color:rgba(220,60,60,.35)}
+/* extra-time requests */
+.tk-req{margin-top:6px;font-size:11px;line-height:1.35;display:flex;align-items:center;gap:4px}
+.tk-req.pending{color:#2f6fde;font-weight:600}
+.tk-req.muted{color:var(--muted)}
+.tk-req.bad{color:var(--bad)}
+.tk-req-btn{margin-top:6px;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surface);color:var(--rail);font:inherit;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;cursor:pointer}
+.tk-req-btn:hover{border-color:var(--rail)}
+.tk-rq{display:flex;flex-direction:column;gap:14px}
+.tk-rq-to{display:flex;gap:8px;align-items:flex-start;margin:0;padding:10px 12px;font-size:13px;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--line);border-radius:10px}
+.tk-rq-to svg{flex:none;margin-top:2px}
+.tk-rq-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tk-rq-opt{position:relative;cursor:pointer}
+.tk-rq-opt input{position:absolute;opacity:0}
+.tk-rq-opt span{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.tk-rq-opt b{font-size:14px;color:var(--ink)} .tk-rq-opt small{font-size:11.5px;color:var(--muted)}
+.tk-rq-opt input:checked+span{border-color:var(--rail);box-shadow:inset 0 0 0 1px var(--rail);background:var(--surface-2)}
+.tk-rq-opt input:focus-visible+span{outline:2px solid var(--rail);outline-offset:2px}
+.tk-rq-err{margin-top:6px;font-size:12px;color:var(--bad)}
+.tk-rq-sum{display:grid;gap:8px;margin-bottom:12px}
+.tk-rq-sum div{display:grid;grid-template-columns:96px 1fr;gap:10px;font-size:13px}
+.tk-rq-sum span{color:var(--muted)} .tk-rq-sum b{font-weight:600;color:var(--ink)}
+.tk-aps{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;align-items:start}
+.tk-dot-g{background:var(--ok,#1f9d55)}
+.tk-ap{display:flex;justify-content:space-between;gap:12px;background:var(--surface);border:1px solid var(--line);border-left:3px solid #e0a400;border-radius:9px;padding:10px 12px}
+.tk-ap.l2{border-left-color:var(--bad)}
+.tk-ap-main{min-width:0}
+.tk-ap-top{display:flex;align-items:center;gap:6px;font-size:13px}
+.tk-ap-top .tk-b-gold{background:#e0a400;color:#fff}
+.tk-ap-reason{margin-top:6px;font-size:12.5px;color:var(--ink-2)}
+.tk-ap-reason span{font-weight:700;color:var(--ink);margin-right:4px}
+.tk-ap-act{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:6px;flex:none}
+.tk-ap-act small{font-size:11px;color:var(--muted)}
+@media (max-width:700px){.tk-rq-opts{grid-template-columns:1fr}.tk-ap{flex-direction:column}.tk-ap-act{flex-direction:row;align-items:center}}
 
 </style>
 <div class="app">
@@ -2646,15 +2679,17 @@ OP.notify = (n) => { // {text, href, module}
   OP.data.notifications.unshift(Object.assign({ id: OP.uid('n'), at: new Date(), unread: true }, n));
   OP._renderBell();
 };
+/* a notification can target one persona (forPersona) or one user (forUser); others are for everyone */
+OP.myNotifs = () => (OP.data.notifications||[]).filter(n => (!n.forPersona || n.forPersona === OP.data.personaId) && (!n.forUser || n.forUser === (OP.me()||{}).id));
 OP._renderBell = () => {
   const b = OP.qs('#tb-bell'); if (!b) return;
-  const n = (OP.data.notifications||[]).filter(x => x.unread).length;
+  const n = OP.myNotifs().filter(x => x.unread).length;
   b.querySelector('.b-dot')?.remove();
   if (n) b.append(OP.h(`<span class="b-dot">${n}</span>`));
 };
 OP._openNotifs = () => {
   if (OP.qs('.notif-panel')) return OP.qs('.notif-panel').remove();
-  const list = OP.data.notifications || [];
+  const list = OP.myNotifs();
   const p = OP.h(`<div class="notif-panel"><div class="np-head"><span>Notifications</span><button class="link" id="np-all">Mark all read</button></div>
     ${list.length ? list.map(n => `<div class="notif-item ${n.unread?'unread':''}" data-id="${n.id}">${n.unread?'<span class="dot" style="background:var(--lime-hover);margin-top:6px"></span>':'<span class="dot"></span>'}<div><div>${OP.esc(n.text)}</div><div class="n-time">${OP.fmt.dateTime(n.at)}</div></div></div>`).join('') : '<div class="empty">You\'re all caught up.</div>'}</div>`);
   p.querySelector('#np-all').onclick = (e) => { e.stopPropagation(); list.forEach(n => n.unread = false); p.remove(); OP._renderBell(); };
@@ -11134,7 +11169,8 @@ function allTasks(){
     const st = steps[p.step] || {}, w = (D.slaWatches || []).find(x => x.id === p.key), lvl = openEsc(p.key);
     out.push({ id: 'p:' + p.key, src: 'step', title: `${st.no}. ${st.title}`, record: p.entityId, href: p.href, customer: customerOf(p.step, p.entityId),
       owner: p.ownerUserId || null, due: st.sla ? `SLA: ${st.sla}` : '—', dueAt: null, started: w && w.startedAt ? new Date(w.startedAt) : null,
-      timer: w && !w.baseline && !w.resolvedAt && st.t1 ? { start: +w.startedAt, t1: st.t1 * 1000, t2: st.t2 * 1000 } : null,
+      timer: w && !w.baseline && !w.resolvedAt && st.t1 ? Object.assign({ start: +w.startedAt }, OP.stepTimes(w)) : null,
+      key: p.key, step: p.step, label: p.label, extensions: (w && w.extensions) || 0,
       status: 'Not started', esc: lvl === 2 ? 'l2' : lvl === 1 ? 'l1' : 'ok', done: false, recipient: lvl ? ((D.escalations || []).find(e => e.key === p.key && e.status === 'open' && e.level === lvl) || {}).recipient : '' });
   });
   /* process steps finished in the last 30 days */
@@ -11194,6 +11230,120 @@ function startTicker(){
   }, 1000);
 }
 
+/* ---------- extra time on escalated process steps ----------
+   The owner of an escalated step asks for more time with a reason. The request
+   goes to whoever the task is escalated to (L1: the step's Head, L2: CEO).
+   Approved: the escalation is resolved and the step gets a new clock of the
+   approved time; if that runs out it escalates again from L1. One open request
+   per task, at most 2 approved extensions per task.
+   Real-life options are compressed for the demo, like the SLA clocks. */
+const PRESETS = [
+  { id: '4h', label: '4 hrs',  ms: 60e3,  demo: '1 min' },
+  { id: '1d', label: '1 day',  ms: 120e3, demo: '2 min' },
+  { id: '2d', label: '2 days', ms: 180e3, demo: '3 min' },
+];
+const MAX_EXT = 2;
+const APPROVERS = ['hos', 'hof', 'hoc', 'hoo', 'ceo'];
+const isApprover = () => APPROVERS.includes((OP.persona() || {}).id);
+const reqs = () => (D.timeRequests = D.timeRequests || []);
+const openReq = key => reqs().find(r => r.key === key && r.status === 'pending');
+const myApprovals = () => reqs().filter(r => r.approver === (OP.persona() || {}).id);
+const watchOf = key => (D.slaWatches || []).find(w => w.id === key);
+const fmtAt = d => d ? OP.ship.fmtDT(new Date(d)) : '—';
+
+function reqLine(t){
+  if (t.src !== 'step' || t.done || !(t.esc === 'l1' || t.esc === 'l2')) return '';
+  const me = (OP.me() || {}).id; if (t.owner !== me) return '';
+  const r = openReq(t.key);
+  if (r) return `<div class="tk-req pending">${OP.icon('clock', 12)} Extra time requested · ${esc(r.optionLabel)} · waiting for ${esc(r.approverLabel)}</div>`;
+  const last = reqs().filter(x => x.key === t.key && x.cycleAt === t.timer?.start && x.status === 'rejected')[0];
+  if (t.extensions >= MAX_EXT) return `<div class="tk-req muted">No more extensions (${MAX_EXT} used)</div>`;
+  return `${last ? `<div class="tk-req bad" title="${esc(last.decisionReason || '')}">Declined: ${esc(last.decisionReason || '')}</div>` : ''}
+    <button type="button" class="tk-req-btn" data-req="${esc(t.id)}">${OP.icon('clock', 12)} Request extra time</button>`;
+}
+
+function requestModal(t){
+  const lvl = t.esc === 'l2' ? 2 : 1, step = (OP.SLA_STEPS || []).find(s => s.id === t.step) || {};
+  const approver = lvl === 2 ? 'ceo' : step.l1, approverLabel = (OP.ESC_ROLE || {})[approver] || approver;
+  const left = MAX_EXT - t.extensions;
+  const ov = OP.modal({ title: 'Request extra time', sub: `${t.title} · ${t.record}`, body: `
+    <div class="tk-rq">
+      <p class="tk-rq-to">${OP.icon('info', 14)}<span>Goes to <b>${esc(approverLabel)}</b> (L${lvl}). If approved, the escalation is cleared and a new clock starts for the time approved. ${left === 1 ? 'This is the last extension allowed on this task.' : `Up to ${MAX_EXT} extensions per task.`}</span></p>
+      <div class="field"><label>How much extra time? <span class="req">*</span></label>
+        <div class="tk-rq-opts" role="radiogroup">${PRESETS.map(o => `<label class="tk-rq-opt"><input type="radio" name="tk-rq-o" value="${o.id}"><span><b>${o.label}</b><small>Demo: ${o.demo}</small></span></label>`).join('')}</div>
+        <div class="tk-rq-err" id="tk-rq-e1" hidden>Choose how much time you need.</div></div>
+      <div class="field"><label for="tk-rq-r">Reason <span class="req">*</span></label>
+        <textarea class="textarea" id="tk-rq-r" rows="3" placeholder="Why do you need more time?"></textarea>
+        <div class="tk-rq-err" id="tk-rq-e2" hidden>Enter a reason.</div></div>
+    </div>`,
+    actions: [{ label: 'Cancel' }, { label: 'Send request', kind: 'primary', onClick: (close, box) => {
+      const o = PRESETS.find(x => x.id === (box.querySelector('input[name=tk-rq-o]:checked') || {}).value), reason = box.querySelector('#tk-rq-r').value.trim();
+      box.querySelector('#tk-rq-e1').hidden = !!o; box.querySelector('#tk-rq-e2').hidden = !!reason;
+      if (!o || !reason) return false;
+      if (openReq(t.key)) { OP.toast('A request is already waiting on this task.', 'error'); close(); return; }
+      const me = OP.me() || {};
+      reqs().unshift({ id: OP.uid('TR'), key: t.key, step: t.step, entityId: t.record, title: t.title, label: t.label || t.record, customer: t.customer, href: t.href,
+        level: lvl, approver, approverLabel, requesterId: me.id, requesterName: me.name, option: o.id, optionLabel: o.label, ms: o.ms, reason,
+        cycleAt: t.timer ? t.timer.start : null, status: 'pending', createdAt: new Date().toISOString() });
+      OP.notify({ text: `${me.name} asked for ${o.label} extra time on ${t.title} · ${t.record}: “${reason}”`, href: OP.link('tasks'), module: 'tasks', forPersona: approver });
+      OP.queueSave && OP.queueSave(); OP.toast(`Request sent to ${approverLabel}`);
+      close(); OP.refresh();
+    } }] });
+  return ov;
+}
+
+function decide(id, approve){
+  const r = reqs().find(x => x.id === id); if (!r || r.status !== 'pending') return;
+  const finish = (reason) => {
+    const me = OP.me() || {}, w = watchOf(r.key);
+    if (approve) {
+      if (!w || w.resolvedAt) { Object.assign(r, { status: 'closed', decidedAt: new Date().toISOString() }); OP.toast('That step is already done. Nothing to approve.', 'error'); }
+      else {
+        OP.extendStep(r.key, r.ms);
+        Object.assign(r, { status: 'approved', decidedAt: new Date().toISOString(), decidedBy: me.name, decisionReason: reason || '' });
+        OP.notify({ text: `${me.name} approved ${r.optionLabel} extra time on ${r.title} · ${r.entityId}. The new clock has started.`, href: r.href, module: 'tasks', forUser: r.requesterId });
+        OP.toast('Extra time approved');
+      }
+    } else {
+      Object.assign(r, { status: 'rejected', decidedAt: new Date().toISOString(), decidedBy: me.name, decisionReason: reason });
+      OP.notify({ text: `${me.name} declined your extra-time request on ${r.title} · ${r.entityId}: “${reason}”`, href: r.href, module: 'tasks', forUser: r.requesterId });
+      OP.toast('Request declined');
+    }
+    OP.queueSave && OP.queueSave(); OP.refresh();
+  };
+  const sum = `<div class="tk-rq-sum"><div><span>Task</span><b>${esc(r.title)} · ${esc(r.entityId)}</b></div><div><span>Asked by</span><b>${esc(r.requesterName || '')}</b></div>
+    <div><span>Extra time</span><b>${esc(r.optionLabel)}</b></div><div><span>Reason</span><b>${esc(r.reason)}</b></div></div>`;
+  if (approve) OP.modal({ title: 'Approve extra time?', body: `${sum}<p class="tk-rq-to">${OP.icon('info', 14)}<span>The L${r.level} escalation is cleared and a new ${esc(r.optionLabel)} clock starts. If it runs out, the task escalates again from L1.</span></p>
+      <div class="field"><label for="tk-ap-n">Note (optional)</label><textarea class="textarea" id="tk-ap-n" rows="2"></textarea></div>`,
+    actions: [{ label: 'Cancel' }, { label: 'Approve', kind: 'primary', onClick: (close, box) => { const n = box.querySelector('#tk-ap-n').value.trim(); close(); finish(n); } }] });
+  else OP.modal({ title: 'Decline request', body: `${sum}<div class="field"><label for="tk-rj-r">Reason <span class="req">*</span></label><textarea class="textarea" id="tk-rj-r" rows="3" placeholder="Tell them why"></textarea><div class="tk-rq-err" id="tk-rj-e" hidden>Enter a reason.</div></div>`,
+    actions: [{ label: 'Cancel' }, { label: 'Decline', kind: 'danger', onClick: (close, box) => { const n = box.querySelector('#tk-rj-r').value.trim(); box.querySelector('#tk-rj-e').hidden = !!n; if (!n) return false; close(); finish(n); } }] });
+}
+
+function approvalsHTML(q){
+  /* a step finished while its request waited: nothing left to approve */
+  myApprovals().forEach(r => { if (r.status === 'pending') { const w = watchOf(r.key); if (!w || w.resolvedAt) { r.status = 'closed'; r.decidedAt = new Date().toISOString(); OP.queueSave && OP.queueSave(); } } });
+  const match = r => !q || [r.title, r.entityId, r.customer, r.requesterName, r.reason].join(' ').toLowerCase().includes(q);
+  const list = myApprovals().filter(match);
+  const pend = list.filter(r => r.status === 'pending'), past = list.filter(r => r.status !== 'pending' && Date.now() - new Date(r.decidedAt || r.createdAt) < 30 * DAY);
+  const ST = { approved: ['Approved', 'green'], rejected: ['Declined', 'red'], closed: ['Step done', 'grey'] };
+  const row = (r, open) => `<article class="tk-ap ${r.level === 2 ? 'l2' : 'l1'}">
+      <div class="tk-ap-main">
+        <div class="tk-ap-top"><span class="tk-b tk-b-${r.level === 2 ? 'red' : 'gold'}">L${r.level}</span><b>${esc(r.title)}</b></div>
+        <div class="tk-c-meta">${esc(r.entityId)}${r.customer ? ` · ${esc(r.customer)}` : ''} · asked by ${esc(r.requesterName || '')} · ${esc(fmtAt(r.createdAt))}</div>
+        <div class="tk-ap-reason"><span>${esc(r.optionLabel)} extra</span> “${esc(r.reason)}”</div>
+        ${!open && r.decisionReason ? `<div class="tk-c-meta">${r.status === 'rejected' ? 'Reason' : 'Note'}: ${esc(r.decisionReason)}</div>` : ''}
+      </div>
+      <div class="tk-ap-act">${open ? `<button type="button" class="btn btn-outline btn-sm" data-reject="${r.id}">Decline</button><button type="button" class="btn btn-primary btn-sm" data-approve="${r.id}">Approve</button>`
+        : `${OP.chip(ST[r.status][0], ST[r.status][1])}<small>${esc(fmtAt(r.decidedAt))}</small>`}</div>
+    </article>`;
+  return `<div class="tk-aps">
+    <section class="tk-col tk-ap-col"><header><span class="tk-dot" style="background:var(--gold-ink)"></span>Waiting for you<span class="count-badge">${pend.length}</span></header>
+      <div class="tk-list">${pend.length ? pend.map(r => row(r, true)).join('') : `<div class="tk-empty">No requests waiting</div>`}</div></section>
+    <section class="tk-col tk-ap-col"><header><span class="tk-dot tk-dot-g"></span>Decided<span class="count-badge">${past.length}</span><small>Last 30 days</small></header>
+      <div class="tk-list">${past.length ? past.map(r => row(r, false)).join('') : `<div class="tk-empty">Nothing decided yet</div>`}</div></section></div>`;
+}
+
 function render(el){
   OP.setCrumbs([{ label: 'My Tasks' }]);
   const root = OP.h('<div class="tk"></div>'); el.append(root);
@@ -11202,7 +11352,10 @@ function render(el){
   const mine = all.filter(t => t.owner === me.id);
   const unassigned = headDept ? all.filter(t => !t.owner && !t.done && t.unassignedDept === headDept) : [];
   if (!headDept && ui.view === 'unassigned') ui.view = 'mine';
-  const views = [['mine', 'My tasks', mine.length]].concat(headDept ? [['unassigned', 'Unassigned', unassigned.length]] : []);
+  const approver = isApprover();
+  if (!approver && ui.view === 'approvals') ui.view = 'mine';
+  const pendingMine = approver ? myApprovals().filter(r => r.status === 'pending') : [];
+  const views = [['mine', 'My tasks', mine.length]].concat(headDept ? [['unassigned', 'Unassigned', unassigned.length]] : []).concat(approver ? [['approvals', 'Time requests', pendingMine.length]] : []);
   root.innerHTML = `
     <div class="tk-bar">
       ${views.length > 1 ? `<div class="tk-seg" role="tablist">${views.map(([k, l, n]) => `<button type="button" role="tab" class="${ui.view === k ? 'on' : ''}" aria-selected="${ui.view === k}" data-view="${k}">${l} <span class="count-badge">${n}</span></button>`).join('')}</div>` : '<span></span>'}
@@ -11222,10 +11375,12 @@ function render(el){
   const card = t => `<article class="tk-card ${{ l2: 'l2', l1: 'l1', over: 'over', risk: 'risk' }[t.esc] || ''}" tabindex="0" role="link" data-href="${esc(t.href)}" title="${esc(t.title + (t.role ? ' · ' + t.role : ''))}">
       <div class="tk-c-t">${esc(t.title)}</div>
       <div class="tk-c-meta">${esc(t.record)}${t.customer ? ` · ${esc(t.customer)}` : ''}</div>
+      ${reqLine(t)}
       <div class="tk-c-foot">${!t.done && t.timer ? `<span class="tk-timer" data-start="${t.timer.start}" data-t1="${t.timer.t1}" data-t2="${t.timer.t2}">${OP.icon('clock', 12)}<b>${timerText(t.timer)}</b></span>` : `<span>${t.done ? `Done ${esc(t.doneAt ? OP.ship.fmtDT(t.doneAt) : '—')}` : esc(t.due)}</span>`}${badge(t)}</div>
     </article>`;
   const paint = () => {
     const q = ui.q.trim().toLowerCase();
+    if (ui.view === 'approvals') { root.querySelector('#tk-board').innerHTML = approvalsHTML(q); return; }
     const base = (ui.view === 'unassigned' ? unassigned : mine).filter(t => !q || [t.title, t.record, t.customer, t.role].join(' ').toLowerCase().includes(q));
     root.querySelector('#tk-board').innerHTML = COLS.map(([st, c, test]) => {
       if (ui.view === 'unassigned' && st === 'Done') return '';
@@ -11238,7 +11393,10 @@ function render(el){
   paint(); startTicker();
   root.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { ui.view = b.dataset.view; el.innerHTML = ''; render(el); });
   const qi = root.querySelector('#tk-q'); qi.addEventListener('input', OP.debounce(() => { ui.q = qi.value; paint(); }, 120));
-  root.addEventListener('click', e => { const r = e.target.closest('.tk-card[data-href]'); if (r && r.dataset.href) location.hash = r.dataset.href; });
+  root.addEventListener('click', e => {
+    const rq = e.target.closest('[data-req]'); if (rq) { e.stopPropagation(); const t = all.find(x => x.id === rq.dataset.req); if (t) requestModal(t); return; }
+    const ap = e.target.closest('[data-approve]'); if (ap) { e.stopPropagation(); decide(ap.dataset.approve, true); return; }
+    const rj = e.target.closest('[data-reject]'); if (rj) { e.stopPropagation(); decide(rj.dataset.reject, false); return; } const r = e.target.closest('.tk-card[data-href]'); if (r && r.dataset.href) location.hash = r.dataset.href; });
   root.addEventListener('keydown', e => { const r = e.target.closest && e.target.closest('.tk-card[data-href]'); if (r && e.key === 'Enter' && r.dataset.href) location.hash = r.dataset.href; });
 }
 
@@ -11264,6 +11422,7 @@ OP.on('data', p => { if (OP.current && OP.current.mod === 'tasks' && !document.q
 (function(){
 const OP = window.OP, D = OP.data;
 D.escalations = D.escalations || [];   // {id, key, cycle, level, step, entityId, title, detail, href, ownerUserId, ownerRole, recipient, at, status, resolvedAt, readBy:{personaId:true}}
+D.timeRequests = D.timeRequests || [];   // extra-time requests on escalated steps (modules/tasks.js)
 D.slaWatches = D.slaWatches || [];     // {id:key, step, entityId, startedAt, resolvedAt, cycle, baseline}
 D.slaMeta = D.slaMeta || [];           // [{id:'meta', initializedAt}]
 
@@ -11338,7 +11497,7 @@ OP.escalationTick = () => {
   pend.forEach(p => {
     const w = D.slaWatches.find(x => x.id === p.key);
     if (!w) { D.slaWatches.push({ id:p.key, step:p.step, entityId:p.entityId, startedAt: now, resolvedAt:null, cycle:1, baseline: false }); changed = true; }
-    else if (w.resolvedAt) { Object.assign(w, { startedAt: now, resolvedAt: null, cycle: (w.cycle||1) + 1, baseline: false }); changed = true; }
+    else if (w.resolvedAt) { Object.assign(w, { startedAt: now, resolvedAt: null, cycle: (w.cycle||1) + 1, baseline: false, grantMs: null }); changed = true; }
   });
   pend.forEach(p => { const w = D.slaWatches.find(x => x.id === p.key); if (w && (w.ownerUserId !== (p.ownerUserId || null) || w.label !== p.label)) { Object.assign(w, { ownerUserId: p.ownerUserId || null, label: p.label, href: p.href }); changed = true; } });
   // stop clocks for completed steps and resolve their escalations
@@ -11353,14 +11512,14 @@ OP.escalationTick = () => {
   D.slaWatches.forEach(w => {
     if (w.resolvedAt || w.baseline) return;
     const st = STEP[w.step], p = pendKeys.get(w.id); if (!st || !p) return;
-    const age = now - w.startedAt;
-    [[1, st.t1, ROLE[st.l1], st.l1Text], [2, st.t2, 'CEO', st.l2Text]].forEach(([lvl, t, rcpt, txt]) => {
-      if (!t || age < sec(t)) return;
+    const age = now - w.startedAt, tm = OP.stepTimes(w);
+    [[1, tm.t1, ROLE[st.l1], st.l1Text], [2, tm.t2, 'CEO', st.l2Text]].forEach(([lvl, t, rcpt, txt]) => {
+      if (!t || age < t) return;
       const id = `${w.id}:${w.cycle||1}:L${lvl}`;
       if (D.escalations.some(e => e.id === id)) return;
       const rec = { id, key:w.id, cycle:w.cycle||1, level:lvl, step:w.step, entityId:w.entityId, title:`${st.no}. ${st.title}`, label:p.label, detail:st.what,
         href:p.href, ownerUserId:p.ownerUserId||null, ownerRole:st.owner, recipient:rcpt, ladder:txt, sla:st.sla,
-        startedAt:new Date(w.startedAt).toISOString(), at:new Date(w.startedAt + sec(t)).toISOString(), status:'open', resolvedAt:null, readBy:{} };
+        startedAt:new Date(w.startedAt).toISOString(), at:new Date(w.startedAt + t).toISOString(), status:'open', resolvedAt:null, readBy:{} };
       D.escalations.unshift(rec); fresh.push(rec); changed = true;
     });
   });
@@ -11377,6 +11536,20 @@ OP.escalationTick = () => {
 const L1_RECIPIENTS = ['hos','hof','hoc','hoo','ceo'], L2_RECIPIENTS = ['ceo'];
 OP.isRecipient = (level) => (level === 2 ? L2_RECIPIENTS : L1_RECIPIENTS).includes(OP.persona()?.id);
 OP.isEscalationRecipient = () => OP.isRecipient(1) || OP.isRecipient(2);
+/* time to L1 / L2 for a clock, in ms. After an approved extension the L1 deadline is
+   the approved time, and L2 keeps the step's normal gap after L1. */
+OP.stepTimes = (w) => { const st = STEP[w && w.step] || {}; const t1 = sec(st.t1 || 0), t2 = sec(st.t2 || 0);
+  return w && w.grantMs ? { t1: w.grantMs, t2: w.grantMs + (t2 - t1) } : { t1, t2 }; };
+/* approved extra time: the escalation is resolved and the step is back on time with a new clock */
+OP.extendStep = (key, ms) => {
+  const w = D.slaWatches.find(x => x.id === key); if (!w || w.resolvedAt) return false;
+  const now = Date.now();
+  D.escalations.forEach(e => { if (e.key === key && e.status === 'open') { e.status = 'resolved'; e.resolvedAt = new Date(now).toISOString(); e.resolvedBy = 'extension'; } });
+  Object.assign(w, { startedAt: now, cycle: (w.cycle || 1) + 1, grantMs: ms, extensions: (w.extensions || 0) + 1 });
+  OP.emit('data', { type:'escalation' }); OP._renderAlerts && OP._renderAlerts();
+  return true;
+};
+OP.ESC_ROLE = ROLE;
 const isMine = (e) => { const me = OP.me(); return !!me && !OP.isCustomer?.() && e.ownerUserId === me.id; };
 /* an escalation concerns a persona only if it is sent to them: L1 → that step's Head (STEP.l1), L2 → CEO */
 const sentTo = (e) => e.level === 2 ? 'ceo' : STEP[e.step]?.l1;
