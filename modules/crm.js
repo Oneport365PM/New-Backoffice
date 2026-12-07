@@ -198,6 +198,7 @@ const clsLine = (x, r) => [ctypeOf(x, r), r && r.terms ? TERMS[r.terms].t : '', 
 const optText = o => o.b ? `<b>${E(o.b)}</b> ${E(o.t)}` : E(o.t).replace('(credit customers only)', '<i>(credit customers only)</i>');
 const canEdit = () => OP.can('crm.edit');
 const canFin = () => OP.can('crm.finance');
+const inFinance = () => ((OP.me && OP.me()) || {}).dept === 'Finance';   /* Finance review tab + list: Finance department only */
 const canReassign = x => canEdit() && (x.ownerId === D.currentUserId || MANAGER_ROLES.includes((OP.me() || {}).role));
 function gate(ok, why) { return ok ? '' : ` aria-disabled="true" title="${E(why)}" data-why="${E(why)}"`; }
 const salesUsers = () => D.users.filter(u => u.status === 'Active' && (/Sales/.test(u.role) || D.deals.some(d => d.ownerId === u.id)));
@@ -343,6 +344,7 @@ OP.register('crm', {
     if (a === 'finance') {   /* Sales → Finance qualification: customer profile reviews live in CRM (original flow) */
       if (b === 'review') return REV[c] && OP.deal(c) ? reviewPage(root, OP.deal(c)) : notFound(root, 'Review not found', 'This deal has not been sent to Finance.', CP_HOME, 'Back to customer reviews');
       if (b === 'docs') return OP.company(c) ? docsPage(root, OP.company(c)) : notFound(root, 'Customer not found', '', CP_HOME, 'Back to customer reviews');
+      if (!inFinance()) { location.replace('#crm'); return; }   /* the review list is Finance-only; a single review stays reachable from its deal */
       return financePage(root);
     }
     return pipelinePage(root);
@@ -381,7 +383,7 @@ function bindRoot(root) {
 if (!OP.icons.target) OP.icons.target = '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="2"/>';
 function tabsHtml(active) {
   const n = pendingCount();
-  const t = [['deals', 'Pipeline', '#crm', 'target'], ['companies', 'Companies', '#crm--companies', 'building'], ['contacts', 'Contacts', '#crm--contacts', 'user'], ['finance', 'Finance review', '#crm--finance', 'money']];
+  const t = [['deals', 'Pipeline', '#crm', 'target'], ['companies', 'Companies', '#crm--companies', 'building'], ['contacts', 'Contacts', '#crm--contacts', 'user'], ...(inFinance() ? [['finance', 'Finance review', '#crm--finance', 'money']] : [])];   /* Finance review tab: Finance department only */
   return `<nav class="tabs crm-tabs" aria-label="CRM sections">${t.map(([k, l, h, ic]) => `<a class="tab ${k === active ? 'on' : ''}" href="${h}" ${k === active ? 'aria-current="page"' : ''}>${OP.icon(ic, 17)}${l}${k === 'finance' && n ? ` <span class="count-badge crm-tab-badge">${n}</span>` : ''}</a>`).join('')}</nav>`;
 }
 
