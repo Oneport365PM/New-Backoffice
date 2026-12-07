@@ -339,3 +339,15 @@
 @media (max-width:1100px){.crm-rh-strip{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px}.crm-rh-cell:nth-child(3n+1){padding-left:0;border-left:0}}
 @media (max-width:900px){.crm-rv-cols{grid-template-columns:minmax(0,1fr)}.crm-rh-body .kv.c3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.crm-rh-row{padding:16px}.crm-rh-strip{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px 16px}.crm-rh-cell{padding-left:0;border-left:0}.crm-rh-body{padding:4px 16px 16px}.crm-rh-body .kv.c3{grid-template-columns:1fr}.crm-rh-more summary{padding:12px 16px}}
+.crm-rh-sub{font-size:13px;color:var(--muted);font-weight:500;margin-top:4px;letter-spacing:.02em}
+/* checklist Section A: known facts + tier */
+.crm-known{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.crm-known>div{display:flex;flex-direction:column;gap:2px}
+.crm-known .k{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.crm-known b{font-size:14px;color:var(--rail)}
+.crm-known .crm-lock{margin-left:auto}
+.crm-tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.crm-tiers.crm-bad .crm-opt{border-color:var(--bad)}
+.crm-tier{align-items:flex-start}
+.crm-tier input:disabled{opacity:.6}
+@media (max-width:700px){.crm-tiers{grid-template-columns:1fr}}

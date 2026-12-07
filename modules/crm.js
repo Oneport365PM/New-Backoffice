@@ -190,6 +190,11 @@ function needsKyc(x, target) {
 }
 const has = (a, id, v) => ((a || {})[id] || []).includes(v);
 const isCredit = a => has(a, 'cls', 'credit');
+/* Finance-level classification (Section A): the customer's tier */
+const TIERS = [['trail', 'Trail', 'First booking.'], ['basic', 'Basic', '3 months of on-time payment.'], ['prime', 'Prime', '6 months of on-time payment and a Finance credit check.']];
+const tierName = v => (TIERS.find(t => t[0] === v) || [])[1] || '';
+const ctypeOf = (x, r) => (r && r.customerType ? r.customerType : customerType(x).key) === 'existing' ? 'Existing customer' : 'New customer';
+const clsLine = (x, r) => [ctypeOf(x, r), r && r.terms ? TERMS[r.terms].t : '', r && r.a && r.a.tier ? `${tierName(r.a.tier)} tier` : ''].filter(Boolean).join(' · ');
 const optText = o => o.b ? `<b>${E(o.b)}</b> ${E(o.t)}` : E(o.t).replace('(credit customers only)', '<i>(credit customers only)</i>');
 const canEdit = () => OP.can('crm.edit');
 const canFin = () => OP.can('crm.finance');
@@ -784,7 +789,7 @@ function financeTracker(x) {
       foot = `<span>Fix what Finance asked for, then send the profile again.</span><button class="btn btn-sm btn-primary" data-act="sendFinance" data-id="${x.id}"${sendGate}>Resend to Finance</button>`;
     } else {
       pill = OP.chip('Reviewed by Finance', 'green', 'check');
-      steps = [sent, opened || ['done', 'Under review by Finance', ''], ['done', 'Reviewed: cleared', `${when(r.reviewedAt, r.reviewedBy)}<br>${E(CLS_LABEL[r.a.cls[0]])}`]];
+      steps = [sent, opened || ['done', 'Under review by Finance', ''], ['done', 'Reviewed: cleared', `${when(r.reviewedAt, r.reviewedBy)}<br>${E(clsLine(x, r))}`]];
       foot = readyForQ(x.id) && isOpen(x)
         ? `<span><b>Ready to move to Qualified.</b></span><button class="btn btn-sm btn-dark" data-act="moveQualified" data-id="${x.id}"${gate(canEdit(), "Your role can't move deals")}>Move to Qualified</button>`
         : `<span>Payment terms checklist cleared.</span><a class="btn btn-sm btn-outline" href="${review}">View review ${OP.icon('chevRight', 15)}</a>`;
@@ -794,14 +799,18 @@ function financeTracker(x) {
     <div class="crm-card-h"><div class="card-title">Payment terms checklist</div><div class="row-tight"><span class="crm-lock">${OP.icon('lock', 12)} Read only</span>${pill}</div></div>
     <ol class="crm-ftrack">${steps.map(([st, t, d]) => `<li class="crm-ft-${st}"><span class="crm-ft-dot">${st === 'done' ? OP.icon('check', 12, 3) : st === 'bad' ? '!' : ''}</span><div><b>${t}</b><small>${d}</small></div></li>`).join('')}</ol>
     <div class="crm-ftrack-f">${foot}</div>
-    ${r && r.status === 'cleared' ? `<div class="crm-ck-detail"><div class="kv c2"><div class="crm-full"><div class="k">Customer classification</div><div class="v">${E(CLS_LABEL[r.a.cls[0]])}</div></div></div>
+    ${r && r.status === 'cleared' ? `<div class="crm-ck-detail"><div class="kv c2"><div class="crm-full"><div class="k">Customer classification</div><div class="v">${E(clsLine(x, r))}</div></div></div>
       ${r.finComment ? `<div class="crm-fin-cmt"><b>Finance comment</b>${E(r.finComment)}</div>` : ''}
-      <details class="crm-kyc-all"><summary>View checklist</summary>${checklistSummary(r.a)}</details></div>` : ''}
+      <details class="crm-kyc-all"><summary>View checklist</summary>${checklistSummary(r.a, false, x, r)}</details></div>` : ''}
   </div>`;
 }
-function checklistSummary(a, withCls) {
-  return `${withCls ? `<div class="kv c2" style="margin-top:14px"><div class="crm-full"><div class="k">Customer classification</div><div class="v">${E(CLS_LABEL[a.cls[0]])}</div></div></div>` : ''}
-    ${KYC_SECTIONS.map(sec => `<div class="crm-kyc-grp"><b>${sec.h}</b><ul>${sec.q.flatMap(q => q.opts.filter(o => q.id !== 'cls' || has(a, 'cls', o.v)).map(o => {
+function checklistSummary(a, withCls, x, r) {
+  return `${withCls && x ? `<div class="kv c2" style="margin-top:14px"><div class="crm-full"><div class="k">Customer classification</div><div class="v">${E(clsLine(x, r))}</div></div></div>` : ''}
+    ${KYC_SECTIONS.map((sec, si) => si === 0 ? (x ? `<div class="crm-kyc-grp"><b>${sec.h}</b><ul>
+        <li class="on"><span class="crm-bx">${OP.icon('check', 11, 3)}</span><span><b>Customer type:</b> ${E(ctypeOf(x, r))}</span></li>
+        <li class="on"><span class="crm-bx">${OP.icon('check', 11, 3)}</span><span><b>Payment term:</b> ${r && r.terms ? E(TERMS[r.terms].t) : '—'}</span></li>
+        <li class="${a.tier ? 'on' : ''}"><span class="crm-bx">${a.tier ? OP.icon('check', 11, 3) : ''}</span><span><b>Customer tier:</b> ${a.tier ? E(tierName(a.tier)) : 'Not recorded'}</span></li></ul></div>` : '')
+      : `<div class="crm-kyc-grp"><b>${sec.h}</b><ul>${sec.q.flatMap(q => q.opts.map(o => {
       const na = o.creditOnly && !isCredit(a), on = has(a, q.id, o.v);
       return `<li class="${on ? 'on' : ''}"><span class="crm-bx">${on ? OP.icon('check', 11, 3) : ''}</span><span>${optText(o)}${na ? ' · not applicable' : ''}</span></li>`;
     })).join('')}</ul></div>`).join('')}`;
@@ -1205,11 +1214,11 @@ function reviewPage(root, x) {
     <a class="back" href="#crm--finance">${OP.icon('arrowLeft', 16)} Back to customer reviews</a>
     <div class="card crm-rh">
       <div class="crm-rh-row">
-        <div class="crm-rh-id"><h1>${x.id}</h1>${revStatusChip(r)}${OP.chip(ctype, ctype === 'Existing customer' ? 'green' : 'blue')}</div>
+        <div><div class="crm-rh-id"><h1>${E(x.name)}</h1>${revStatusChip(r)}</div><div class="crm-rh-sub">${x.id}</div></div>
         <a class="btn btn-outline btn-sm" href="${OP.link('crm', 'deal', x.id)}">Open deal ${OP.icon('chevRight', 15)}</a>
       </div>
       <div class="crm-rh-strip">
-        ${cell('Company name', `<a class="crm-rh-link" href="${OP.link('crm', 'company', x.companyId)}">${E(x.name)}</a>`)}
+        ${cell('Customer type', E(ctype))}
         ${cell('Company class', E(x.cls || '—'))}
         ${cell('Product', E(x.product || '—'))}
         ${cell('Amount', `<span class="gold tnum">${money(x.amount)}</span>`)}
@@ -1257,27 +1266,32 @@ ACT.viewDoc = d => {
       : `<div class="crm-doc-preview">${OP.icon('doc', 40, 1.4)}<b>${E(f.name)}</b><span class="t-sub">A preview of this file type isn't available in the prototype.</span></div>`,
     actions: [{ label: 'Close', kind: 'dark' }] });
 };
+function sectionA(x, r, a, editable) {
+  const known = `<div class="crm-known">
+      <div><span class="k">Customer type</span><b>${E(ctypeOf(x, r))}</b></div>
+      <div><span class="k">Payment term</span><b>${r.terms ? E(TERMS[r.terms].t) : '—'}</b></div>
+      <span class="crm-lock">${OP.icon('lock', 12)} Set by the system and sales</span></div>`;
+  const tiers = `<div class="crm-kh" style="margin:16px 0 0">Customer tier <small>(${editable ? 'select one' : 'Finance selects'})</small></div>
+    <div class="crm-tiers" data-q="tier" role="radiogroup" aria-label="Customer tier">${TIERS.map(([v, t, h]) => `<label class="crm-opt crm-tier"><input type="radio" name="k-tier" value="${v}" ${a.tier === v ? 'checked' : ''} ${editable ? '' : 'disabled'}><div><b>${t}</b><span>${h}</span></div></label>`).join('')}</div>`;
+  return `<div class="crm-kyc-locked"><h4 class="crm-kh">A. Customer classification</h4>${known}${tiers}</div>`;
+}
 function checklistPanel(x, r, ro) {
   const head = `<div class="crm-ckh"><h3>Qualification process</h3><p>Customer Payment Terms · Qualifying Checklist. <i>Complete before any payment terms are agreed or communicated to the customer.</i></p></div>`;
   if (r.status === 'cleared') return `${head}
     <div class="crm-ck-stat">${OP.chip(`Cleared · sales notified${r.used ? '' : ': ready for Qualified'}`, 'green', 'check')}<span class="t-sub">${E(uname(r.reviewedBy))} · ${OP.fmt.dateTime(r.reviewedAt)}</span></div>
     ${r.finComment ? `<div class="crm-fin-cmt"><b>Finance comment</b>${E(r.finComment)}</div>` : ''}
-    ${checklistSummary(r.a, true)}`;
+    ${checklistSummary(r.a, false, x, r)}`;
   if (r.status === 'returned') return `${head}
     <div class="crm-callout crm-callout-bad" style="margin-top:18px">${OP.icon('alert', 16)}<span><b>Customer disqualified:</b> ${E(r.comment)}<br>${ro ? 'Fix what Finance asked for, then resend from the deal page.' : 'The checklist reopens here when sales sends the deal again.'}</span></div>`;
   const a = Object.assign({}, r.a || {}, r.terms ? { cls: [r.terms] } : {}, { clr: [] });
   const A0 = KYC_SECTIONS[0];
   if (ro) return `${head}
     <div class="crm-ck-stat">${OP.chip('With Finance', 'gold')}<span class="crm-lock">${OP.icon('lock', 12)} Read only</span></div>
-    <div class="crm-kyc-grp"><b>${A0.h}</b><ul>${A0.q[0].opts.filter(o => has(a, 'cls', o.v)).map(o => `<li class="on"><span class="crm-bx">${OP.icon('check', 11, 3)}</span><span>${optText(o)}</span></li>`).join('')}</ul></div>
+    ${sectionA(x, r, a, false)}
     ${FIN_STEPS.map(si => { const sec = KYC_SECTIONS[si]; return `<div class="crm-kyc-grp"><b>${sec.h}</b><ul>${sec.q.flatMap(q => q.opts.map(o => `<li><span class="crm-bx"></span><span>${optText(o)}</span></li>`)).join('')}</ul></div>`; }).join('')}
     <div class="crm-callout" style="margin-top:18px">${OP.icon('info', 16)}<span>Finance completes steps B and C. Sales is notified when the deal is ready to move to Qualified.</span></div>`;
   return `${head}
-    <div class="crm-kprog" aria-hidden="true">${FIN_STEPS.map((_, i) => `<span data-p="${i}"></span>`).join('')}</div>
-    <div class="crm-kstep" id="k-stepl"></div>
-    <div class="crm-kyc-locked"><h4 class="crm-kh">${A0.h} <small>· completed by sales</small><span class="crm-lock" style="margin-left:auto">${OP.icon('lock', 12)} Read only</span></h4>
-      <div class="crm-ticks">${A0.q[0].opts.filter(o => has(a, 'cls', o.v)).map(o => `<label class="crm-tick"><input type="checkbox" name="k-cls" value="${o.v}" checked disabled><span>${optText(o)}</span></label>`).join('')}</div>
-      <p class="crm-hint">Selected by ${E(uname(r.sentBy))}.</p></div>
+    <div id="k-secA">${sectionA(x, r, a, true)}</div>
     <div class="crm-ckb">${FIN_STEPS.map((si, i) => { const sec = KYC_SECTIONS[si]; return `<div class="crm-kyc-sec" data-step="${i}" hidden><h4 class="crm-kh">${sec.h}${sec.hint ? ` <small>(${sec.hint.toLowerCase()})</small>` : ''}</h4>
       ${sec.q.map(q => `<div class="crm-ticks" data-q="${q.id}">${q.opts.map(o => `<label class="crm-tick" data-v="${o.v}"><input type="checkbox" name="k-${q.id}" value="${o.v}" ${has(a, q.id, o.v) ? 'checked' : ''}>
         <span>${optText(o)}${o.creditOnly ? '<em class="crm-na">Not applicable: customer is not a credit customer</em>' : ''}</span></label>`).join('')}</div>`).join('')}
@@ -1295,12 +1309,12 @@ function bindChecklist(root, x, r) {
   const credit = has(Object.assign({}, r.a, { cls: [r.terms] }), 'cls', 'credit');
   const dd = panel.querySelector('.crm-tick[data-v="dd"]');
   if (dd) { dd.classList.toggle('crm-off', !credit); const b = dd.querySelector('input'); b.disabled = !credit; if (!credit) b.checked = false; }
-  const read = () => { const a = { cls: [r.terms] }; KYC_Q.slice(1).forEach(q => { a[q.id] = OP.qsa(`input[name="k-${q.id}"]:checked`, panel).map(i => i.value); }); return a; };
+  const read = () => { const a = { cls: [r.terms], tier: (panel.querySelector('input[name="k-tier"]:checked') || {}).value || null }; KYC_Q.slice(1).forEach(q => { a[q.id] = OP.qsa(`input[name="k-${q.id}"]:checked`, panel).map(i => i.value); }); return a; };
+  OP.qsa('input[name="k-tier"]', panel).forEach(i => i.onchange = () => { panel.querySelector('[data-q="tier"]').classList.remove('crm-bad'); panel.querySelector('#k-err').textContent = ''; });
   const show = (i, focus) => {
     step = i;
     OP.qsa('[data-step]', panel).forEach(el => el.hidden = +el.dataset.step !== i);
-    OP.qsa('[data-p]', panel).forEach(el => el.className = +el.dataset.p < i ? 'done' : +el.dataset.p === i ? 'on' : '');
-    panel.querySelector('#k-stepl').textContent = `Finance step ${i + 1} of ${FIN_STEPS.length} · ${KYC_SECTIONS[FIN_STEPS[i]].t}`;
+    panel.querySelector('#k-secA').hidden = i !== 0;
     panel.querySelector('#k-back').hidden = i === 0;
     panel.querySelector('#k-next').textContent = i < FIN_STEPS.length - 1 ? 'Next' : 'Clear and notify sales';
     panel.querySelector('#k-err').textContent = '';
@@ -1311,6 +1325,7 @@ function bindChecklist(root, x, r) {
     const sec = KYC_SECTIONS[FIN_STEPS[step]], a = read();
     OP.qsa('.crm-bad', panel).forEach(f => f.classList.remove('crm-bad'));
     let msg = '';
+    if (step === 0 && !a.tier) { msg = "Select the customer's tier to continue."; panel.querySelector('[data-q="tier"]').classList.add('crm-bad'); }
     sec.q.forEach(q => {
       const need = q.opts.filter(o => !(o.creditOnly && !isCredit(a))).map(o => o.v), got = a[q.id] || [];
       if (q.all && need.some(v => !got.includes(v))) {
@@ -1326,7 +1341,7 @@ function bindChecklist(root, x, r) {
     Object.assign(r, { status: 'cleared', a, reviewedBy: D.currentUserId, reviewedAt: nowIso(), used: inQ, finComment: cmt });
     const co = OP.company(x.companyId); if (co) { co.financeStatus = 'Approved'; co.creditTerms = r.terms === 'credit' ? (r.termsNote || 'Credit terms') : TERMS[r.terms].t; }
     x.readyForQualified = !inQ;
-    addHistory(x.id, { t: 'Finance cleared the payment terms checklist', tag: 'Cleared', tagCls: 'won', comment: cmt || `${CLS_LABEL[r.terms]}. ${inQ ? 'Deal is already in Qualified.' : 'Sales notified: ready to move to Qualified.'}` });
+    addHistory(x.id, { t: 'Finance cleared the payment terms checklist', tag: 'Cleared', tagCls: 'won', comment: cmt || `${clsLine(x, r)}. ${inQ ? 'Deal is already in Qualified.' : 'Sales notified: ready to move to Qualified.'}` });
     OP.notify({ text: inQ ? `${x.name} (${x.id}) cleared by Finance.` : `${x.name} is ready to move to Qualified. Finance cleared ${x.id}.`, href: OP.link('crm', 'deal', x.id) });
     emitDeal(x.id);
     OP.toast(`Cleared. ${uname(x.ownerId)} notified that ${x.id} is ready for Qualified`); OP.refresh(); OP._renderRail && OP._renderRail();
