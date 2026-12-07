@@ -64,7 +64,7 @@ OP.persona = () => (OP.data.personas||[]).find(p => p.id === OP.data.personaId) 
 OP.me = () => { const p = OP.persona(); if (p) return p.user || OP.user(p.userId); return OP.user(OP.data.currentUserId); };
 OP.isCustomer = () => !!OP.persona()?.customer;
 /** module -> permission needed to see it in the rail / open it */
-OP.MODULE_VIEW = { crm:'crm.view', rates:'rates.view', users:'users.view', shipments:'shipments.view', rfq:'rfq.view', quotes:'quotes.view', finance:'expenses.view', expenses:'expenses.view', leadership:'leadership.view' };
+OP.MODULE_VIEW = { tasks:'tasks.view', crm:'crm.view', rates:'rates.view', users:'users.view', shipments:'shipments.view', rfq:'rfq.view', quotes:'quotes.view', finance:'expenses.view', expenses:'expenses.view', leadership:'leadership.view' };
 OP.canOpen = (mod) => { const perm = OP.MODULE_VIEW[mod]; return !perm || OP.can(perm); };
 OP.avatar = (userOrId, size='') => {
   const u = typeof userOrId === 'string' ? OP.user(userOrId) : userOrId;
@@ -157,7 +157,7 @@ OP.emit = (evt, payload) => { (subs[evt]||[]).slice().forEach(fn => { try { fn(p
    OP.register('crm', { title:'CRM', icon:'crm', render(el, parts, ctx){...}, crumbs?(parts) })
    OP.go('crm','deal','OP-2026-016')  or  OP.go('#crm--deal--OP-2026-016')
 */
-OP.RAIL = ['crm','rates','users','shipments','rfq','quotes','finance','leadership'];
+OP.RAIL = ['tasks','crm','rates','users','shipments','rfq','quotes','finance','leadership'];
 OP.register = (key, def) => { OP.modules[key] = Object.assign({ key }, def); if (OP._booted) OP._renderRail(); };
 OP.link = (...parts) => '#' + parts.filter(p => p != null && p !== '').join('--');
 OP.go = (...parts) => {

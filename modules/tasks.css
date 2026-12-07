@@ -1,0 +1,22 @@
+/* My Tasks — tk- */
+.tk-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.tk-head h1{font-size:24px;font-weight:700;color:var(--rail)}
+.tk-head p{margin:4px 0 0;font-size:13.5px;color:var(--muted)}
+.tk-sum{display:flex;gap:10px;flex-wrap:wrap}
+.tk-sum>div{min-width:96px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);display:flex;flex-direction:column}
+.tk-sum b{font-size:22px;font-weight:700;color:var(--rail);line-height:1.15;font-variant-numeric:tabular-nums}
+.tk-sum span{font-size:12px;color:var(--muted)}
+.tk-sum .warn b{color:var(--gold-ink)} .tk-sum .bad b{color:var(--bad)}
+.tk-card{padding:0;overflow:hidden}
+.tk-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 16px 0;border-bottom:1px solid var(--line)}
+.tk-tabs{border-bottom:0}
+.tk-tabs .tab{background:none;border:0;font:inherit;cursor:pointer}
+.tk-search{max-width:300px;min-width:200px;margin:6px 0}
+.tk-search .input{height:38px;font-size:13px}
+.tk-note{display:flex;align-items:center;gap:8px;margin:0;padding:10px 16px;font-size:13px;color:var(--ink-2);background:var(--surface-2);border-bottom:1px solid var(--line)}
+.tk-tw{border:0;border-radius:0}
+.tk-tbl td{vertical-align:middle}
+.tk-t{font-weight:600;color:var(--ink);font-size:13.5px}
+.tk-s{font-size:12px;color:var(--muted);margin-top:2px}
+.tk-tbl tr.tk-hot td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
+@media (max-width:700px){.tk-sum>div{min-width:0;flex:1 1 40%}.tk-search{max-width:none;width:100%}}

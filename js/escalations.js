@@ -72,6 +72,7 @@ function pendingNow(){
   return out;
 }
 
+OP.pendingTasks = pendingNow;   /* used by My Tasks */
 let ready = false, timer = null;
 function upsert(arr, rec){ const i = arr.findIndex(x => x.id === rec.id); if (i < 0) arr.push(rec); else arr[i] = rec; }
 OP.escalationTick = () => {
@@ -87,6 +88,7 @@ OP.escalationTick = () => {
     if (!w) { D.slaWatches.push({ id:p.key, step:p.step, entityId:p.entityId, startedAt: now, resolvedAt:null, cycle:1, baseline: first }); changed = true; }
     else if (w.resolvedAt) { Object.assign(w, { startedAt: now, resolvedAt: null, cycle: (w.cycle||1) + 1, baseline: false }); changed = true; }
   });
+  pend.forEach(p => { const w = D.slaWatches.find(x => x.id === p.key); if (w && (w.ownerUserId !== (p.ownerUserId || null) || w.label !== p.label)) { Object.assign(w, { ownerUserId: p.ownerUserId || null, label: p.label, href: p.href }); changed = true; } });
   // stop clocks for completed steps and resolve their escalations
   D.slaWatches.forEach(w => {
     if (!w.resolvedAt && !pendKeys.has(w.id)) {
