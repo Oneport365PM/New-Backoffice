@@ -351,3 +351,4 @@
 .crm-tier{align-items:flex-start}
 .crm-tier input:disabled{opacity:.6}
 @media (max-width:700px){.crm-tiers{grid-template-columns:1fr}}
+.crm-ckb .crm-kyc-sec+.crm-kyc-sec{margin-top:18px;padding-top:16px;border-top:1px dashed var(--line-2)}

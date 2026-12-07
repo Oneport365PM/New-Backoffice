@@ -1286,52 +1286,43 @@ function checklistPanel(x, r, ro) {
     <div class="crm-callout" style="margin-top:18px">${OP.icon('info', 16)}<span>Finance completes steps B and C. Sales is notified when the deal is ready to move to Qualified.</span></div>`;
   return `${head}
     <div id="k-secA">${sectionA(x, r, a, true)}</div>
-    <div class="crm-ckb">${FIN_STEPS.map((si, i) => { const sec = KYC_SECTIONS[si]; return `<div class="crm-kyc-sec" data-step="${i}" hidden><h4 class="crm-kh">${sec.h}${sec.hint ? ` <small>(${sec.hint.toLowerCase()})</small>` : ''}</h4>
+    <div class="crm-ckb">${FIN_STEPS.map((si, i) => { const sec = KYC_SECTIONS[si]; return `<div class="crm-kyc-sec" data-step="${i}"><h4 class="crm-kh">${sec.h}${sec.hint ? ` <small>(${sec.hint.toLowerCase()})</small>` : ''}</h4>
       ${sec.q.map(q => `<div class="crm-ticks" data-q="${q.id}">${q.opts.map(o => `<label class="crm-tick" data-v="${o.v}"><input type="checkbox" name="k-${q.id}" value="${o.v}" ${has(a, q.id, o.v) ? 'checked' : ''}>
         <span>${optText(o)}${o.creditOnly ? '<em class="crm-na">Not applicable: customer is not a credit customer</em>' : ''}</span></label>`).join('')}</div>`).join('')}
-      ${i === FIN_STEPS.length - 1 ? `<div class="field" style="margin-top:16px"><label for="k-cmt">Comment for sales (optional)</label><textarea class="textarea" id="k-cmt" placeholder="e.g. Approved for 30-day credit up to $10,000. Review again after 3 shipments.">${E(r.finComment || '')}</textarea></div>` : ''}</div>`; }).join('')}</div>
+      </div>`; }).join('')}</div>
     <div class="crm-err" id="k-err"></div>
     <div class="crm-ckf">
       <button class="btn btn-danger-outline btn-sm" id="k-ret">Disqualify this customer</button><span class="spacer"></span>
-      <button class="btn btn-outline" id="k-back">Back</button>
-      <button class="btn btn-dark" id="k-next">Next</button>
+      <button class="btn btn-dark" id="k-next">${OP.icon('check', 16)}Clear customer</button>
     </div>`;
 }
 function bindChecklist(root, x, r) {
   const panel = root.querySelector('#crm-ck');
-  let step = 0;
   const credit = has(Object.assign({}, r.a, { cls: [r.terms] }), 'cls', 'credit');
   const dd = panel.querySelector('.crm-tick[data-v="dd"]');
   if (dd) { dd.classList.toggle('crm-off', !credit); const b = dd.querySelector('input'); b.disabled = !credit; if (!credit) b.checked = false; }
   const read = () => { const a = { cls: [r.terms], tier: (panel.querySelector('input[name="k-tier"]:checked') || {}).value || null }; KYC_Q.slice(1).forEach(q => { a[q.id] = OP.qsa(`input[name="k-${q.id}"]:checked`, panel).map(i => i.value); }); return a; };
-  OP.qsa('input[name="k-tier"]', panel).forEach(i => i.onchange = () => { panel.querySelector('[data-q="tier"]').classList.remove('crm-bad'); panel.querySelector('#k-err').textContent = ''; });
-  const show = (i, focus) => {
-    step = i;
-    OP.qsa('[data-step]', panel).forEach(el => el.hidden = +el.dataset.step !== i);
-    panel.querySelector('#k-secA').hidden = i !== 0;
-    panel.querySelector('#k-back').hidden = i === 0;
-    panel.querySelector('#k-next').textContent = i < FIN_STEPS.length - 1 ? 'Next' : 'Clear and notify sales';
-    panel.querySelector('#k-err').textContent = '';
-    if (focus) { const f = panel.querySelector(`[data-step="${i}"] input:not(:disabled)`); if (f) f.focus({ preventScroll: true }); }
-  };
-  panel.querySelector('#k-back').onclick = () => { if (step > 0) show(step - 1, true); };
+  panel.addEventListener('change', e => { const g = e.target.closest('[data-q]'); if (g) g.classList.remove('crm-bad'); if (!panel.querySelector('.crm-bad')) panel.querySelector('#k-err').textContent = ''; });
   panel.querySelector('#k-next').onclick = () => {
-    const sec = KYC_SECTIONS[FIN_STEPS[step]], a = read();
+    const a = read();
     OP.qsa('.crm-bad', panel).forEach(f => f.classList.remove('crm-bad'));
-    let msg = '';
-    if (step === 0 && !a.tier) { msg = "Select the customer's tier to continue."; panel.querySelector('[data-q="tier"]').classList.add('crm-bad'); }
-    sec.q.forEach(q => {
+    const issues = [];
+    if (!a.tier) { issues.push('select the customer tier (Section A)'); panel.querySelector('[data-q="tier"]').classList.add('crm-bad'); }
+    FIN_STEPS.map(si => KYC_SECTIONS[si]).flatMap(sec => sec.q).forEach(q => {
       const need = q.opts.filter(o => !(o.creditOnly && !isCredit(a))).map(o => o.v), got = a[q.id] || [];
       if (q.all && need.some(v => !got.includes(v))) {
-        msg = q.id === 'clr' ? 'Tick the clearance box to confirm service may proceed.' : `Tick all ${need.length} applicable requirements to continue. ${need.filter(v => !got.includes(v)).length} still unticked.`;
+        issues.push(q.id === 'clr' ? 'tick the clearance box (Section C)' : `tick all ${need.length} applicable requirements in Section B (${need.filter(v => !got.includes(v)).length} unticked)`);
         panel.querySelector(`[data-q="${q.id}"]`).classList.add('crm-bad');
       }
     });
-    if (msg) { panel.querySelector('#k-err').textContent = msg; return; }
-    if (step < FIN_STEPS.length - 1) return show(step + 1, true);
+    if (issues.length) { panel.querySelector('#k-err').textContent = `To clear this customer, ${issues.join('; ')}.`; const bad = panel.querySelector('.crm-bad'); if (bad) bad.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    OP.modal({ title: 'Clear this customer', sub: `${x.name} · ${x.id}`,
+      body: `<div class="field"><label for="k-cmt">Note for sales (optional)</label><textarea class="textarea" id="k-cmt" placeholder="e.g. Approved for 30-day credit up to $10,000. Review again after 3 shipments.">${E(r.finComment || '')}</textarea></div>`,
+      actions: [{ label: 'Cancel' }, { label: 'Clear customer', kind: 'primary', onClick: (close, m) => { const cmt = m.querySelector('#k-cmt').value.trim(); close(); clearIt(a, cmt); } }] });
+  };
+  const clearIt = (a, cmt) => {
     /* clear: sales owner is told the deal is ready to move to Qualified */
     const inQ = x.stage === 'qualified' && isOpen(x);
-    const cmt = (panel.querySelector('#k-cmt') || {}).value?.trim() || '';
     Object.assign(r, { status: 'cleared', a, reviewedBy: D.currentUserId, reviewedAt: nowIso(), used: inQ, finComment: cmt });
     const co = OP.company(x.companyId); if (co) { co.financeStatus = 'Approved'; co.creditTerms = r.terms === 'credit' ? (r.termsNote || 'Credit terms') : TERMS[r.terms].t; }
     x.readyForQualified = !inQ;
@@ -1352,7 +1343,6 @@ function bindChecklist(root, x, r) {
       emitDeal(x.id); close(); OP.toast(`${x.name} disqualified. ${uname(x.ownerId)} notified`); OP.refresh(); OP._renderRail && OP._renderRail();
     } }],
   });
-  show(0, false);
 }
 
 function docsPage(root, co) {
