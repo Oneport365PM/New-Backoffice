@@ -279,3 +279,14 @@ button.qt-ver:hover{border-color:var(--rail)}
 .qt-in::placeholder{color:var(--muted)}
 .qt-t2.ro tbody td.qt-sellc{color:var(--gold-ink);font-weight:600}
 .qt .qt-mini,.op-modal .qt-mini{margin:0;font-size:13.5px;color:var(--ink-2)}
+/* required reason question on approval decisions (pill radio group) */
+.qt-mq{border:0;margin:6px 0 0;padding:0;min-width:0}
+.qt-mq legend{font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:10px;padding:0}
+.qt-mq-opts{display:flex;flex-wrap:wrap;gap:8px}
+.qt-mq-opt{position:relative;cursor:pointer}
+.qt-mq-opt input{position:absolute;opacity:0;pointer-events:none}
+.qt-mq-opt span{display:inline-flex;align-items:center;min-height:36px;padding:6px 14px;border:1.5px solid var(--line-2);border-radius:999px;font-size:13px;font-weight:500;color:var(--ink-2);background:var(--surface)}
+.qt-mq-opt:hover span{border-color:var(--rail)}
+.qt-mq-opt input:checked+span{background:var(--rail);border-color:var(--rail);color:#fff;font-weight:600}
+.qt-mq-opt input:focus-visible+span{outline:2px solid var(--rail);outline-offset:2px}
+.qt-mq-other{margin-top:12px}

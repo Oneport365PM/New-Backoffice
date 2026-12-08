@@ -10,7 +10,7 @@
 (function(){
 const D = OP.data, esc = OP.esc, I = OP.icon;
 
-const MARGIN_MIN = 0.15, GP_MIN_USD = 500;            // CEO exception if overall margin <= 15% OR overall GP <= $500 (margin on sell)
+const MARGIN_MIN = 0.15, GP_MIN_USD = 500;            // CEO exception only below the floor: overall margin under 15% OR overall GP under $500 (margin on sell)
 const FLOOR = MARGIN_MIN;                              // meter marker
 const mOf = c => +c.sell > 0 && c.cost !== '' && c.cost != null ? (+c.sell - +c.cost) / +c.sell : null;
 const sellFor = (cost, m) => m < 1 ? r2(+cost / (1 - m)) : '';
@@ -74,12 +74,12 @@ function totals(q){
   });
   const discount = +q.discount || 0, total = sell - discount, profit = total - cost;
   const margin = total > 0 ? profit / total : null;
-  // gate on the overall summary only: CEO exception if margin <= 15% or GP <= $500 (GP converted to USD at the quote's rate)
+  // gate on the overall summary only: CEO exception if margin under 15% or GP under $500 (GP converted to USD at the quote's rate)
   const gpUsd = conv(profit, q.currency, { ...q, currency:'USD' });
-  const lowM = margin != null && margin <= MARGIN_MIN + 5e-5, lowGp = gpUsd <= GP_MIN_USD + 1e-6;
+  const lowM = margin != null && margin < MARGIN_MIN - 5e-5, lowGp = gpUsd < GP_MIN_USD - 1e-6;
   const below = (q.charges||[]).length > 0 && sell > 0 && (lowM || lowGp);
   const gpTxt = q.currency === 'USD' ? `GP ${fm(profit,'USD')}` : `GP ${fm(profit, q.currency)} (≈ ${fm(gpUsd,'USD')})`;
-  const reason = !below ? '' : [lowM ? `margin ${pct(margin)} ≤ ${MARGIN_MIN*100}%` : '', lowGp ? `${gpTxt} ≤ $${GP_MIN_USD}` : ''].filter(Boolean).join(' and ');
+  const reason = !below ? '' : [lowM ? `margin ${pct(margin)} < ${MARGIN_MIN*100}%` : '', lowGp ? `${gpTxt} < $${GP_MIN_USD}` : ''].filter(Boolean).join(' and ');
   const bySection = {}; (q.charges||[]).forEach(c => { const s = c.section || 'Other Charges', b = bySection[s] = bySection[s] || { cost:0, sell:0 }; b.cost += conv((+c.cost||0)*(+c.qty||0), c.cur || q.currency, q); b.sell += conv((+c.sell||0)*(+c.qty||0), c.cur || q.currency, q); });
   return { cost, sell, discount, total, profit, margin, low, below, reason, gpUsd, bySection, mixed: [...curs].some(c => c !== q.currency) };
 }
@@ -143,7 +143,7 @@ D.quotes.forEach(q => {
   if (q.belowMargin && !q.approval) q.approval = { status:'Pending', kind:'margin', requestedBy: q.preparedById, at: q.issued };
   if (!q.history) {
     q.history = [{ at:q.issued, by:q.preparedById, text:`Quote created from ${q.rfqId}` }];
-    if (q.approval?.status === 'Pending') q.history.push({ at:q.issued, by:q.preparedById, text: q.approval.kind === 'margin' ? 'Submitted for approval: CEO exception approval required (margin ≤ 15% or GP ≤ $500)' : 'Submitted for approval' });
+    if (q.approval?.status === 'Pending') q.history.push({ at:q.issued, by:q.preparedById, text: q.approval.kind === 'margin' ? 'Submitted for approval: CEO exception approval required (margin under 15% or GP under $500)' : 'Submitted for approval' });
     if (q.approval?.status === 'Approved') q.history.push({ at:q.approval.decidedAt, by:q.approval.by, text:'Approved: ready to send' });
     if (['Sent','Accepted','Declined'].includes(q.status)) { q.sentAt = q.sentAt || q.issued; q.history.push({ at:q.issued, by:q.ownerId, text:`Sent to ${OP.contact(OP.rfq(q.rfqId)?.contactId)?.name || 'customer'}` }); }
     if (q.status === 'Accepted') q.history.push({ at:q.acceptedAt || q.issued, by:q.ownerId, text:'Customer accepted the quote' });
@@ -439,12 +439,12 @@ function pane(rp, q, r){
   };
   const callouts = [
     (isNew || (q.status === 'Draft' && !pending)) ? (q?.approval?.status === 'Rejected'
-      ? `<div class="qt-banner bad">${I('x',17)}<div><b>Approval rejected by ${esc(userName(q.approval.by))}</b><span>“${esc(q.approval.note)}”. Change the prices, then submit it for approval again.</span></div></div>`
+      ? `<div class="qt-banner bad">${I('x',17)}<div><b>Approval rejected by ${esc(userName(q.approval.by))}</b><span>${q.approval.reason ? `Why? ${esc(apWhy(q.approval))}` : `“${esc(q.approval.note)}”`}. Change the prices, then submit it for approval again.</span></div></div>`
       : `<div class="qt-banner">${I('clock',17)}<div><b>Approval required before this quote can go out</b><span>Submit it for approval when it's ready. Sales can send or download it only once it has been approved.</span></div></div>`) : '',
     pending ? (() => { const exc = isException(q), can = canApproveQ(q);
-      return `<div class="qt-call warn">${I('clock',16)}<div><b>${exc ? 'CEO exception approval required.' : 'Pending approval · Head of Commercial.'}</b> ${exc ? `Overall ${t0.reason || `margin ${pct(t0.margin)}, GP ${fm(t0.profit, w.currency)}`} (exception threshold: margin ≤ ${MARGIN_MIN*100}% or GP ≤ $${GP_MIN_USD}).` : `Overall margin ${pct(t0.margin)}, GP ${fm(t0.profit, w.currency)}.`} Submitted by ${esc(userName(q.approval.requestedBy))} on ${OP.fmt.dateTime(q.approval.at)}.
-        <div class="row-tight qt-call-a">${can ? B('qt-approve', exc ? 'Approve exception' : 'Approve', 'dark', 'check', true) + B('qt-reject','Reject','danger-outline','x', true) : `<span class="qt-wait">${I('user',14)}${exc ? `Waiting on CEO — exception: ${esc(t0.reason || 'margin ≤ 15% or GP ≤ $500')}` : 'Waiting on Head of Commercial'}${exc && canBuild() ? ' · or set the status back to Draft and re-price' : ''}</span>`}</div></div></div>`; })() : '',
-    !isNew && q.approval?.status === 'Approved' && ['Ready','Sent','Accepted'].includes(q.status) ? `<div class="qt-call info">${I('shield',16)}<div>${q.approval.kind === 'margin' ? 'Exception approved' : 'Approved'} by <b>${esc(userName(q.approval.by))}</b> on ${OP.fmt.dateTime(q.approval.decidedAt)}${q.approval.note?`: “${esc(q.approval.note)}”`:''}.${q.status === 'Ready' && !OP.can('quotes.send') ? ' Waiting on Sales to send it.' : ''}</div></div>` : '',
+      return `<div class="qt-call warn">${I('clock',16)}<div><b>${exc ? 'CEO exception approval required.' : 'Pending approval · Head of Commercial.'}</b> ${exc ? `Overall ${t0.reason || `margin ${pct(t0.margin)}, GP ${fm(t0.profit, w.currency)}`} (exception threshold: margin under ${MARGIN_MIN*100}% or GP under $${GP_MIN_USD}).` : `Overall margin ${pct(t0.margin)}, GP ${fm(t0.profit, w.currency)}.`} Submitted by ${esc(userName(q.approval.requestedBy))} on ${OP.fmt.dateTime(q.approval.at)}.
+        <div class="row-tight qt-call-a">${can ? B('qt-approve', exc ? 'Approve exception' : 'Approve', 'dark', 'check', true) + B('qt-reject','Reject','danger-outline','x', true) : `<span class="qt-wait">${I('user',14)}${exc ? `Waiting on CEO — exception: ${esc(t0.reason || 'margin under 15% or GP under $500')}` : 'Waiting on Head of Commercial'}${exc && canBuild() ? ' · or set the status back to Draft and re-price' : ''}</span>`}</div></div></div>`; })() : '',
+    !isNew && q.approval?.status === 'Approved' && ['Ready','Sent','Accepted'].includes(q.status) ? `<div class="qt-call info">${I('shield',16)}<div>${q.approval.kind === 'margin' ? 'Exception approved' : 'Approved'} by <b>${esc(userName(q.approval.by))}</b> on ${OP.fmt.dateTime(q.approval.decidedAt)}${q.approval.reason ? `. Why? ${esc(apWhy(q.approval))}` : q.approval.note?`: “${esc(q.approval.note)}”`:''}.${q.status === 'Ready' && !OP.can('quotes.send') ? ' Waiting on Sales to send it.' : ''}</div></div>` : '',
     !isNew && q.status === 'Declined' ? `<div class="qt-call bad">${I('thumbDown',16)}<div><b>Declined${q.declineReason?`: ${esc(q.declineReason)}`:''}.</b> ${esc(q.declineNote||'')}</div></div>` : '',
     lp ? `<div class="qt-call bad">${I('clock',16)}<div><b>Validity ended ${OP.fmt.dateLong(validUntil(q))}.</b> The customer can no longer accept this quote.
       <div class="row-tight qt-call-a">${B('qt-extend','Extend validity','dark','calendar', canExpire(), no('extend quote validity'))}${B('qt-expire2','Mark expired','danger-outline','clock', canExpire(), no('expire quotes'))}</div></div></div>` : '',
@@ -776,7 +776,7 @@ function submitApproval(q, after){
   const unset = q.charges.find(c => !(+c.sell > 0)); if (unset) return OP.toast(`Set a margin or sell price for ${unset.section} · ${unset.carrier ? unset.carrier + ' ' + String(unset.route||'').replace(/\s/g,'') : unset.desc}`, 'error');
   const t = totals(q);
   OP.confirm({ title:`Submit ${q.id} for approval?`, confirmLabel:'Submit For Approval',
-    message: t.below ? `This quote needs <b>CEO exception approval</b>: ${esc(t.reason)} (exception threshold: margin ≤ ${MARGIN_MIN*100}% or GP ≤ $${GP_MIN_USD}). It goes to the CEO only.`
+    message: t.below ? `This quote needs <b>CEO exception approval</b>: ${esc(t.reason)} (exception threshold: margin under ${MARGIN_MIN*100}% or GP under $${GP_MIN_USD}). It goes to the CEO only.`
       : `This goes to the <b>Head of Commercial</b> for approval. Overall margin ${pct(t.margin)}, GP ${fm(t.profit, q.currency)}.`,
     onConfirm: () => { submitInternal(q); if (after) after();
       done(q, q.approval.kind === 'margin' ? `${q.id} submitted to the CEO for exception approval (${t.reason})` : `${q.id} submitted to the Head of Commercial for approval`); } });
@@ -893,18 +893,45 @@ function ratesDrawer(r, w, section, done){
 
 function guard(perm = 'quotes.create', what = 'change quotes'){ if (OP.can(perm)) return true; OP.toast(no(what), 'error'); return false; }
 function done(q, msg){ OP.emit('data', { type:'quote', id:q.id }); OP._renderRail?.(); if (msg) OP.toast(msg); OP.refresh(); }
+/* required reason questions on approval decisions ("CRM stage moves: dropdowns" §3): one pill choice, Others needs text */
+const AP_Q = {
+  sendBack: { key:'sendBack', label:'Why?', opts:['Margin too low','Rates out of date','Charges or VAT missing','Others'] },
+  belowFloor: { key:'belowFloor', label:'Why?', opts:['Strategic account','First shipment','Volume commitment','Matching a competitor','Others'] },
+};
+const qtMqHtml = (mq, name) => `<fieldset class="qt-mq"><legend>${esc(mq.label)} <span class="req">*</span></legend>
+    <div class="qt-mq-opts" role="radiogroup">${mq.opts.map(o => `<label class="qt-mq-opt"><input type="radio" name="${name}" value="${esc(o)}"><span>${esc(o)}</span></label>`).join('')}</div>
+    <div class="field qt-mq-other" hidden><label for="${name}-t">Tell us more <span class="req">*</span></label><textarea class="textarea" id="${name}-t" rows="3" placeholder="Type the reason"></textarea></div>
+  </fieldset>`;
+const apWhy = a => a.reason ? (a.reason.pick === 'Others' ? `Others: ${a.reason.text}` : a.reason.pick) : (a.note || '');
+function qtMqBind(ov, name, btn){
+  const t = ov.querySelector(`#${name}-t`), other = t.closest('.qt-mq-other');
+  const val = () => (ov.querySelector(`input[name="${name}"]:checked`) || {}).value;
+  const sync = () => { const v = val(); other.hidden = v !== 'Others'; const ok = !!v && (v !== 'Others' || !!t.value.trim()); btn.disabled = !ok; btn.setAttribute('aria-disabled', String(!ok)); };
+  ov.querySelector('.qt-mq-opts').addEventListener('change', () => { sync(); if (!other.hidden) t.focus(); });
+  t.addEventListener('input', sync); sync();
+  return () => { const v = val(); if (!v || (v === 'Others' && !t.value.trim())) return null; return { pick: v, text: v === 'Others' ? t.value.trim() : v }; };
+}
 function approvalModal(q, approve){
   const t = totals(q), exc = isException(q);
   if (!guard(approvePerm(q), exc ? 'approve this exception. It needs the CEO' : 'approve quotes')) return;
+  // HoC sending back a normal quote, or CEO approving a quote below the margin/GP floor: ask the required question instead of free text
+  const mq = !approve && !exc ? AP_Q.sendBack : approve && exc ? AP_Q.belowFloor : null;
+  let getAns = () => null;
   OP.modal({ title: approve ? (exc ? `Approve exception for ${q.id}?` : `Approve ${q.id}?`) : `Reject ${q.id}?`,
-    sub: `Overall margin ${pct(t.margin)} · GP ${fm(t.profit,q.currency)}${q.currency !== 'USD' ? ` (≈ ${fm(t.gpUsd,'USD')})` : ''} on ${fm(t.total,q.currency)}${exc ? ` · exception: ${t.reason || 'margin ≤ 15% or GP ≤ $500'}` : ''}`,
-    body:`<div class="field"><label for="ap-n">${approve?'Note':'Reason'} ${approve?'':'<span class="req">*</span>'}</label><textarea class="textarea" id="ap-n" placeholder="${approve?(exc?'Why the exception is acceptable, e.g. strategic account':'Optional'):'What should change before it is resubmitted?'}"></textarea><span class="err-msg" hidden>Give a reason so the pricing team knows what to change.</span></div>`,
-    actions:[{label:'Cancel'},{label: approve ? (exc ? 'Approve exception' : 'Approve quote') : 'Reject quote', kind: approve ? 'dark' : 'danger', onClick:(close, root) => {
-      const note = root.querySelector('#ap-n').value.trim();
-      if (!approve && !note) { const f = root.querySelector('.field'); f.classList.add('err'); f.querySelector('.err-msg').hidden = false; return false; }
-      q.approval = { ...q.approval, kind: exc ? 'margin' : 'normal', status: approve ? 'Approved' : 'Rejected', by:meId(), decidedAt:nowIso(), note };
+    sub: `Overall margin ${pct(t.margin)} · GP ${fm(t.profit,q.currency)}${q.currency !== 'USD' ? ` (≈ ${fm(t.gpUsd,'USD')})` : ''} on ${fm(t.total,q.currency)}${exc ? ` · exception: ${t.reason || 'margin under 15% or GP under $500'}` : ''}`,
+    body: mq ? qtMqHtml(mq, 'qt-apq') : `<div class="field"><label for="ap-n">${approve?'Note':'Reason'} ${approve?'':'<span class="req">*</span>'}</label><textarea class="textarea" id="ap-n" placeholder="${approve?'Optional':'What should change before it is resubmitted?'}"></textarea><span class="err-msg" hidden>Give a reason so the pricing team knows what to change.</span></div>`,
+    onOpen(ov){ if (mq) getAns = qtMqBind(ov, 'qt-apq', ov.querySelector('#qt-ap-go')); },
+    actions:[{label:'Cancel'},{label: approve ? (exc ? 'Approve exception' : 'Approve quote') : 'Reject quote', kind: approve ? 'dark' : 'danger', id:'qt-ap-go', onClick:(close, root) => {
+      let note, reason = null;
+      if (mq) { const ans = getAns(); if (!ans) return false; note = ans.text; reason = { key: mq.key, pick: ans.pick, text: ans.text }; }
+      else {
+        note = root.querySelector('#ap-n').value.trim();
+        if (!approve && !note) { const f = root.querySelector('.field'); f.classList.add('err'); f.querySelector('.err-msg').hidden = false; return false; }
+      }
+      q.approval = { ...q.approval, kind: exc ? 'margin' : 'normal', status: approve ? 'Approved' : 'Rejected', by:meId(), decidedAt:nowIso(), note, reason };
       if (approve) { q.status = 'Ready'; q.approvedSig = sig(q); } else { q.status = 'Draft'; q.approvedSig = null; }
-      hist(q, approve ? `${exc ? 'CEO exception approved' : 'Approved by Head of Commercial'}: ready to send${note?` · ${note}`:''}` : `Approval rejected: ${note}`);
+      const why = reason ? apWhy({ reason }) : note;
+      hist(q, approve ? `${exc ? 'CEO exception approved' : 'Approved by Head of Commercial'}: ready to send${why ? ` · ${reason ? 'Why? ' : ''}${why}` : ''}` : `Approval rejected: ${reason ? 'Why? ' : ''}${why}`);
       OP.notify({ text:`${userName(meId())} ${approve?(exc?'approved the exception for':'approved'):'rejected'} quote ${q.id}${approve?'. It is ready to send.':'.'}`, href:OP.link('quotes',q.id), module:'quotes' });
       close(); done(q, approve ? `${q.id} approved and ready to send` : `${q.id} sent back to ${userName(q.preparedById)}`);
     }}]});
@@ -915,6 +942,8 @@ function followUpModal(q){
     body:`<div class="field"><label for="fu-d">Follow up on</label><input class="input" id="fu-d" type="date" min="${OP.fmt.iso(OP.TODAY)}" value="${q.followUp || addDays(OP.TODAY,2)}"></div>`,
     actions:[{label:'Cancel'},{label:'Save follow-up', kind:'dark', onClick:(close, root) => { const d = root.querySelector('#fu-d').value; if (!d) return false; q.followUp = d; hist(q, `Follow-up set for ${OP.fmt.dateLong(d)}`); close(); done(q, `Follow-up set for ${OP.fmt.dateLong(d)}`); }}]});
 }
+/* stage-moves doc §3: asked when a quote is sent (it moves the deal to Quote Issued) and on a manual move in CRM */
+const QUOTE_TYPES = ['New RFQ', 'Revised quote', 'Re-quote after rate change', 'Others'];
 function sendModal(q){
   if (!guard('quotes.send','send quotes')) return;
   if (q.status !== 'Ready') return OP.toast('Only approved quotes can be sent', 'error');
@@ -922,16 +951,35 @@ function sendModal(q){
   const r = OP.rfq(q.rfqId) || {}, deal = OP.deal(q.dealId), cust = companyName(q.companyId);
   const moveDeal = deal && ['prospect','contacted','qualified'].includes(deal.stage);
   OP.modal({ title:`Send ${q.id} to ${cust}?`,
-    body:`<div class="stack"><p class="qt-mini">The customer can then accept or decline it from their quote view.</p>
+    body:`<div class="stack"><p class="qt-mini">The customer can then accept or decline it from their quote view.${moveDeal ? ` Deal ${esc(deal.id)} moves to Quote Issued.` : ''}</p>
+      <fieldset class="crm-mq"><legend>Quote type <span class="req">*</span></legend>
+        <div class="crm-mq-opts" role="radiogroup">${QUOTE_TYPES.map(o => `<label class="crm-mq-opt"><input type="radio" name="sd-type" value="${esc(o)}"><span>${esc(o)}</span></label>`).join('')}</div>
+        <div class="field crm-mq-other" hidden><label for="sd-type-t">Describe the quote type <span class="req">*</span></label><textarea class="textarea" id="sd-type-t" rows="2" placeholder="Type the answer"></textarea></div></fieldset>
       <div class="field"><label for="sd-note">Note (optional)</label><textarea class="textarea" id="sd-note" placeholder="Anything the team should know about this send"></textarea></div></div>`,
-    actions:[{label:'Cancel'},{label:'Send quote', kind:'primary', icon:'send', onClick:(close, root) => {
+    onOpen(root){
+      const go = root.querySelector('#sd-go'), other = root.querySelector('.crm-mq-other'), t = root.querySelector('#sd-type-t');
+      const sync = () => { const v = (root.querySelector('input[name=sd-type]:checked') || {}).value; other.hidden = v !== 'Others'; const ok = !!v && (v !== 'Others' || !!t.value.trim()); go.disabled = !ok; go.setAttribute('aria-disabled', String(!ok)); };
+      root.querySelector('.crm-mq-opts').addEventListener('change', () => { sync(); if (!other.hidden) t.focus(); }); t.addEventListener('input', sync); sync();
+    },
+    actions:[{label:'Cancel'},{label:'Send quote', kind:'primary', icon:'send', id:'sd-go', onClick:(close, root) => {
+      const pick = (root.querySelector('input[name=sd-type]:checked') || {}).value, typed = root.querySelector('#sd-type-t').value.trim();
+      if (!pick || (pick === 'Others' && !typed)) return false;
+      const qType = pick === 'Others' ? typed : pick;
+      q.quoteType = qType;
       const note = root.querySelector('#sd-note').value.trim();
       q.status = 'Sent'; q.sentAt = nowIso(); q.sentBy = meId(); q.followUp = q.followUp || addDays(OP.TODAY, 2);
-      hist(q, `Sent to ${cust}: awaiting customer decision${q.version>1?` (version ${q.version})`:''}${note ? ` · ${note}` : ''}`);
+      hist(q, `Sent to ${cust}: awaiting customer decision${q.version>1?` (version ${q.version})`:''} · Quote type: ${qType}${note ? ` · ${note}` : ''}`);
       if (r.id && r.status !== 'Cancelled' && r.status !== 'Quoted') { r.status = 'Quoted'; (r.history=r.history||[]).push({ at:nowIso(), by:meId(), text:`Quote ${q.id} sent: status changed to Quoted` }); OP.emit('data', { type:'rfq', id:r.id }); }
       if (deal) {
         deal.quoteIds = deal.quoteIds || []; if (!deal.quoteIds.includes(q.id)) deal.quoteIds.push(q.id);
-        if (moveDeal) { const from = deal.stage; deal.stage = 'quote'; OP.emit('data', { type:'deal', id:deal.id, stage:'quote', from, reason:`Quote ${q.id} sent` }); }
+        if (moveDeal) {
+          const from = deal.stage; deal.stage = 'quote';
+          /* same record as a manual move in CRM: the quote type is the stage-move answer */
+          (deal.stageReasons ||= {}).quote = { q:'Quote type', a:qType, other: pick === 'Others', at:nowIso(), by:meId(), via:q.id };
+          const H = OP.data.dealHistory = OP.data.dealHistory || {};
+          (H[deal.id] ||= []).unshift({ at:nowIso().slice(0,16), by:meId(), t:`Moved deal from ${({ prospect:'Prospect', contacted:'Contacted', qualified:'Qualified' })[from] || from} to Quote Issued`, tag:'Quote Issued', comment:`Quote ${q.id} sent · Quote type ${qType}` });
+          OP.emit('data', { type:'deal', id:deal.id, stage:'quote', from, reason:`Quote ${q.id} sent` });
+        }
         else OP.emit('data', { type:'deal', id:deal.id });
       }
       OP.notify({ text:`${q.id} was sent to ${cust} and is awaiting their decision.`, href:OP.link('quotes',q.id), module:'quotes' });

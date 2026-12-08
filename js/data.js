@@ -205,6 +205,28 @@ D.quotes = [
 ];
 D.rfqs.find(r=>r.id==='RFQ-26-11-015').quoteIds.push('Q-26-11-023');
 D.rfqs.find(r=>r.id==='RFQ-26-10-009').quoteIds.push('Q-26-10-012');
+/* RFQs and quotes behind the won and lost deals (dates follow each deal's history; accepted quotes point at
+   the deal's existing shipment so no new one is created) */
+D.rfqs.push(
+  R('RFQ-26-08-012','OP-2026-005','Air Freight','Lagos (LOS), Nigeria','Paris (CDG), France','Quoted','2026-08-16T10:00',{incoterm:'DAP', commodity:'Textiles (adire fabric)', quoteIds:['Q-26-08-013'], pricingOwnerId:'u-se'}),
+  R('RFQ-26-09-014','OP-2026-008','Air Freight','Lagos (LOS), Nigeria','Amsterdam (AMS), Netherlands','Quoted','2026-09-12T09:30',{incoterm:'FCA', commodity:'Fresh produce', quoteIds:['Q-26-09-015']}),
+  R('RFQ-26-10-016','OP-2026-012','Ocean Freight FCL','Apapa (NGAPP), Nigeria','Rotterdam (NLRTM), Netherlands','Quoted','2026-10-10T10:00',{incoterm:'FOB', commodity:'Cocoa beans', containers:[{cls:'FAK', commodity:'Agro', size:'40 FT', type:'Dry', count:4, weight:26}], quoteIds:['Q-26-10-017']}),
+  R('RFQ-26-10-018','OP-2026-010','Haulage','Lomé, Togo','Cotonou, Benin','Quoted','2026-10-04T09:00',{incoterm:'DAP', commodity:'Cement (break bulk)', quoteIds:['Q-26-10-019']}),
+  R('RFQ-26-10-020','OP-2026-013','Ocean Freight FCL','Apapa (NGAPP), Nigeria','Antwerp (BEANR), Belgium','Quoted','2026-10-21T15:30',{incoterm:'FOB', commodity:'Oilfield chemicals', containers:[{cls:'FAK', commodity:'Chemical', size:'20 FT', type:'Dry', count:2, weight:28}], quoteIds:['Q-26-10-021']}),
+  R('RFQ-26-11-024','OP-2026-021','Haulage','Apapa (NGAPP), Nigeria','Ikeja, Lagos, Nigeria','Quoted','2026-11-21T14:30',{incoterm:'DAP', commodity:'Household goods', quoteIds:['Q-26-11-025']}),
+  R('RFQ-26-11-026','OP-2026-015','Haulage','Apapa (NGAPP), Nigeria','Kano, Nigeria','Quoted','2026-11-03T15:30',{incoterm:'DAP', commodity:'Bus spare parts (12-month contract)', quoteIds:['Q-26-11-027']}),
+  R('RFQ-26-11-028','OP-2026-022','Ocean Freight LCL','Shenzhen (CNSZX), China','Apapa (NGAPP), Nigeria','Quoted','2026-11-22T11:00',{incoterm:'FOB', commodity:'Phone accessories', quoteIds:['Q-26-11-029']}),
+);
+D.quotes.push(
+  Q('Q-26-08-013','RFQ-26-08-012','Accepted','2026-08-18T11:00','USD',[ch('Air freight','Per kg',340,14.5,.15,'USD'),ch('Screening & handling','Per shipment',1,150,.2,'USD')],{carrier:'Air France Cargo', transit:'1 day', acceptedAt:'2026-08-20', shipmentId:'ZELOS26080001'}),
+  Q('Q-26-09-015','RFQ-26-09-014','Accepted','2026-09-14T10:00','USD',[ch('Air freight','Per kg',2050,8.9,.14,'USD'),ch('Cold chain handling','Per shipment',1,600,.2,'USD')],{carrier:'KLM Cargo', transit:'1 day', acceptedAt:'2026-09-16', shipmentId:'ZELOS26090001'}),
+  Q('Q-26-10-017','RFQ-26-10-016','Accepted','2026-10-12T11:00','USD',[ch('Ocean freight','Per container',4,5600,.12,'USD'),ch('THC origin','Per container',4,350,.1,'USD')],{carrier:'Maersk', transit:'20 days', acceptedAt:'2026-10-14', shipmentId:'ZELOS26100001'}),
+  Q('Q-26-10-019','RFQ-26-10-018','Accepted','2026-10-08T10:00','USD',[ch('Haulage','Per truck',6,7200,.15,'USD'),ch('Border clearance','Per truck',6,450,.2,'USD')],{carrier:'OnePort Haulage', transit:'4 days', acceptedAt:'2026-10-11', shipmentId:'ZELOS26100002'}),
+  Q('Q-26-10-021','RFQ-26-10-020','Accepted','2026-10-23T10:00','USD',[ch('Ocean freight','Per container',2,5900,.12,'USD'),ch('Documentation','Per BL',1,85,.2,'USD')],{carrier:'CMA CGM', transit:'18 days', acceptedAt:'2026-10-26', shipmentId:'ZELOS26100003'}),
+  Q('Q-26-11-025','RFQ-26-11-024','Accepted','2026-11-22T10:00','NGN',[ch('Haulage','Per truck',2,2600000,.15,'NGN')],{carrier:'OnePort Haulage', transit:'1 day', acceptedAt:'2026-11-23', shipmentId:'ZILOS26100002'}),
+  Q('Q-26-11-027','RFQ-26-11-026','Accepted','2026-11-04T10:00','USD',[ch('Haulage contract','Per month',12,64000,.14,'USD')],{carrier:'OnePort Haulage', transit:'2 days', acceptedAt:'2026-11-06'}),
+  Q('Q-26-11-029','RFQ-26-11-028','Declined','2026-11-24T10:00','USD',[ch('Ocean freight LCL','Per CBM',6,95,.18,'USD'),ch('Documentation','Per BL',1,85,.2,'USD')],{carrier:'CMA CGM', transit:'35 days', declinedAt:'2026-11-27', declineReason:'Went with a cheaper NVOCC'}),
+);
 D.quoteTotal = q => q.charges.reduce((s,c)=>s + c.sell*c.qty, 0);
 D.quoteCost = q => q.charges.reduce((s,c)=>s + c.cost*c.qty, 0);
 
