@@ -906,7 +906,7 @@ function dealPage(root, x) {
       <div class="stack">
         <div class="card card-pad">
           <div class="crm-card-h"><div class="card-title">Sales owner</div>
-            <button class="btn btn-ghost btn-sm btn-icon" data-act="reassign" data-id="${x.id}" aria-label="Change sales owner" title="Change sales owner"${gate(canReassign(x), `Only ${uname(x.ownerId)} or a sales manager can change the owner`)}>${OP.icon('edit', 16)}</button></div>
+            <button class="btn btn-ghost btn-sm btn-icon" data-act="reassign" data-id="${x.id}" aria-label="Change sales owner" title="Change sales owner"${gate(canReassign(x), `Only ${uname(x.ownerId)} or a sales manager can change the owner`)}>${OP.icon('refresh', 16)}</button></div>
           <div class="crm-owner">${OP.avatar(x.ownerId, 'av-md')}<div><b>${E(uname(x.ownerId))}</b><small>${E(owner.title || owner.role || '')}</small></div></div>
         </div>
         ${linkedList(x)}
@@ -954,7 +954,8 @@ function linkedList(x) {
     ...dealQuotes(x).map(q => ({ ic: 'quote', cls: 'crm-ico-q', id: q.id, href: OP.link('quotes', q.id), at: q.createdAt || q.issued, st: OP.chip(q.status, Q_KIND[q.status] || 'grey') })),
     ...dealShipments(x).map(s => ({ ic: 'ship', cls: 'crm-ico-s', id: s.id, href: OP.link('shipments', s.id), at: s.created, st: OP.chip(s.status, SH_KIND[s.status] || 'grey') })),
   ];
-  const ts = v => !v ? '—' : String(v).length > 10 ? OP.fmt.dateTime(v) : OP.fmt.dateLong(v);
+  /* same style for every row: "16 Aug 2026, 10:00", or "19 Aug 2026" when only a date is stored */
+  const ts = v => !v ? '—' : String(v).length > 10 ? OP.fmt.dateTime(v) : new Date(String(v).slice(0, 10) + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   return `<div class="card card-pad">
     <div class="card-title">Linked records</div>
     ${rows.length ? `<ul class="crm-lr">${rows.map(r => `<li><span class="crm-node-ico ${r.cls}">${OP.icon(r.ic, 15)}</span>
