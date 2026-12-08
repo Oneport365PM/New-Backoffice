@@ -7,8 +7,7 @@
      · Form: OnePort's own survey page (#survey--<token>); the token in the email
        link identifies the shipment, so only Full Name and the answers are asked.
      · Responses save straight to the Backoffice; .xlsx export with fixed columns.
-     · NDPA: privacy line on the page, "Stop feedback requests" + Privacy Policy
-       links in every email, responses deleted after 24 months.
+     · NDPA: privacy line on the page and a Privacy Policy link in every email.
    In this prototype sending and answering are simulated; responses are kept
    in D.surveyResponses (shared data) and can be downloaded as a real .xlsx file.
    Spec: docs/customer-surveys-spec.md
@@ -25,12 +24,8 @@ const CFG = {
   csoUserId: null,                                   // Customer Success Officer — no person in the demo data
   form: 'OnePort 365 survey page',
   privacyUrl: null,                                  // OnePort's published privacy policy — URL to confirm
-  retentionMonths: 24,                               // responses are deleted 24 months after they're submitted
 };
-/* NDPA: a contact can stop feedback requests from the link in any survey email */
-const optedOut = k => !!(k && k.surveyOptOut);
 const privacyLink = () => CFG.privacyUrl || OP.link('survey', 'privacy');
-const stopLink = s => OP.link('survey', 'stop', tokenFor(s));
 /* survey questions exactly as supplied (Microsoft Forms) */
 const Q_OVERALL = 'Overall, how satisfied are you with your recent shipment experience with OnePort 365?';
 const Q_ASPECTS = 'How would you rate OnePort 365 on different service aspects?';
@@ -86,13 +81,6 @@ function onDelivered(s, retry){
     OP.notify({ text:`Survey for ${s.id} (${s.customer}) was not sent — ${why}. For ${ccText(s)}.`, href: OP.link('shipments', s.id) });
     return false;
   }
-  if (optedOut(k)){
-    const why = `${k.name} asked not to receive feedback requests (${dLong(k.surveyOptOut.at)})`;
-    Object.assign(s.survey, { status:'Not sent', reason: why, optOut: true });
-    s.survey.attempts.push({ at: now(), ok:false, error: why, optOut: true });
-    log(s, `Survey not sent: ${why}.`);
-    return false;
-  }
   const at = now(), id = msgId();
   Object.assign(s.survey, { status:'Sent', reason:null, contactId:k.id, to:{ name:k.name, email:k.email }, cc: ccList(s), from: CFG.from,
     token: newToken(), sentAt: at, messageId: id, remindAt: new Date(at.getTime() + CFG.remindDays * DAY), remind2At: new Date(at.getTime() + CFG.remind2Days * DAY), closesAt: new Date(at.getTime() + CFG.closeDays * DAY),
@@ -125,20 +113,13 @@ function close(s){
 function tick(){
   let changed = false; const t = Date.now();
   (D.shipments || []).forEach(s => { const v = s.survey;
-    if (v && v.status === 'Not sent' && ['Delivered','Completed'].includes(s.status)){ const { k } = contactFor(s); if (k && k.email && !optedOut(k)){ v.retry = true; onDelivered(s, true); changed = true; } return; }
-    if (!v || !v.sentAt || v.respondedAt || !['Sent','Reminded'].includes(v.status) || v.optedOutAt) return;
+    if (v && v.status === 'Not sent' && ['Delivered','Completed'].includes(s.status)){ const { k } = contactFor(s); if (k && k.email){ v.retry = true; onDelivered(s, true); changed = true; } return; }
+    if (!v || !v.sentAt || v.respondedAt || !['Sent','Reminded'].includes(v.status)) return;
     const sent = toD(v.sentAt).getTime(), auto = v.autoAt ? toD(v.autoAt).getTime() : sent + DEMO.maxMs;
     if (v.status === 'Sent' && t >= sent + DEMO.remindMs && auto > sent + DEMO.remindMs){ remind(s); changed = true; }
     if (v.status === 'Reminded' && !v.reminded2At && t >= sent + DEMO.remind2Ms && auto > sent + DEMO.remind2Ms){ remind2(s); changed = true; }
     const answering = v.openedAt && t - toD(v.openedAt).getTime() < 10 * 60000;   /* prototype: a real person has the survey page open, so don't auto-answer */
     if (!answering && t >= Math.min(auto, sent + DEMO.maxMs)){ autoRespond(s); changed = true; } });
-  /* retention: a response is deleted 24 months after it was submitted */
-  const cut = new Date(t); cut.setMonth(cut.getMonth() - CFG.retentionMonths);
-  (D.surveyResponses || []).filter(r => toD(r.completionTime) < cut).forEach(r => {
-    D.surveyResponses.splice(D.surveyResponses.indexOf(r), 1);
-    const s = OP.shipment(r.shipmentId); if (s && s.survey){ s.survey.responseId = null; s.survey.responseDeletedAt = now(); log(s, `Response ${r.id} deleted: ${CFG.retentionMonths}-month retention period ended`); }
-    changed = true;
-  });
   if (changed){ OP.queueSave && OP.queueSave(); OP.emit('data', { type:'shipment' }); rerender(); }
 }
 /* the simulated customer: random but consistent answers */
@@ -162,7 +143,7 @@ function emailHtml(s, kind){
   const v = s.survey, name = firstName(v.to && v.to.name), del = dLong(s.actualDeliveryDate || v.sentAt);
   const btn = `<a class="sv-mail-btn" href="${surveyLink(s)}">Take the survey</a>`;
   const sign = `<p>Customer Success Team<br>OnePort 365</p>
-    <p class="sv-mail-foot">You're receiving this because OnePort 365 handled your shipment. <a href="${stopLink(s)}">Stop feedback requests</a> · <a href="${privacyLink()}">Privacy Policy</a></p>`;
+    <p class="sv-mail-foot">You're receiving this because OnePort 365 handled your shipment. <a href="${privacyLink()}">Privacy Policy</a></p>`;
   const body = kind === 'reminder2'
     ? `<p>Hi ${esc(name)},</p><p>We're always looking for ways to make your shipments smoother, and your experience with shipment ${esc(s.id)}, delivered on ${esc(del)}, is the best guide we have.</p><p>If you can spare a few minutes, we'd really appreciate hearing what went well and what we could do better.</p>${btn}<p>The survey is open until ${esc(dLong(v.closesAt))}.</p><p>Thank you for helping us improve.</p>${sign}`
     : kind === 'reminder'
@@ -181,7 +162,7 @@ function openEmail(s, kind){
       ${row('CC', esc((v.cc || ccList(s)).map(c => c.name ? `${c.name} (${c.role})` : c.role).join(', ')))}
       ${row('Subject', `<b>${esc(e.subject)}</b>`)}
       <div class="sv-mail-body">${e.body}</div>
-      <p class="xs muted">The button opens the OnePort survey page for this shipment. "Stop feedback requests" opens a page where the contact confirms they don't want survey emails.</p>
+      <p class="xs muted">The button opens the OnePort survey page for this shipment.</p>
     </div>`, actions:[{ label:'Close' }] });
 }
 
@@ -253,8 +234,7 @@ function card(s){
   if (v.sentAt) ev.push({ k:'sent', label:'Sent', at:v.sentAt, link: !v.respondedAt && v.status !== 'Closed' });
   if (v.remindedAt) ev.push({ k:'warn', label: v.reminded2At ? 'Reminded (1)' : 'Reminded', at:v.remindedAt });
   if (v.reminded2At) ev.push({ k:'warn', label:'Reminded (2)', at:v.reminded2At });
-  if (v.respondedAt) ev.push({ k:'ok', label: v.responseDeletedAt ? 'Responded (deleted after 24 months)' : 'Responded', at:v.respondedAt, view: !!v.responseId });
-  if (v.optedOutAt) ev.push({ k:'sent', label:'Opted out of feedback requests', at:v.optedOutAt });
+  if (v.respondedAt) ev.push({ k:'ok', label:'Responded', at:v.respondedAt, view: !!v.responseId });
   if (v.closedAt) ev.push({ k:'sent', label:'Closed', at:v.closedAt });
   ev.sort((x, y) => toD(x.at) - toD(y.at));
   return `<div class="card card-pad sv-card">
@@ -269,10 +249,6 @@ function openWhy(s, i){
   const v = s.survey, x = (v.attempts || [])[i]; if (!x) return;
   const { deal, k } = contactFor(s);
   const fixed = v.sentAt && toD(v.sentAt) > toD(x.at);
-  if (x.optOut) return OP.modal({ title:"Why the survey wasn't sent", sub:`${s.id} · ${s.customer} · ${dTime(x.at)}`,
-    body:`<div class="sv-whybox"><div class="sv-why-r"><span>Reason</span><p>${esc(x.error.charAt(0).toUpperCase() + x.error.slice(1))}.</p></div>
-      <div class="sv-why-r"><span>What this means</span><p>They used "Stop feedback requests" in an earlier survey email, so OnePort 365 doesn't send them surveys. This is their choice under the Nigeria Data Protection Act.</p></div></div>`,
-    actions:[{ label:'Close' }] });
   const fix = !k ? `Add a contact with an email address for ${s.customer}${deal ? ` and set them as the primary contact on deal ${deal.id}` : ''}.`
     : !k.email ? `Add an email address for ${k.name} in CRM.` : `${k.name} now has an email address on record.`;
   OP.modal({ title:"Why the survey wasn't sent", sub:`${s.id} · ${s.customer} · ${dTime(x.at)}`,
@@ -350,7 +326,6 @@ const byToken = t => (D.shipments || []).find(s => s.survey && s.survey.token &&
 
 function renderSurveyPage(el, parts){
   if (parts && parts[0] === 'privacy') return privacyPage(el);
-  if (parts && parts[0] === 'stop') return stopPage(el, parts[1]);
   /* #survey--preview: the customer page with a sample delivered shipment, for showing the page; nothing is saved */
   const preview = parts && parts[0] === 'preview';
   const sample = () => (D.shipments || []).find(x => x.status === 'Delivered') || (D.shipments || [])[0];
@@ -378,7 +353,7 @@ function renderSurveyPage(el, parts){
             <div class="svp-chips" role="radiogroup" aria-label="${esc(a)}">${SCALE.map(c => `<label><input type="radio" name="svp-a${i}" value="${esc(c)}"><span>${esc(c)}</span></label>`).join('')}</div></div>`).join('')}</div>`)}
         ${q(4, esc(Q_COMMENTS), `<textarea class="textarea svp-ta" id="svp-c" rows="4" placeholder="Enter your answer"></textarea>`)}
         <div class="svp-actions"><button type="submit" class="btn btn-primary svp-submit">Submit</button></div>
-        <p class="svp-privacy">OnePort 365 uses your answers to improve our service. Only our Customer Success, Operations and Sales teams see them, and we keep them for ${CFG.retentionMonths} months. Read our <a href="${privacyLink()}">Privacy Policy</a> to see how we handle your data and your rights.</p>
+        <p class="svp-privacy">OnePort 365 uses your answers to improve our service. Only our Customer Success, Operations and Sales teams see them. Read our <a href="${privacyLink()}">Privacy Policy</a> to see how we handle your data and your rights.</p>
       </form></section>`);
   const form = page.querySelector('form');
   const setErr = (n, msg) => { const box = form.querySelector(`[data-q="${n}"]`), e = box.querySelector('.svp-qerr'); box.classList.toggle('bad', !!msg); e.hidden = !msg; e.textContent = msg || ''; };
@@ -413,32 +388,6 @@ function custShell(el, inner){
   const page = OP.h('<div class="svp" role="main"></div>'); el.append(page);
   page.innerHTML = `<header class="svp-top"><div class="svp-top-in">${OP.logo(34)}<span>Customer feedback</span></div></header><div class="svp-wrap">${inner}<footer class="svp-foot">OnePort 365</footer></div>`;
   return page;
-}
-/* "Stop feedback requests": the contact confirms; a link alone never opts out (email scanners open links) */
-function stopPage(el, token){
-  const preview = token === 'preview';
-  const s = preview ? ((D.shipments || []).find(x => x.status === 'Delivered') || D.shipments[0]) : byToken(token);
-  const k = s && (preview ? contactFor(s).k : OP.contact && s.survey && OP.contact(s.survey.contactId));
-  const note = (ic, cls, t, p) => `<section class="svp-card svp-note"><div class="svp-note-ic ${cls}">${OP.icon(ic, 26, 2.4)}</div><h1>${esc(t)}</h1><p>${p}</p></section>`;
-  if (!s || !k) { custShell(el, note('alert', 'bad', "This link isn't valid", 'Check that you opened the full link from our email, or contact your OnePort 365 account manager.')); return; }
-  const email = (s.survey && s.survey.to && s.survey.to.email) || k.email || '';
-  if (!preview && optedOut(k)) { custShell(el, note('check', 'ok', "You won't get feedback requests", `We stopped sending survey emails to <b>${esc(email)}</b> on ${esc(dLong(k.surveyOptOut.at))}.`)); return; }
-  const page = custShell(el, `<section class="svp-card svp-note">
-      <div class="svp-note-ic muted">${OP.icon('mail', 26, 2.2)}</div><h1>Stop feedback requests?</h1>
-      <p>OnePort 365 will stop sending survey emails to <b>${esc(email)}</b>. You'll still get your shipment updates and other service emails.</p>
-      <div class="svp-stop-act"><button type="button" class="btn btn-primary" id="svp-stop">Stop feedback requests</button></div>
-      <p class="svp-privacy">Read our <a href="${privacyLink()}">Privacy Policy</a> to see how we handle your data and your rights.</p></section>`);
-  page.querySelector('#svp-stop').onclick = () => {
-    if (!preview) {
-      k.surveyOptOut = { at: now(), shipmentId: s.id, email };
-      if (s.survey && !s.survey.respondedAt && ['Sent','Reminded'].includes(s.survey.status)) { s.survey.optedOutAt = now(); }
-      log(s, `${k.name} <${email}> stopped feedback requests. No more reminders or surveys will be sent to them.`);
-      OP.notify({ text:`${k.name} (${s.customer}) stopped feedback requests from the ${s.id} survey email. For ${ccText(s)}.`, href: OP.link('shipments', s.id) });
-      OP.queueSave && OP.queueSave(); OP.emit('data', { type:'shipment', id: s.id });
-    }
-    page.querySelector('.svp-wrap').innerHTML = note('check', 'ok', 'Done', `We won't send feedback requests to <b>${esc(email)}</b> any more.`) + '<footer class="svp-foot">OnePort 365</footer>';
-    window.scrollTo(0, 0);
-  };
 }
 function privacyPage(el){
   custShell(el, `<section class="svp-card svp-note"><div class="svp-note-ic muted">${OP.icon('shield', 26, 2.2)}</div><h1>OnePort 365 Privacy Policy</h1>
