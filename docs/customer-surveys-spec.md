@@ -2,35 +2,34 @@
 
 > Jira epic: **V2-3803 Customer surveys v1** (stories V2-3804 → V2-3816).
 > Clickable prototype: `modules/surveys.js` in `Oneport365PM/New-Backoffice` (reference behaviour only, not production code).
-> Responses workbook template: `docs/Customer survey responses.xlsx`.
-> This file is written so a coding agent can implement the feature. Everything here was agreed with the product owner — do not add behaviour that isn't listed; raise questions instead.
+> Export columns: `docs/Customer survey responses.xlsx`.
+> This file is written so a coding agent can implement the feature. Everything here was agreed with the product owner. Do not add behaviour that isn't listed; raise questions instead.
 
 ## 1. Goal
 
-When a shipment is set to **Delivered**, automatically email the customer a short Microsoft Forms survey, chase it twice if unanswered, capture the response against the shipment, and notify the internal team. One survey per shipment. No new paid licences.
+When a shipment is set to **Delivered**, automatically email the customer a link to a short **OnePort-hosted survey page**, chase it twice if unanswered, save the response against the shipment, and notify the internal team. One survey per shipment. No new paid licences. Follow the Nigeria Data Protection Act (NDPA) 2023: tell the customer how the data is used and link to OnePort's privacy policy.
 
 ## 2. Tools (zero added cost)
 
 | Need | Tool | Notes |
 |---|---|---|
 | Sending email | **Postmark** (existing account) | Templates by alias; Cc supported; bounce webhook |
-| Survey form | **Microsoft Forms** (Microsoft 365) | Customer name + shipment reference pre-filled via the form's pre-filled link |
-| Response storage | **Excel workbook linked to the form** (OneDrive/SharePoint) | Master record; columns in `docs/Customer survey responses.xlsx` |
-| Reading responses | **Microsoft Graph** | Free Entra (Azure AD) app registration, admin-consented read access to the workbook |
-| Scheduling | Backoffice scheduler | Reminders, close, response sync |
+| Survey form | **OnePort survey page** (built in-house) | Public page on `oneport.com/{path}`. Engineering chooses the path |
+| Response storage | **Backoffice database** | Master record. No Microsoft Forms, Excel workbook or Microsoft Graph |
+| Spreadsheet | **.xlsx export** from the Backoffice | Same columns as `docs/Customer survey responses.xlsx`. Where the button sits in the app is decided later (section 11) |
+| Scheduling | Backoffice scheduler | Reminders, close |
 
-Not used: Power Automate (its HTTP trigger is a paid connector).
+Not used: Microsoft Forms, Microsoft Graph, Power Automate.
 
 ## 3. End-to-end flow
 
 1. Ops changes a shipment status to **Delivered** → `onDelivered(shipment)`.
 2. If a survey was already sent for this shipment → do nothing except log "Delivered again — survey already sent on {date}, not sent again". (V2-3805)
 3. Resolve recipient and CC (section 5). If no contact or no email → status **Not sent**, store reason, notify CC recipients in-app. (V2-3812)
-4. Otherwise send **Template 1** via Postmark, store the message ID, status **Sent**, schedule reminders. (V2-3804, V2-3807)
-5. Customer opens the pre-filled Microsoft Form and submits; Forms appends a row to the linked workbook. (V2-3808)
-6. Sync job (~every 15 min) reads new workbook rows via Graph, matches **Shipment reference** to a shipment, stores the response, status **Responded**. (V2-3809)
-7. Send **Template 4** to the CC recipients + in-app notification linking to the shipment. (V2-3810)
-8. If still unanswered: **day 3** → Template 2 (status **Reminded**); **day 7** → Template 3; **day 8** → status **Closed**, no more emails. Any response stops this. (V2-3811)
+4. Otherwise create the survey **token**, send **Template 1** via Postmark, store the message ID, status **Sent**, schedule reminders. (V2-3804, V2-3807)
+5. The customer opens `{{survey_link}}`, fills in the survey page and submits. The answers are saved straight to the Backoffice against the shipment, status **Responded**. (V2-3808, V2-3809)
+6. Send **Template 4** to the CC recipients + in-app notification linking to the shipment. (V2-3810)
+7. If still unanswered: **day 3** → Template 2 (status **Reminded**); **day 7** → Template 3; **day 8** → status **Closed**, no more emails, link stops working. A response stops this. (V2-3811)
 
 ## 4. Survey state machine
 
@@ -46,19 +45,26 @@ Not used: Power Automate (its HTTP trigger is a paid connector).
 
 - Statuses: `Not sent`, `Sent`, `Reminded`, `Responded`, `Closed`.
 - **Trigger once:** a survey that reached `Sent` is never sent again for that shipment, even if the shipment goes Delivered → Active/Pending → Delivered.
-- **Retry:** only from `Not sent`. The scheduler retries automatically for Delivered shipments once a contact email exists — no status change needed. Every attempt (failed or sent) is kept.
+- **Retry:** only from `Not sent`. The scheduler retries automatically for Delivered shipments once a contact email exists, with no status change needed. Every attempt (failed or sent) is kept.
 
 ## 5. Recipients (V2-3806)
 
 - **To:** the **primary contact on the shipment's deal**. Find the deal from the shipment, else from its quote, else from its RFQ. Every deal has a contact email. Only a shipment with **no deal at all** falls back to the shipment's booking contact (the company's contact shown in Shipment Details).
 - **CC:** the **Sales Executive who owns the deal** + the **Customer Success Officer**. With no deal, CC the customer's **account owner in CRM** instead of the Sales Executive.
-- **From:** a configured generic sender (e.g. `admin@…`) — keep it in config.
+- **From:** a configured generic sender (e.g. `admin@…`). Keep it in config.
 - The same To and CC are used on Template 1, Template 2 and Template 3.
-- Template 4 (survey filled) goes to the CC recipients only — never the customer.
+- Template 4 (survey filled) goes to the CC recipients only, never the customer.
 
-## 6. Email templates (Postmark) — approved wording, use exactly (V2-3807)
+## 6. Email templates (Postmark): approved wording, use exactly (V2-3807)
 
-Variables: `{{contact_first_name}}`, `{{shipment_id}}`, `{{origin}}`, `{{destination}}`, `{{delivery_date}}`, `{{close_date}}` (= sent date + 8 days), `{{survey_link}}` (pre-filled form URL). `[ Take the survey ]` is a button linking to `{{survey_link}}`.
+Variables: `{{contact_first_name}}`, `{{shipment_id}}`, `{{origin}}`, `{{destination}}`, `{{delivery_date}}`, `{{close_date}}` (= sent date + 8 days), `{{survey_link}}` (the survey page with this survey's token), `{{privacy_policy_url}}` (OnePort's published privacy policy). `[ Take the survey ]` is a button linking to `{{survey_link}}`.
+
+**Footer on Templates 1, 2 and 3** (after the signature):
+
+```
+You're receiving this because OnePort 365 handled your shipment. Privacy Policy
+```
+"Privacy Policy" links to `{{privacy_policy_url}}`.
 
 ### Template 1 — `survey` (on Delivered)
 **Subject:** How did we do on shipment {{shipment_id}}?
@@ -78,6 +84,8 @@ Thank you for choosing OnePort 365.
 
 Customer Success Team
 OnePort 365
+
+[footer]
 ```
 
 ### Template 2 — `survey-reminder` (day 3)
@@ -94,6 +102,8 @@ The survey closes on {{close_date}}.
 
 Customer Success Team
 OnePort 365
+
+[footer]
 ```
 
 ### Template 3 — `survey-reminder-final` (day 7)
@@ -114,10 +124,12 @@ Thank you for helping us improve.
 
 Customer Success Team
 OnePort 365
+
+[footer]
 ```
 
 ### Template 4 — `survey-response` (to CC recipients when filled)
-Extra variables: `{{customer_name}}`, `{{contact_name}}`, `{{overall_score}}`, `{{timeliness}}`, `{{issue_resolution}}`, `{{cargo_safety}}`, `{{comments}}`, `{{shipment_link}}`.
+Extra variables: `{{customer_name}}`, `{{contact_name}}` (the Full Name the respondent typed), `{{overall_score}}`, `{{timeliness}}`, `{{issue_resolution}}`, `{{cargo_safety}}`, `{{comments}}`, `{{shipment_link}}`.
 
 **Subject:** Survey filled: {{shipment_id}} · {{customer_name}} · {{overall_score}}/5
 
@@ -139,76 +151,91 @@ OnePort 365 Backoffice
 
 Postmark: send with `TemplateAlias` + `TemplateModel`, `From`, `To`, `Cc`; store the returned `MessageID`. Subscribe to the **bounce webhook**: a bounce on a survey email sets the survey to `Not sent` with the bounce reason.
 
-## 7. Microsoft Form (V2-3808)
+## 7. Survey page (V2-3808)
+
+A public page, no login. The token in `{{survey_link}}` identifies the shipment.
+
+- **Token:** long, random and unguessable (at least 128 bits), created when the survey is sent, stored on the survey. One token per survey.
+- **Address:** `oneport.com/{path}/{token}`. Engineering picks the path.
+- **Layout** (see the prototype, `#survey--preview`):
+  - top bar: OnePort 365 logo, "Customer feedback";
+  - dark green header: **"Hello {customer name},"**, then **"How did we do?"**, then "Your shipment **{shipment ID}** ({origin} → {destination}) was delivered on {delivery date}. We'd value your feedback on how we handled it. It only takes a few minutes.";
+  - the form;
+  - **Submit** button;
+  - privacy line (below);
+  - footer "OnePort 365".
+- **Questions:**
 
 | # | Question | Type | Required |
 |---|---|---|---|
-| Q1 | Customer name | Text — **pre-filled** | — |
-| Q2 | Shipment reference | Text — **pre-filled** (match key) | — |
-| Q3 | Overall, how satisfied are you with your recent shipment experience with OnePort 365? | Rating 1–5 | Yes |
-| Q4 | How would you rate OnePort 365 on different service aspects? | Likert — rows: Timeliness of Service, Issue Resolution, Cargo Safety; scale: Not Satisfied / Neutral / Satisfied / Extremely satisfied | Yes |
-| Q5 | Any General Comments? | Long text | Yes |
+| 1 | Full Name | Short text | Yes |
+| 2 | Overall, how satisfied are you with your recent shipment experience with OnePort 365? | 1–5 buttons | Yes |
+| 3 | How would you rate OnePort 365 on different service aspects? | Rows: Timeliness of Service, Issue Resolution, Cargo Safety; options per row: Not Satisfied / Neutral / Satisfied / Extremely satisfied | Yes, every row |
+| 4 | Any General Comments? | Long text | Yes |
 
-- Build `{{survey_link}}` from the form's **pre-filled link**, substituting the customer name and shipment ID.
-- Create the form so responses save to a linked **Excel workbook** in OneDrive/SharePoint.
+- The customer name and shipment reference are **not** asked. They come from the token and are stored with the response.
+- Selected options (question 2 and every row of question 3) use the same style: dark green fill, white text.
+- **Validation:** on Submit, show a message under each unanswered question and scroll to the first:
+  - 1: "Enter your full name."
+  - 2: "Choose a score from 1 to 5."
+  - 3: "Rate {missing rows}."
+  - 4: "Enter your comments."
+- **Privacy line** (under Submit, exact wording):
+  > OnePort 365 uses your answers to improve our service. Only our Customer Success, Operations and Sales teams see them. Read our [Privacy Policy]({{privacy_policy_url}}) to see how we handle your data and your rights.
+- **After submit:** "Thank you for your feedback". The line under it reads "Your answers go straight to our Customer Success and Operations teams and help us serve you better."
+- **Other states of the link:**
+  - already answered: "Thank you for your feedback. We've already received your answers for shipment {ID}."
+  - closed (day 8): "This survey has closed. The survey for shipment {ID} closed on {date}."
+  - unknown token: "This survey link isn't valid. Check that you opened the full link from our email, or contact your OnePort 365 account manager."
+- Works on phones. On narrow screens the question 3 options wrap two per row.
+- The first time the page is opened, log "Customer opened the survey link" (V2-3816).
 
-## 8. Response sync (V2-3809, V2-3814)
+## 8. Saving responses (V2-3809)
 
-- Scheduled job, ~every 15 minutes: read rows from the workbook's table via Microsoft Graph (Excel workbook API on the drive item), using the app registration.
-- Columns (exact headers, in order) — see `docs/Customer survey responses.xlsx`, sheet **Column guide**:
-  `ID`, `Start time`, `Completion time`, `Email`, `Name`, `Customer name`, `Shipment reference`, Q3, `{Q4}.Timeliness of Service`, `{Q4}.Issue Resolution`, `{Q4}.Cargo Safety`, Q5.
-- Match each new row by **Shipment reference** = shipment ID.
-- **One response per shipment:** store the first; ignore later rows for the same shipment.
-- A row that matches no shipment: log it for review; don't fail the job.
-- On store: survey status `Responded`, `respondedAt` = Completion time; trigger section 9.
-- Track processed rows (e.g. by Forms `ID`) so each row is handled once.
+- `POST` from the survey page with the token and the four answers. The server checks again before saving:
+  - the token exists;
+  - the survey isn't Responded or Closed;
+  - all answers are present and valid.
+- **One response per survey:** the first submit is stored. A second submit (or a stale tab) gets the "already received" state.
+- On store: survey status `Responded`, `respondedAt` = submit time; trigger section 9.
+- Store `startTime` (first page open for this visit) and `completionTime` (submit).
 
 ## 9. Notifications (V2-3810, V2-3812)
 
 | Event | Email | In-app (Backoffice bell) |
 |---|---|---|
 | Response received | Template 4 → CC recipients | → CC recipients, links to the shipment |
-| Not sent | — | → CC recipients, with the reason |
+| Not sent (no contact, no email, bounce) | — | → CC recipients, with the reason |
 
 No low-score alerts in v1.
 
-## 10. Data to store per shipment
+## 10. NDPA
 
-```
-survey: {
-  status: 'Not sent' | 'Sent' | 'Reminded' | 'Responded' | 'Closed',
-  reason,                     // when Not sent
-  contactId, to: { name, email },
-  cc: [ { role, userId, name, email } ],
-  from,
-  dealId,                     // deal used to resolve recipients (nullable)
-  sentAt, messageId,
-  remindAt, remind2At, closesAt,     // sentAt + 3 / 7 / 8 days
-  remindedAt, reminded2At, closedAt,
-  respondedAt, responseId,
-  attempts: [ { at, ok, messageId?, error? } ],
-  log: [ { at, actor, text } ]       // audit trail (V2-3816)
-}
-response: {
-  id, formsRowId, shipmentId, customer, email, name,
-  startTime, completionTime,
-  overall,                                   // 1–5
-  aspects: { 'Timeliness of Service', 'Issue Resolution', 'Cargo Safety' },
-  comments
-}
-```
+- The survey page shows the privacy line (section 7) and every survey email has the Privacy Policy link in its footer (section 6).
+- **Not in v1 (decided by the product owner):** a "Stop feedback requests" opt-out and automatic deletion of responses after a set period.
 
-Audit log entries (V2-3816): send, retry, skipped re-delivery, reminder 1, reminder 2, response, notification, close — each with time and actor (system or user).
+### Outside the code (for legal / compliance, not engineering)
+- Decide the response retention period and how opt-out requests are handled until v2.
+- Sign Postmark's data processing agreement, including standard contractual clauses for transfer outside Nigeria.
+- Write the Legitimate Interest Assessment.
+- Confirm the NDPC registration is current.
+- Confirm the privacy policy URL.
 
 ## 11. UI
 
 ### Shipment → Overview: "Customer survey" card (V2-3813)
 - Shown only once a survey exists (i.e. after the first Delivered).
 - Title **Customer survey**, then a vertical **timeline** in time order, each with date + time:
-  - **Not sent** (red, one per failed attempt) with an **ⓘ** button → modal "Why the survey wasn't sent": Reason · Who it goes to (deal's primary contact, else booking contact) · How to fix it (e.g. "Add an email address for {name} in CRM. The survey then sends automatically — no need to change the shipment status.") or, once fixed, "What happened next: Fixed — the survey was sent on {date} to {name} ({email})" · button **Open {customer} in CRM** (hidden once fixed).
-  - **Sent**
+  - **Not sent** (red, one per failed attempt) with an **ⓘ** button. It opens the modal "Why the survey wasn't sent":
+    - Reason;
+    - Who it goes to (deal's primary contact, else booking contact);
+    - How to fix it, e.g. "Add an email address for {name} in CRM. The survey then sends automatically — no need to change the shipment status." Once fixed, this becomes "What happened next: Fixed — the survey was sent on {date} to {name} ({email})";
+    - a button **Open {customer} in CRM** (hidden once fixed).
+
+  - **Sent**, with a **Survey link** button that opens the customer's page, while the survey is open
   - **Reminded (1)** / **Reminded (2)** (only if sent)
-  - **Responded** with a **View** button → modal with all five answers · or **Closed**
+  - **Responded** with a **View** button, which opens a modal with the Full Name, customer, shipment and all answers
+  - **Closed**
 - No other fields on the card (no To/CC/dates list, no email buttons).
 
 ### Leadership View → job drawer → "Survey answered" step (V2-3815)
@@ -218,11 +245,56 @@ Audit log entries (V2-3816): send, retry, skipped re-delivery, reminder 1, remin
 | Sent / Reminded (awaiting response) | **In progress** |
 | Responded | **Done** |
 
+### Responses export (V2-3814)
+- An **.xlsx export** of all stored responses, using the columns in section 12. Where the button sits in the app is decided later; build the export endpoint now.
+
 ### Out of scope for v1
 - Low-score alerts.
-- An in-app place to open the responses workbook (the workbook link is shared directly with the product owner).
+- Where the export button appears in the app.
+- "Stop feedback requests" opt-out and automatic deletion of responses (retention).
 
-## 12. Configuration
+## 12. Data to store
+
+```
+survey (per shipment): {
+  status: 'Not sent' | 'Sent' | 'Reminded' | 'Responded' | 'Closed',
+  reason,                     // when Not sent
+  contactId, to: { name, email },
+  cc: [ { role, userId, name, email } ],
+  from,
+  dealId,                     // deal used to resolve recipients (nullable)
+  token,                      // survey page link
+  sentAt, messageId,
+  remindAt, remind2At, closesAt,     // sentAt + 3 / 7 / 8 days
+  remindedAt, reminded2At, closedAt,
+  openedAt,                   // first time the survey page was opened
+  respondedAt, responseId,
+  attempts: [ { at, ok, messageId?, error? } ],
+  log: [ { at, actor, text } ]       // audit trail (V2-3816)
+}
+response: {
+  id, n,                      // n = running number (export column ID)
+  shipmentId, customer,       // from the token, not typed
+  email,                      // the survey's To address
+  name,                       // Full Name typed by the respondent
+  startTime, completionTime,
+  overall,                    // 1–5
+  aspects: { 'Timeliness of Service', 'Issue Resolution', 'Cargo Safety' },
+  comments
+}
+```
+
+**Export columns** (exact headers, in order; see `docs/Customer survey responses.xlsx`, sheet **Column guide**): `ID`, `Start time`, `Completion time`, `Email`, `Name`, `Customer name`, `Shipment reference`, Q2 wording, `{Q3 wording}.Timeliness of Service`, `{Q3 wording}.Issue Resolution`, `{Q3 wording}.Cargo Safety`, Q4 wording.
+
+Audit log entries (V2-3816), each with time and actor (system or user):
+- send, retry, skipped re-delivery;
+- survey link opened;
+- reminder 1, reminder 2;
+- response;
+- notification;
+- close.
+
+## 13. Configuration
 
 | Key | Value |
 |---|---|
@@ -230,25 +302,31 @@ Audit log entries (V2-3816): send, retry, skipped re-delivery, reminder 1, remin
 | `SURVEY_REMIND_1_DAYS` | 3 |
 | `SURVEY_REMIND_2_DAYS` | 7 |
 | `SURVEY_CLOSE_DAYS` | 8 |
-| `SURVEY_SYNC_INTERVAL` | ~15 minutes |
-| `SURVEY_FORM_PREFILL_URL` | from Microsoft Forms "pre-filled link" |
-| `SURVEY_WORKBOOK` | drive/item (or site) ID + table name of the linked workbook |
+| `SURVEY_PAGE_BASE_URL` | `https://oneport.com/{path}` (engineering chooses the path) |
+| `PRIVACY_POLICY_URL` | OnePort's published privacy policy (**to confirm**) |
 | `CSO_USER_ID` | the Customer Success Officer user (to confirm) |
 | Postmark template aliases | `survey`, `survey-reminder`, `survey-reminder-final`, `survey-response` |
 
-## 13. Test checklist
+## 14. Test checklist
 
-- Delivered → Template 1 to the deal's primary contact, CC deal owner + CSO; status Sent; message ID stored.
+- Delivered → Template 1 to the deal's primary contact, CC deal owner + CSO; status Sent; message ID and token stored; footer has the Privacy Policy link.
 - Delivered → Active → Delivered → no second email; log line written.
 - Shipment with no deal → To booking contact, CC account owner.
 - Contact without email → Not sent + reason + in-app notice; add the email → auto-retry sends; history shows both attempts.
 - Postmark bounce → Not sent with bounce reason.
-- No response: day 3 reminder 1, day 7 reminder 2, day 8 Closed; no emails after Closed.
-- Response before day 3 → no reminders; status Responded; Template 4 to CC; in-app notice.
-- Duplicate workbook row for same shipment → ignored. Unknown shipment reference → logged, job continues.
-- Survey card timeline order and ⓘ / View behaviour as in section 11.
+- No response: day 3 reminder 1, day 7 reminder 2, day 8 Closed; no emails after Closed; the link then shows "This survey has closed".
+- Survey page: empty Submit flags all four questions; complete Submit stores the response (with Full Name), status Responded, Template 4 to CC, in-app notice; reopening the link shows "already received"; a second submit is refused; an unknown token shows "isn't valid".
+- Response before day 3 → no reminders.
+- Survey card timeline order and ⓘ / View / Survey link behaviour as in section 11.
 - Leadership indicator: Not started / In progress / Done per section 11.
+- Export: .xlsx with the exact headers and one row per stored response.
 
-## 14. Prototype-only behaviour (do NOT build)
+## 15. Prototype-only behaviour (do NOT build)
 
-The prototype simulates the customer so the flow can be demoed: reminder 1 at 30 s, reminder 2 at 45 s, an automatic random answer within 60 s, and responses kept in the prototype's own store with an .xlsx download. Production uses the real day 3 / day 7 / day 8 timings and the real Forms workbook.
+The prototype simulates the customer so the flow can be demoed:
+- reminder 1 at 30 s, reminder 2 at 45 s;
+- an automatic random answer within 60 s, unless someone has the survey page open;
+- the `#survey--preview` sample page;
+- a placeholder page for the Privacy Policy link.
+
+Production uses the real day 3 / day 7 / day 8 timings and the real privacy policy URL.

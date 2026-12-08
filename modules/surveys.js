@@ -4,13 +4,13 @@
      · Email: Postmark template from a generic sender, To the deal's primary
        contact, CC the Sales Executive who owns the deal and the Customer
        Success Officer (also on both reminders).
-     · Form: Microsoft Forms (customer name + shipment reference pre-filled); responses land in
-       the form's linked Excel workbook in OneDrive / SharePoint.
-     · Back-sync: the Backoffice reads that workbook through Microsoft Graph
-       (free app registration) and records each response on its shipment.
+     · Form: OnePort's own survey page (#survey--<token>); the token in the email
+       link identifies the shipment, so only Full Name and the answers are asked.
+     · Responses save straight to the Backoffice; .xlsx export with fixed columns.
+     · NDPA: privacy line on the page and a Privacy Policy link in every email.
    In this prototype sending and answering are simulated; responses are kept
-   in D.surveyResponses (shared data) with the same columns as the Forms
-   workbook and can be downloaded as a real .xlsx file.
+   in D.surveyResponses (shared data) and can be downloaded as a real .xlsx file.
+   Spec: docs/customer-surveys-spec.md
    Rules: trigger once per shipment — Delivered again never re-sends unless the
    first send failed; reminder 1 at day 3, reminder 2 at day 7, closes on day 8.
    ========================================================================== */
@@ -22,8 +22,10 @@ const CFG = {
   from: 'OnePort 365 <admin@oneport365.com>',        // generic sender — exact address to confirm
   remindDays: 3, remind2Days: 7, closeDays: 8,
   csoUserId: null,                                   // Customer Success Officer — no person in the demo data
-  form: 'Microsoft Forms · OnePort 365 shipment survey',
+  form: 'OnePort 365 survey page',
+  privacyUrl: null,                                  // OnePort's published privacy policy — URL to confirm
 };
+const privacyLink = () => CFG.privacyUrl || OP.link('survey', 'privacy');
 /* survey questions exactly as supplied (Microsoft Forms) */
 const Q_OVERALL = 'Overall, how satisfied are you with your recent shipment experience with OnePort 365?';
 const Q_ASPECTS = 'How would you rate OnePort 365 on different service aspects?';
@@ -81,7 +83,7 @@ function onDelivered(s, retry){
   }
   const at = now(), id = msgId();
   Object.assign(s.survey, { status:'Sent', reason:null, contactId:k.id, to:{ name:k.name, email:k.email }, cc: ccList(s), from: CFG.from,
-    sentAt: at, messageId: id, remindAt: new Date(at.getTime() + CFG.remindDays * DAY), remind2At: new Date(at.getTime() + CFG.remind2Days * DAY), closesAt: new Date(at.getTime() + CFG.closeDays * DAY),
+    token: newToken(), sentAt: at, messageId: id, remindAt: new Date(at.getTime() + CFG.remindDays * DAY), remind2At: new Date(at.getTime() + CFG.remind2Days * DAY), closesAt: new Date(at.getTime() + CFG.closeDays * DAY),
     remindedAt:null, reminded2At:null, closedAt:null, respondedAt:null, responseId:null, dealId: deal ? deal.id : null,
     autoAt: new Date(at.getTime() + DEMO.minMs + Math.random() * (DEMO.maxMs - DEMO.minMs)) });   // prototype: when the simulated customer answers
   s.survey.attempts.push({ at, ok:true, messageId:id });
@@ -116,7 +118,8 @@ function tick(){
     const sent = toD(v.sentAt).getTime(), auto = v.autoAt ? toD(v.autoAt).getTime() : sent + DEMO.maxMs;
     if (v.status === 'Sent' && t >= sent + DEMO.remindMs && auto > sent + DEMO.remindMs){ remind(s); changed = true; }
     if (v.status === 'Reminded' && !v.reminded2At && t >= sent + DEMO.remind2Ms && auto > sent + DEMO.remind2Ms){ remind2(s); changed = true; }
-    if (t >= Math.min(auto, sent + DEMO.maxMs)){ autoRespond(s); changed = true; } });
+    const answering = v.openedAt && t - toD(v.openedAt).getTime() < 10 * 60000;   /* prototype: a real person has the survey page open, so don't auto-answer */
+    if (!answering && t >= Math.min(auto, sent + DEMO.maxMs)){ autoRespond(s); changed = true; } });
   if (changed){ OP.queueSave && OP.queueSave(); OP.emit('data', { type:'shipment' }); rerender(); }
 }
 /* the simulated customer: random but consistent answers */
@@ -138,8 +141,9 @@ function autoRespond(s){
 /* ---------- emails (approved copy) ---------- */
 function emailHtml(s, kind){
   const v = s.survey, name = firstName(v.to && v.to.name), del = dLong(s.actualDeliveryDate || v.sentAt);
-  const btn = `<button type="button" class="sv-mail-btn" data-sv="form" data-id="${esc(s.id)}">Take the survey</button>`;
-  const sign = `<p>Customer Success Team<br>OnePort 365</p>`;
+  const btn = `<a class="sv-mail-btn" href="${surveyLink(s)}">Take the survey</a>`;
+  const sign = `<p>Customer Success Team<br>OnePort 365</p>
+    <p class="sv-mail-foot">You're receiving this because OnePort 365 handled your shipment. <a href="${privacyLink()}">Privacy Policy</a></p>`;
   const body = kind === 'reminder2'
     ? `<p>Hi ${esc(name)},</p><p>We're always looking for ways to make your shipments smoother, and your experience with shipment ${esc(s.id)}, delivered on ${esc(del)}, is the best guide we have.</p><p>If you can spare a few minutes, we'd really appreciate hearing what went well and what we could do better.</p>${btn}<p>The survey is open until ${esc(dLong(v.closesAt))}.</p><p>Thank you for helping us improve.</p>${sign}`
     : kind === 'reminder'
@@ -158,7 +162,7 @@ function openEmail(s, kind){
       ${row('CC', esc((v.cc || ccList(s)).map(c => c.name ? `${c.name} (${c.role})` : c.role).join(', ')))}
       ${row('Subject', `<b>${esc(e.subject)}</b>`)}
       <div class="sv-mail-body">${e.body}</div>
-      <p class="xs muted">The button opens the Microsoft Form with the customer name and shipment reference pre-filled.</p>
+      <p class="xs muted">The button opens the OnePort survey page for this shipment.</p>
     </div>`, actions:[{ label:'Close' }] });
 }
 
@@ -166,7 +170,7 @@ function openEmail(s, kind){
 function openForm(s){
   const v = s.survey;
   if (!v || !['Sent','Reminded'].includes(v.status)) return OP.toast(v && v.status === 'Responded' ? 'This survey has already been answered' : v && v.status === 'Closed' ? 'This survey is closed' : 'No open survey for this shipment', 'error');
-  const st = { overall:null, aspects:{}, comments:'' }, started = now();
+  const st = { fullName:'', overall:null, aspects:{}, comments:'' }, started = now();
   const body = () => `<div class="sv-form">
     <div class="sv-q"><div class="sv-qt">1. Customer name</div><div class="sv-pre">${esc(s.customer)}<em>Pre-filled</em></div></div>
     <div class="sv-q"><div class="sv-qt">2. Shipment reference</div><div class="sv-pre">${esc(s.id)}<em>Pre-filled</em></div></div>
@@ -195,7 +199,7 @@ function record(s, st, started, auto){
   const v = s.survey, at = now();
   if (v.respondedAt || D.surveyResponses.some(r => r.shipmentId === s.id)) return;   // one response per shipment
   const id = (D.surveyResponses.reduce((m, r) => Math.max(m, +r.n || 0), 0) || 0) + 1;
-  const row = { id: 'SR-' + s.id, n: id, startTime: started, completionTime: at, email: v.to.email, name: v.to.name, shipmentId: s.id, customer: s.customer,
+  const row = { id: 'SR-' + s.id, n: id, startTime: started, completionTime: at, email: v.to.email, name: st.fullName || v.to.name, shipmentId: s.id, customer: s.customer,
     overall: st.overall, aspects: { ...st.aspects }, comments: st.comments };
   D.surveyResponses.push(row);
   Object.assign(v, { status:'Responded', respondedAt: at, responseId: row.id });
@@ -204,13 +208,14 @@ function record(s, st, started, auto){
   log(s, `Response notification emailed to ${ccText(s)} · Postmark message ${msgId()}`);
   OP.notify({ text:`Survey filled: ${s.id} (${s.customer}) · overall ${st.overall}/5. For ${ccText(s)}.`, href: OP.link('shipments', s.id) });
   OP.queueSave && OP.queueSave(); OP.emit('data', { type:'shipment', id: s.id });
-  if (!auto) OP.toast(`Response from ${v.to.name} recorded`);
+  if (!auto) OP.toast(`Response from ${row.name} recorded`);
   rerender();
 }
 function openResponse(s){
   const r = D.surveyResponses.find(x => x.id === (s.survey && s.survey.responseId)); if (!r) return;
   OP.modal({ title:`Survey response · ${r.id}`, sub:`${r.name} · ${s.customer} · ${dTime(r.completionTime)}`, size:'wide',
     body:`<div class="sv-ans">
+      <div class="sv-ans-q">Full name</div><div class="sv-ans-a">${esc(r.name)}</div>
       <div class="sv-ans-q">Customer name</div><div class="sv-ans-a">${esc(r.customer)}</div>
       <div class="sv-ans-q">Shipment reference</div><div class="sv-ans-a">${esc(r.shipmentId)}</div>
       <div class="sv-ans-q">${esc(Q_OVERALL)}</div><div class="sv-ans-a"><b>${r.overall}</b> / 5</div>
@@ -226,7 +231,7 @@ function card(s){
   if (!v) return '';   // the card appears once the shipment is Delivered and a survey exists
   const ev = [];
   (v.attempts || []).forEach((x, i) => { if (!x.ok) ev.push({ k:'bad', label:'Not sent', at:x.at, why:i }); });
-  if (v.sentAt) ev.push({ k:'sent', label:'Sent', at:v.sentAt });
+  if (v.sentAt) ev.push({ k:'sent', label:'Sent', at:v.sentAt, link: !v.respondedAt && v.status !== 'Closed' });
   if (v.remindedAt) ev.push({ k:'warn', label: v.reminded2At ? 'Reminded (1)' : 'Reminded', at:v.remindedAt });
   if (v.reminded2At) ev.push({ k:'warn', label:'Reminded (2)', at:v.reminded2At });
   if (v.respondedAt) ev.push({ k:'ok', label:'Responded', at:v.respondedAt, view: !!v.responseId });
@@ -236,7 +241,7 @@ function card(s){
     <div class="card-title" style="margin:0">Customer survey</div>
     <ol class="sv-tl">${ev.map(e => `<li class="sv-tl-${e.k}">
       <span class="sv-tl-dot"></span><div class="sv-tl-body"><b>${e.label}${e.why != null ? ` <button class="sv-why" data-sv="why" data-id="${esc(s.id)}" data-i="${e.why}" aria-label="Why wasn't it sent?" title="Why wasn't it sent?">${OP.icon('info', 14)}</button>` : ''}</b><span>${esc(dTime(e.at))}</span></div>
-      ${e.view ? `<button class="btn btn-ghost btn-xs sv-tl-view" data-sv="response" data-id="${esc(s.id)}">View</button>` : ''}</li>`).join('')}</ol>
+      ${e.view ? `<button class="btn btn-ghost btn-xs sv-tl-view" data-sv="response" data-id="${esc(s.id)}">View</button>` : ''}${e.link ? `<a class="btn btn-ghost btn-xs sv-tl-view" href="${surveyLink(s)}" title="Open the page the customer sees">Survey link</a>` : ''}</li>`).join('')}</ol>
   </div>`;
 }
 
@@ -306,7 +311,92 @@ document.addEventListener('click', e => {
   if (a === 'xlsx') return downloadXlsx();
 });
 
-OP.surveys = { onDelivered, card, openSheet, tick, CFG };
+
+/* ---------- customer-facing survey page (#survey--<token>) ----------
+   OnePort-hosted replacement for the Microsoft Form: the email's "Take the survey" opens this page.
+   The token in the link identifies the shipment, so no login is needed and nothing is typed twice. */
+const newToken = () => Array.from({ length: 3 }, () => Math.random().toString(36).slice(2, 10)).join('');
+function tokenFor(s){
+  const v = s.survey; if (!v) return null;
+  if (!v.token){ v.token = newToken(); OP.queueSave && OP.queueSave(); }
+  return v.token;
+}
+const surveyLink = s => OP.link('survey', tokenFor(s));
+const byToken = t => (D.shipments || []).find(s => s.survey && s.survey.token && s.survey.token === t);
+
+function renderSurveyPage(el, parts){
+  if (parts && parts[0] === 'privacy') return privacyPage(el);
+  /* #survey--preview: the customer page with a sample delivered shipment, for showing the page; nothing is saved */
+  const preview = parts && parts[0] === 'preview';
+  const sample = () => (D.shipments || []).find(x => x.status === 'Delivered') || (D.shipments || [])[0];
+  const token = parts && parts[0], s = preview ? sample() : token && byToken(token), v = preview ? {} : s && s.survey;
+  OP.setCrumbs([{ label:'Shipment feedback' }]);
+  const page = OP.h('<div class="svp" role="main"></div>'); el.append(page);
+  if (preview) page.classList.add('svp-is-preview');
+  const shell = inner => `<header class="svp-top"><div class="svp-top-in">${OP.logo(34)}<span>Customer feedback</span></div></header>
+    <div class="svp-wrap">${inner}<footer class="svp-foot">OnePort 365</footer></div>`;
+  const notice = (ic, cls, t, p) => shell(`<section class="svp-card svp-note"><div class="svp-note-ic ${cls}">${OP.icon(ic, 26, 2.4)}</div><h1>${esc(t)}</h1><p>${esc(p)}</p></section>`);
+  if (!s) { page.innerHTML = notice('alert', 'bad', "This survey link isn't valid", 'Check that you opened the full link from our email, or contact your OnePort 365 account manager.'); return; }
+  if (v.respondedAt) { page.innerHTML = notice('check', 'ok', 'Thank you for your feedback', `We've already received your answers for shipment ${s.id}.`); return; }
+  if (v.status === 'Closed') { page.innerHTML = notice('clock', 'muted', 'This survey has closed', `The survey for shipment ${s.id} closed on ${dLong(v.closedAt || v.closesAt)}.`); return; }
+  if (!preview && !v.openedAt){ v.openedAt = now(); log(s, 'Customer opened the survey link'); OP.queueSave && OP.queueSave(); }
+  const st = { overall:null, aspects:{}, comments:'' }, started = now();
+  const del = dLong(s.actualDeliveryDate || v.sentAt);
+  const q = (n, t, body, req = true) => `<div class="svp-q" data-q="${n}"><div class="svp-qt"><span class="svp-qn">${n}</span>${t}${req ? ' <span class="req">*</span>' : ''}</div>${body}<div class="svp-qerr" hidden></div></div>`;
+  page.innerHTML = shell(`<section class="svp-card">
+      <div class="svp-intro"><div class="svp-hello">Hello ${esc(s.customer)},</div><h1>How did we do?</h1>
+        <p>Your shipment <b>${esc(s.id)}</b> (${esc(place(s.origin || s.pol))} → ${esc(place(s.destination || s.pod))}) was delivered on ${esc(del)}. We'd value your feedback on how we handled it. It only takes a few minutes.</p></div>
+      <form class="svp-form" novalidate>
+        ${q(1, 'Full Name', `<input class="input svp-in" id="svp-n" name="svp-n" autocomplete="name" placeholder="Enter your full name">`)}
+        ${q(2, esc(Q_OVERALL), `<div class="svp-rate" role="radiogroup" aria-label="Overall satisfaction from 1 to 5">${[1,2,3,4,5].map(n => `<label><input type="radio" name="svp-o" value="${n}"><span>${n}</span></label>`).join('')}</div>`)}
+        ${q(3, esc(Q_ASPECTS), `<div class="svp-asp">${ASPECTS.map((a, i) => `<div class="svp-asp-row"><div class="svp-asp-l">${esc(a)}</div>
+            <div class="svp-chips" role="radiogroup" aria-label="${esc(a)}">${SCALE.map(c => `<label><input type="radio" name="svp-a${i}" value="${esc(c)}"><span>${esc(c)}</span></label>`).join('')}</div></div>`).join('')}</div>`)}
+        ${q(4, esc(Q_COMMENTS), `<textarea class="textarea svp-ta" id="svp-c" rows="4" placeholder="Enter your answer"></textarea>`)}
+        <div class="svp-actions"><button type="submit" class="btn btn-primary svp-submit">Submit</button></div>
+        <p class="svp-privacy">OnePort 365 uses your answers to improve our service. Only our Customer Success, Operations and Sales teams see them. Read our <a href="${privacyLink()}">Privacy Policy</a> to see how we handle your data and your rights.</p>
+      </form></section>`);
+  const form = page.querySelector('form');
+  const setErr = (n, msg) => { const box = form.querySelector(`[data-q="${n}"]`), e = box.querySelector('.svp-qerr'); box.classList.toggle('bad', !!msg); e.hidden = !msg; e.textContent = msg || ''; };
+  form.addEventListener('change', e => {
+    if (e.target.name === 'svp-o'){ st.overall = +e.target.value; setErr(2); }
+    const m = /^svp-a(\d)$/.exec(e.target.name || ''); if (m){ st.aspects[ASPECTS[+m[1]]] = e.target.value; if (ASPECTS.every(a => st.aspects[a])) setErr(3); }
+  });
+  form.querySelector('#svp-n').addEventListener('input', e => { if (e.target.value.trim()) setErr(1); });
+  form.querySelector('#svp-c').addEventListener('input', e => { if (e.target.value.trim()) setErr(4); });
+  form.onsubmit = e => {
+    e.preventDefault();
+    st.comments = form.querySelector('#svp-c').value.trim();
+    st.fullName = form.querySelector('#svp-n').value.trim().replace(/\s+/g, ' ');
+    const miss = [];
+    if (!st.fullName){ setErr(1, 'Enter your full name.'); miss.push(1); }
+    if (!st.overall){ setErr(2, 'Choose a score from 1 to 5.'); miss.push(2); }
+    const left = ASPECTS.filter(a => !st.aspects[a]); if (left.length){ setErr(3, `Rate ${left.join(', ')}.`); miss.push(3); }
+    if (!st.comments){ setErr(4, 'Enter your comments.'); miss.push(4); }
+    if (miss.length){ form.querySelector(`[data-q="${miss[0]}"]`).scrollIntoView({ block:'center', behavior:'smooth' }); return; }
+    const fresh = preview ? null : byToken(token);
+    if (!preview && (!fresh || fresh.survey.respondedAt || fresh.survey.status === 'Closed')) return renderAgain();
+    if (!preview) record(fresh, st, started, true);
+    page.innerHTML = shell(`<section class="svp-card svp-note"><div class="svp-note-ic ok">${OP.icon('check', 26, 2.6)}</div><h1>Thank you for your feedback</h1>
+      <p>Your answers go straight to our Customer Success and Operations teams and help us serve you better.</p></section>`);
+    window.scrollTo(0, 0);
+  };
+  function renderAgain(){ el.innerHTML = ''; renderSurveyPage(el, parts); }
+}
+/* the customer's shell (logo bar, card, footer) for the small pages below */
+function custShell(el, inner){
+  OP.setCrumbs([{ label:'Shipment feedback' }]);
+  const page = OP.h('<div class="svp" role="main"></div>'); el.append(page);
+  page.innerHTML = `<header class="svp-top"><div class="svp-top-in">${OP.logo(34)}<span>Customer feedback</span></div></header><div class="svp-wrap">${inner}<footer class="svp-foot">OnePort 365</footer></div>`;
+  return page;
+}
+function privacyPage(el){
+  custShell(el, `<section class="svp-card svp-note"><div class="svp-note-ic muted">${OP.icon('shield', 26, 2.2)}</div><h1>OnePort 365 Privacy Policy</h1>
+    <p>OnePort 365's published privacy policy opens here. The link will be added once its address is confirmed.</p></section>`);
+}
+
+OP.register('survey', { title:'Shipment feedback', icon:'star', render: renderSurveyPage });
+
+OP.surveys = { onDelivered, card, openSheet, tick, CFG, surveyLink };
 setInterval(tick, 2000);
 try { OP.sync && OP.sync.whenReady && OP.sync.whenReady.then(() => setTimeout(tick, 0)); } catch(e){}
 })();
