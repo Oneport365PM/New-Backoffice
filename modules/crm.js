@@ -398,6 +398,142 @@ function migrateProducts() {
 }
 setTimeout(migrateProducts, 0);
 try { OP.sync && OP.sync.whenReady && OP.sync.whenReady.then(() => setTimeout(migrateProducts, 0)); } catch (e) {}
+
+/* ======================= demo scenarios: deal histories =======================
+   One-time load (D.crmSeed) of a full, consistent history for every sample deal, so the
+   deal page shows the real back-and-forth: Finance loops (more info → resend → decision),
+   disqualified customers, forward and backward pipeline moves, reopened deals, owner
+   changes, quote sends, wins and losses. Each stage-move answer uses the CRM stage-moves
+   doc options. Downstream records (RFQ, quote, shipment, survey) come in phase 2. */
+const SCN_V = 'scenarios-v2';
+function loadScenarios() {
+  if (D.crmSeed === SCN_V) return;
+  const H = D.dealHistory = D.dealHistory || {}; HIST = H;
+  const R = D.financeReviews = D.financeReviews || {}; REV = R;
+  const T = (day, plus, hm) => { const d = new Date(day + 'T00:00'); d.setDate(d.getDate() + plus); return OP.fmt.iso(d) + 'T' + hm; };
+  const SL = { prospect: 'Prospect', contacted: 'Contacted', qualified: 'Qualified', quote: 'Quote Issued' };
+  const FA = 'u-fa', TO = 'u-to';
+  /* event builders: [dayOffset, 'HH:MM', who, event] */
+  const mv = (f, t, q, a) => ({ t: `Moved deal from ${SL[f]} to ${SL[t]}`, tag: SL[t], comment: `${q} ${a}` });
+  const contact = a => mv('prospect', 'contacted', 'How did we make contact?', a);
+  const back = (f, t, a) => mv(f, t, 'Why is this deal moving back?', a);
+  const toQual = () => ({ t: 'Moved deal from Contacted to Qualified', tag: 'Qualified' });
+  const toQuote = a => mv('qualified', 'quote', 'Quote type', a);
+  const sentQ = (qid, a) => ({ t: 'Moved deal from Qualified to Quote Issued', tag: 'Quote Issued', comment: `Quote ${qid} sent · Quote type ${a}` });
+  const sent = (basis, docs, ct = 'New customer') => ({ t: 'Sent to Finance for review', tag: 'Finance review', comment: `${ct} (detected) · Payment basis requested: ${basis} · ${docs} documents` });
+  const resent = (basis, docs) => ({ t: 'Sent to Finance for review', tag: 'Finance review', comment: `Resent with what Finance asked for · Payment basis requested: ${basis} · ${docs} documents` });
+  const opened = () => ({ t: 'Finance opened the customer profile for review', tag: 'Under review' });
+  const info = w => ({ t: 'Finance needs more information', tag: 'More info', comment: `What's missing? ${w}` });
+  const ok = tier => ({ t: `Finance approved: ${tier} tier`, tag: 'Cleared', tagCls: 'won', comment: 'Sales notified: ready to confirm Qualified.' });
+  const dq = w => ({ t: 'Finance disqualified the customer', tag: 'Disqualified', tagCls: 'bad', comment: `Why? ${w}` });
+  const won = (from, a) => ({ t: 'Deal marked Won', tag: 'Won', tagCls: 'won', comment: `Why did we win? ${a}`, _from: from });
+  const lost = a => ({ t: 'Deal marked Lost', tag: 'Lost', tagCls: 'bad', comment: `Why did we lose this deal? ${a}` });
+  const reopen = (t, a) => ({ t: `Moved deal from Won to ${SL[t]}`, tag: SL[t], comment: `Why is this deal moving back? ${a}` });
+  const owner = (f, t) => ({ t: `Owner changed from ${uname(f)} to ${uname(t)}`, tag: 'Owner' });
+  /* review records the histories need (only added when missing, so live reviews are kept) */
+  const rev = (id, o) => { if (!R[id]) R[id] = Object.assign({ mailedTo: FINANCE_MAIL, docs: {}, from: 'Contacted', target: 'qualified' }, o); };
+  const S = {
+    /* ---- Prospect ---- */
+    'OP-2026-029': [],                                                                     /* brand-new lead */
+    'OP-2026-024': [[1, '10:15', 'u-mo', contact('Call answered')], [2, '09:40', 'u-mo', back('contacted', 'prospect', 'Moved by mistake')]],
+    'OP-2026-025': [[0, '15:20', 'u-mo', owner('u-mo', 'u-nm')]],
+    'OP-2026-018': [[3, '10:05', 'u-ku', contact('Email / WhatsApp reply')], [22, '15:40', 'u-ku', sent('Trial', 3)],
+      [23, '09:30', 'u-ku', back('contacted', 'prospect', 'Details incomplete')]],
+    'OP-2026-014': [[1, '11:00', 'u-se', contact('Meeting held')], [2, '10:20', 'u-se', sent('Basic', 4)], [2, '14:05', FA, opened()], [3, '09:15', FA, ok('Basic')],
+      [3, '11:40', 'u-se', toQual()], [5, '16:30', 'u-se', toQuote('New RFQ')], [12, '10:00', 'u-se', back('quote', 'qualified', 'Requirements changed')],
+      [13, '09:45', 'u-se', back('qualified', 'contacted', 'Requirements changed')], [14, '12:10', 'u-se', back('contacted', 'prospect', 'Requirements changed')]],
+    /* ---- Contacted ---- */
+    'OP-2026-031': [[0, '11:30', 'u-ft', contact('Customer contacted us')]],
+    'OP-2026-028': [[0, '09:20', 'u-ft', contact('Referral')], [0, '14:10', 'u-ft', sent('Trial', 3)], [1, '08:40', FA, opened()], [1, '09:00', FA, ok('Trial')]],
+    'OP-2026-026': [[0, '10:00', 'u-ku', contact('Call answered')], [1, '10:00', 'u-ku', sent('Basic', 4)], [1, '15:30', TO, opened()],
+      [1, '16:10', TO, info('Company documents (CAC / TIN)')], [2, '09:20', 'u-ku', resent('Basic', 4)], [2, '11:05', TO, opened()], [2, '12:30', TO, ok('Basic')]],
+    'OP-2026-019': [[0, '13:00', 'u-se', contact('Email / WhatsApp reply')], [1, '09:30', 'u-se', sent('Basic', 4, 'Existing customer')], [1, '13:00', FA, opened()],
+      [1, '15:20', FA, info('Company documents (CAC / TIN). The tax clearance certificate is from 2025. Upload the 2026 TCC.')],
+      [3, '10:10', 'u-se', resent('Basic', 4)], [3, '14:45', FA, opened()], [4, '11:30', FA, dq('Outstanding balance')]],
+    'OP-2026-011': [[2, '09:00', 'u-go', contact('Meeting held')], [33, '09:05', 'u-go', sent('Prime', 5)], [34, '10:20', TO, opened()],
+      [34, '12:00', TO, info('Shipment details. Confirm the monthly volume and the Houston consignee.')], [36, '10:40', 'u-go', resent('Prime', 5)]],
+    /* ---- Qualified ---- */
+    'OP-2026-030': [[0, '08:30', 'u-ft', contact('Referral')], [0, '09:10', 'u-ft', sent('Trial', 3)], [0, '10:00', FA, opened()], [0, '10:20', FA, ok('Trial')], [0, '11:00', 'u-ft', toQual()]],
+    'OP-2026-027': [[0, '09:30', 'u-ku', contact('Call answered')], [0, '11:00', 'u-ku', sent('Basic', 4)], [0, '14:30', TO, opened()], [0, '15:00', TO, ok('Basic')],
+      [1, '09:10', 'u-ku', toQual()], [1, '16:00', 'u-ku', toQuote('New RFQ')], [2, '10:30', 'u-ku', back('quote', 'qualified', 'Details incomplete')]],
+    'OP-2026-023': [[1, '10:00', 'u-ku', contact('Email / WhatsApp reply')], [2, '09:00', 'u-ku', sent('Prime', 5)], [2, '13:10', FA, opened()],
+      [3, '10:00', FA, info('Shipment details')], [4, '09:30', 'u-ku', resent('Prime', 5)], [4, '15:00', FA, ok('Prime')], [5, '09:00', 'u-ku', toQual()]],
+    'OP-2026-016': [[0, '12:30', 'u-ka', contact('Customer contacted us')], [1, '11:40', 'u-ka', sent('Basic', 4, 'Existing customer')], [1, '13:10', FA, opened()], [1, '16:05', FA, ok('Basic')], [1, '16:10', 'u-ka', toQual()]],
+    'OP-2026-009': [[1, '10:00', 'u-mo', contact('Meeting held')], [3, '14:00', 'u-mo', sent('FreightSaver Finance', 3)], [4, '09:30', TO, opened()], [4, '11:00', TO, ok('FreightSaver Finance')],
+      [5, '10:00', 'u-mo', toQual()], [30, '09:00', 'u-ka', owner('u-mo', 'u-go')]],
+    /* ---- Quote Issued ---- */
+    'OP-2026-020': [[0, '10:30', 'u-ku', contact('Call answered')], [1, '09:00', 'u-ku', sent('Basic', 4)], [1, '13:00', FA, opened()], [1, '15:30', FA, ok('Basic')],
+      [2, '09:00', 'u-ku', toQual()], [5, '11:00', 'u-ku', sentQ('Q-26-11-020', 'New RFQ')]],
+    'OP-2026-007': [[1, '09:00', 'u-aj', contact('Referral')], [2, '10:00', 'u-aj', sent('Basic', 4, 'Existing customer')], [2, '15:00', TO, opened()], [3, '09:30', TO, ok('Basic')],
+      [3, '11:00', 'u-aj', toQual()], [8, '10:00', 'u-aj', toQuote('New RFQ')], [20, '09:30', 'u-aj', back('quote', 'qualified', 'Requirements changed')],
+      [27, '14:00', 'u-aj', toQuote('Re-quote after rate change')]],
+    'OP-2026-017': [[0, '09:00', 'u-ka', contact('Customer contacted us')], [0, '10:20', 'u-ka', sent('Basic', 4, 'Existing customer')], [0, '12:30', FA, opened()], [0, '14:55', FA, ok('Basic')],
+      [1, '09:30', 'u-ka', toQual()], [4, '10:00', 'u-ka', toQuote('Revised quote')]],
+    /* ---- Won ---- */
+    'OP-2026-001': [[1, '10:00', 'u-ka', contact('Meeting held')], [2, '09:00', 'u-ka', sent('Basic', 4, 'Existing customer')], [2, '14:00', FA, opened()], [2, '16:00', FA, ok('Basic')],
+      [3, '09:00', 'u-ka', toQual()], [6, '11:00', 'u-ka', toQuote('New RFQ')], [9, '15:00', 'u-ka', won('quote', 'Existing relationship')]],
+    'OP-2026-002': [[0, '11:00', 'u-ka', contact('Call answered')], [1, '10:00', 'u-ka', sent('Prime', 5, 'Existing customer')], [1, '15:00', TO, opened()], [2, '10:00', TO, ok('Prime')],
+      [2, '12:00', 'u-ka', toQual()], [5, '10:00', 'u-ka', toQuote('New RFQ')], [7, '16:00', 'u-ka', won('quote', 'Payment terms')]],
+    'OP-2026-003': [[1, '09:30', 'u-go', contact('Referral')], [2, '11:00', 'u-go', sent('Basic', 4)], [3, '09:00', FA, opened()], [3, '10:30', FA, info('Shipment details')],
+      [4, '09:00', 'u-go', resent('Basic', 4)], [4, '14:00', FA, ok('Basic')], [5, '09:00', 'u-go', toQual()], [8, '10:00', 'u-go', toQuote('New RFQ')], [12, '11:00', 'u-go', won('quote', 'Transit time')]],
+    'OP-2026-005': [[0, '15:00', 'u-aj', contact('Customer contacted us')], [1, '10:00', 'u-aj', sent('Trial', 3)], [1, '14:00', TO, opened()], [1, '16:00', TO, ok('Trial')],
+      [2, '09:00', 'u-aj', toQual()], [4, '11:00', 'u-aj', toQuote('New RFQ')], [6, '10:00', 'u-aj', won('quote', 'Price')]],
+    'OP-2026-006': [[1, '10:00', 'u-mo', contact('Meeting held')], [2, '09:00', 'u-mo', sent('Basic', 4)], [2, '13:00', FA, opened()], [2, '15:00', FA, ok('Basic')],
+      [3, '09:00', 'u-mo', toQual()], [5, '10:00', 'u-mo', toQuote('New RFQ')], [7, '15:00', 'u-mo', back('quote', 'qualified', 'Details incomplete')],
+      [8, '10:00', 'u-mo', toQuote('Revised quote')], [10, '12:00', 'u-mo', won('quote', 'Service scope')]],
+    'OP-2026-008': [[0, '12:00', 'u-nm', contact('Email / WhatsApp reply')], [1, '10:00', 'u-nm', sent('Trial', 3)], [1, '15:00', FA, opened()], [2, '09:00', FA, ok('Trial')],
+      [2, '11:00', 'u-nm', toQual()], [4, '10:00', 'u-nm', toQuote('New RFQ')], [6, '14:00', 'u-nm', won('quote', 'Price')]],
+    'OP-2026-012': [[0, '14:00', 'u-nm', contact('Call answered')], [1, '09:00', 'u-nm', sent('Basic', 4)], [1, '12:00', TO, opened()], [1, '14:30', TO, ok('Basic')],
+      [2, '09:30', 'u-nm', toQual()], [3, '11:00', 'u-nm', toQuote('New RFQ')], [5, '15:00', 'u-nm', won('quote', 'Transit time')]],
+    'OP-2026-010': [[1, '09:00', 'u-mo', contact('Referral')], [2, '10:00', 'u-mo', sent('Prime', 5, 'Existing customer')], [3, '09:00', FA, opened()], [3, '13:00', FA, ok('Prime')],
+      [4, '09:00', 'u-mo', toQual()], [6, '10:00', 'u-mo', toQuote('New RFQ')], [9, '16:00', 'u-mo', won('quote', 'Existing relationship')]],
+    'OP-2026-013': [[0, '15:00', 'u-aj', contact('Customer contacted us')], [1, '09:00', 'u-aj', sent('Basic', 4, 'Existing customer')], [1, '11:00', TO, opened()], [1, '12:30', TO, ok('Basic')],
+      [1, '15:00', 'u-aj', toQual()], [3, '10:00', 'u-aj', toQuote('New RFQ')], [5, '11:00', 'u-aj', won('quote', 'Price')],
+      [5, '11:20', 'u-aj', reopen('quote', 'Moved by mistake')], [6, '10:00', 'u-aj', won('quote', 'Payment terms')]],
+    'OP-2026-015': [[0, '11:00', 'u-ku', contact('Call answered')], [0, '15:00', 'u-ku', sent('Trial', 3)], [1, '09:30', FA, opened()], [1, '10:00', FA, ok('Trial')],
+      [1, '11:00', 'u-ku', toQual()], [2, '10:00', 'u-ku', toQuote('New RFQ')], [4, '14:00', 'u-ku', won('quote', 'Others: Same-week delivery we could guarantee')]],
+    'OP-2026-021': [[0, '14:00', 'u-ku', contact('Referral')], [1, '09:00', 'u-ku', sent('Trial', 3)], [1, '11:00', TO, opened()], [1, '12:00', TO, ok('Trial')],
+      [1, '14:00', 'u-ku', toQual()], [2, '10:00', 'u-ku', toQuote('New RFQ')], [3, '15:00', 'u-ku', won('quote', 'Price')]],
+    /* ---- Lost ---- */
+    'OP-2026-004': [[1, '10:00', 'u-ku', contact('Call answered')], [2, '09:00', 'u-ku', sent('Prime', 5)], [2, '14:00', FA, opened()], [3, '10:00', FA, info('Company documents (CAC / TIN)')],
+      [6, '09:00', 'u-ku', resent('Prime', 5)], [6, '15:00', FA, opened()], [7, '11:00', FA, dq('Poor credit history')], [8, '10:00', 'u-ku', lost('Failed qualification')]],
+    'OP-2026-022': [[0, '16:00', 'u-ku', contact('Email / WhatsApp reply')], [1, '10:00', 'u-ku', sent('Trial', 3)], [1, '15:00', FA, opened()], [2, '09:00', FA, ok('Trial')],
+      [2, '11:00', 'u-ku', toQual()], [4, '10:00', 'u-ku', toQuote('New RFQ')], [7, '12:00', 'u-ku', lost('Lost to a competitor')]],
+  };
+  Object.entries(S).forEach(([id, list]) => {
+    const x = OP.deal(id); if (!x) return;
+    const evs = list.map(([d, hm, by, e]) => Object.assign({ at: T(x.created, d, hm), by }, e));
+    evs.forEach(e => { delete e._from; });
+    H[id] = evs.sort((a, b) => b.at.localeCompare(a.at));
+    /* keep the review and deal fields in step with the story */
+    const fin = evs.filter(e => /^Finance (approved|disqualified|needs)/.test(e.t) || e.t === 'Sent to Finance for review');
+    if (fin.length) {
+      const last = fin[0], sentE = evs.filter(e => e.t === 'Sent to Finance for review').pop();
+      const basis = ((sentE && sentE.comment.match(/Payment basis requested: ([^·]+)/)) || [])[1];
+      const bkey = (BASIS.find(b => b[1] === (basis || '').trim()) || [])[0] || 'trial';
+      const status = /approved/.test(last.t) ? 'cleared' : /disqualified/.test(last.t) ? 'returned' : /needs/.test(last.t) ? 'info' : 'pending';
+      const openedE = evs.filter(e => e.tag === 'Under review')[0];
+      rev(id, { status, basis: bkey, terms: BASIS_DOCS[bkey], sentBy: sentE.by, sentAt: sentE.at, reviewedBy: last.by, reviewedAt: last.at,
+        openedBy: openedE && openedE.by, openedAt: openedE && openedE.at, used: x.stage !== 'contacted' && x.stage !== 'prospect',
+        a: status === 'cleared' ? Object.assign(kycDone(BASIS_DOCS[bkey]), { tier: (TIERS.find(t => last.t.includes(t[1] + ' tier')) || ['trial'])[0] }) : undefined,
+        comment: status === 'returned' ? last.comment.replace(/^Why\? /, '') : undefined, infoNeeded: status === 'info' ? last.comment.replace(/^What's missing\? /, '') : undefined });
+      const r = R[id];
+      /* reviews that already existed follow the story too: the tier Finance approved */
+      if (status === 'cleared' && r.status === 'cleared') { const tr = (TIERS.find(t => last.t.includes(t[1] + ' tier')) || [])[0]; if (tr) r.a = Object.assign({}, r.a || kycDone(BASIS_DOCS[bkey]), { tier: tr }); r.basis = r.basis || bkey; }
+      if (id === 'OP-2026-019') Object.assign(r, { comment: 'Outstanding balance' });
+      if (id === 'OP-2026-011') Object.assign(r, { status: 'pending', basis: 'prime', infoNeeded: undefined });
+      if (id === 'OP-2026-018') Object.assign(r, { basis: 'trial' });
+      if (!r.basis) r.basis = bkey;
+    }
+    const lostE = evs.find(e => e.tag === 'Lost');
+    if (lostE && x.outcome === 'lost') { x.lostReason = lostE.comment.replace(/^Why did we lose this deal\? /, ''); x.lostNote = x.lostReason; }
+  });
+  D.crmSeed = SCN_V;
+  OP.queueSave && OP.queueSave();
+  if (OP.current && OP.current.mod === 'crm' && !document.querySelector('.op-overlay,.op-drawer-wrap')) OP.refresh();
+}
+setTimeout(loadScenarios, 0);
+try { OP.sync && OP.sync.whenReady && OP.sync.whenReady.then(() => setTimeout(loadScenarios, 0)); } catch (e) {}
 /* ======================= module ======================= */
 const ui = { view: 'board', q: '', owner: '', status: '', date: '', sort: null, fq: '', fst: '', fpage: 1, fper: 10, ftab: 'pending', coQ: '', coCls: '', coFin: '', ctQ: '', acQ: '', acOwner: '', acStatus: '', acType: '' };
 try { const v = localStorage.getItem('crm-view'); if (v === 'list' || v === 'board') ui.view = v; } catch (e) {}
@@ -926,7 +1062,6 @@ ACT.dealMenu = (d, el) => {
   OP.menu(el, [
     { label: 'Edit', icon: 'edit', onClick: () => canEdit() ? editDealModal(x.id) : OP.toast("Your role can't edit deals", 'error') },
     ...(isOpen(x) && (!r || ['withdrawn', 'info'].includes(r.status) || !r.status) ? [{ label: 'Send to Finance', icon: 'money', onClick: () => canEdit() ? sendFinanceModal(x.id, { stage: 'qualified' }) : OP.toast("Your role can't send deals to Finance", 'error') }] : []),
-    ...(r && r.status !== 'withdrawn' ? [{ label: 'View customer profile review', icon: 'eye', onClick: () => OP.go('crm', 'finance', 'review', x.id) }] : []),
   ]);
 };
 
