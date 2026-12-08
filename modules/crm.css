@@ -394,3 +394,4 @@
 .crm-lr-tx{flex:1;min-width:0;display:flex;flex-direction:column}
 .crm-lr-tx a{font-weight:600}
 .crm-lr-tx small{font-size:12px;color:var(--muted)}
+.crm-ev-act-row{margin-top:8px}

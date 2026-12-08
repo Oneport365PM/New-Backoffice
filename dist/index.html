@@ -792,6 +792,7 @@ table.tbl{width:100%;border-collapse:collapse}
 .crm-lr-tx{flex:1;min-width:0;display:flex;flex-direction:column}
 .crm-lr-tx a{font-weight:600}
 .crm-lr-tx small{font-size:12px;color:var(--muted)}
+.crm-ev-act-row{margin-top:8px}
 
 /* ===== module: rates ===== */
 /* Rates module — every selector scoped with rt- */
@@ -4086,8 +4087,12 @@ const dealUi = { feed: 'all' };
 function dealPage(root, x) {
   OP.setCrumbs([{ label: 'CRM', href: '#crm' }, { label: x.id }]);
   const ct = ctOf(x), open = isOpen(x);
-  const canRfq = open && ['qualified', 'quote'].includes(x.stage);
-  const rfqBtn = !canRfq ? '' : `<button class="btn btn-primary btn-sm" data-act="createRfq" data-id="${x.id}"${gate(OP.can('rfq.create'), "Your role can't create RFQs")}>${OP.icon('rfq', 16)} Create RFQ</button>`;
+  /* the button before Close deal depends on the stage: Contacted → Send to Finance · Qualified → Create RFQ */
+  const rv = REV[x.id] || {};
+  const finWhy = rv.status === 'pending' ? 'Already with Finance' : rv.status === 'cleared' ? 'Finance already approved this deal' : rv.status === 'returned' ? 'Finance disqualified this customer' : !canEdit() ? "Your role can't send deals to Finance" : '';
+  const stageBtn = !open ? ''
+    : x.stage === 'contacted' ? `<button class="btn btn-primary btn-sm" data-act="sendFinance" data-id="${x.id}"${gate(!finWhy, finWhy)}>${OP.icon('money', 16)} Send to Finance</button>`
+    : x.stage === 'qualified' ? `<button class="btn btn-primary btn-sm" data-act="createRfq" data-id="${x.id}"${gate(OP.can('rfq.create'), "Your role can't create RFQs")}>${OP.icon('rfq', 16)} Create RFQ</button>` : '';
   const cell = (k, v) => `<div class="crm-rh-cell"><div class="k">${k}</div><div class="v">${v}</div></div>`;
   const owner = OP.user(x.ownerId) || {};
   root.innerHTML = `
@@ -4096,9 +4101,8 @@ function dealPage(root, x) {
       <div class="crm-rh-row">
         <div class="crm-rh-id"><h1 class="tnum">${x.id}</h1>${stageChip(x)}${reviewPill(x.id)}</div>
         <div class="crm-dp-acts">
-          ${rfqBtn}
+          ${stageBtn}
           ${open ? `<button class="btn btn-dark btn-sm" data-act="closeDeal" data-id="${x.id}"${gate(canEdit(), "Your role can't close deals")}>${OP.icon('flag', 15)} Close deal</button>` : ''}
-          <button class="btn btn-outline btn-sm" data-act="editDeal" data-id="${x.id}"${gate(canEdit(), "Your role can't edit deals")}>${OP.icon('edit', 15)} Edit</button>
           <button class="btn btn-outline btn-sm btn-icon" data-act="dealMenu" data-id="${x.id}" aria-label="More actions">${OP.icon('more', 16)}</button>
         </div>
       </div>
@@ -4135,11 +4139,13 @@ function feedHtml(x) {
   const acts = D.activities.filter(a => a.dealId === x.id).map(a => ({ kind: 'a', at: `${a.date}T${a.time || '09:00'}`, a }));
   const list = (dealUi.feed === 'history' ? ev : dealUi.feed === 'activity' ? acts : ev.concat(acts)).sort((p, q) => String(q.at).localeCompare(String(p.at)));
   if (!list.length) return `<div class="crm-empty-box">${dealUi.feed === 'activity' ? 'No meetings or calls logged yet.' : 'Nothing yet.'}</div>`;
+  const infoEv = (REV[x.id] || {}).status === 'info' && isOpen(x) ? (hist(x.id).find(e => e.tag === 'More info') || null) : null;
   const icon = a => a.meetingType === 'Call' ? 'phone' : a.meetingType === 'Email' ? 'mail' : a.meetingType === 'In-Person Meeting' ? 'users' : 'message';
   return `<ol class="crm-hist">${list.map(it => it.kind === 'h' ? `<li class="crm-ev">
       <div class="crm-ev-r"><b>${linkify(it.e.t)}</b>${it.e.tag ? `<span class="crm-tag ${it.e.tagCls ? 'crm-tag-' + it.e.tagCls : ''}">${E(it.e.tag)}</span>` : ''}</div>
       <div class="crm-ev-meta">${it.e.created ? `${E(uname(it.e.by))} · ${OP.fmt.dateLong(it.e.at)}` : when(it.e.at, it.e.by)}</div>
-      ${it.e.comment ? `<div class="crm-ev-cm">${linkify(it.e.comment)}</div>` : ''}</li>`
+      ${it.e.comment ? `<div class="crm-ev-cm">${linkify(it.e.comment)}</div>` : ''}
+      ${it.e === infoEv ? `<div class="crm-ev-act-row"><button type="button" class="btn btn-primary btn-xs" data-act="sendFinance" data-id="${x.id}"${gate(canEdit(), "Your role can't send deals to Finance")}>${OP.icon('send', 13)} Resend to Finance</button></div>` : ''}</li>`
     : `<li class="crm-ev crm-ev-act"><button type="button" class="crm-act-row" data-act="editActivity" data-aid="${it.a.id}">
       <span class="crm-act-ico">${OP.icon(icon(it.a), 16)}</span>
       <span class="crm-act-tx"><b>${E(it.a.description || it.a.subject)}</b><small>${OP.fmt.dateLong(it.a.date)}${it.a.time ? ' · ' + E(fmtTime(it.a.time)) : ''} · ${E(it.a.meetingType)}${it.a.product ? ' · ' + E(it.a.product) : ''}</small></span>
@@ -4272,12 +4278,9 @@ ACT.moveQualified = d => moveDeal(d.id, 'qualified'); /* cleared deal: not gated
 ACT.dealMenu = (d, el) => {
   const x = OP.deal(d.id), r = REV[x.id];
   OP.menu(el, [
-    { label: 'Add activity', icon: 'plus', onClick: () => canEdit() ? activityModal({ dealId: x.id }) : OP.toast("Your role can't log activities", 'error') },
-    { label: 'Reassign owner', icon: 'user', onClick: () => reassignModal(x) },
+    { label: 'Edit', icon: 'edit', onClick: () => canEdit() ? editDealModal(x.id) : OP.toast("Your role can't edit deals", 'error') },
     ...(isOpen(x) && (!r || ['withdrawn', 'info'].includes(r.status) || !r.status) ? [{ label: 'Send to Finance', icon: 'money', onClick: () => canEdit() ? sendFinanceModal(x.id, { stage: 'qualified' }) : OP.toast("Your role can't send deals to Finance", 'error') }] : []),
     ...(r && r.status !== 'withdrawn' ? [{ label: 'View customer profile review', icon: 'eye', onClick: () => OP.go('crm', 'finance', 'review', x.id) }] : []),
-    { label: 'View activity log', icon: 'activity', onClick: () => activityLogDrawer(x.id) },
-    '-', { label: 'Open company', icon: 'building', onClick: () => OP.go('crm', 'company', x.companyId) },
   ]);
 };
 
@@ -4555,7 +4558,7 @@ function sendFinanceModal(dealId, pending = {}) {
         REV[dealId] = { status: 'pending', a: prev && prev.a, sentBy: D.currentUserId, sentAt: nowIso(), from: stageName(x), target, basis: st.basis, terms: st.term, customerType: cust.key,
           note: st.note, mailedTo: FINANCE_MAIL, docs: Object.fromEntries(need.map(d => [d.id, up[d.id]])) };
         const co = OP.company(x.companyId); if (co && co.financeStatus !== 'Approved') co.financeStatus = 'Pending review';
-        addHistory(dealId, { t: 'Customer profile emailed to Finance for review', tag: 'Finance review', comment: `${cust.label} (detected) · Payment basis requested: ${basisName(st.basis)} · ${need.length} documents (${need.filter(d => up[d.id].onFile).length} already on file)${st.note ? ` · Note: ${st.note}` : ''}${pending.comment ? ` · ${pending.comment}` : ''}` });
+        addHistory(dealId, { t: 'Sent to Finance for review', tag: 'Finance review', comment: `${cust.label} (detected) · Payment basis requested: ${basisName(st.basis)} · ${need.length} documents (${need.filter(d => up[d.id].onFile).length} already on file)${st.note ? ` · Note: ${st.note}` : ''}${pending.comment ? ` · ${pending.comment}` : ''}` });
         x.readyForQualified = false;
         OP.notify({ text: `${x.name} (${x.id}) sent to Finance: ${basisName(st.basis)} requested.`, href: cpLink('review', dealId) });
         emitDeal(dealId); close(); OP.refresh();
