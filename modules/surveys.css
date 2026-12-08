@@ -126,3 +126,10 @@ a.sv-mail-btn{text-decoration:none}
   .svp-ro,.svp-rate,.svp-asp,.svp-ta,.svp-qerr,.svp-in{margin-left:0}.svp-in{width:100%}.svp-ta{width:100%}
   .svp-chips{grid-template-columns:repeat(2,minmax(0,1fr))}.svp-rate span{height:50px;font-size:18px}
 }
+
+/* privacy line, opt-out page, email footer */
+.svp-privacy{margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.6;color:var(--muted)}
+.svp-privacy a,.sv-mail-foot a{color:var(--rail);font-weight:600}
+.svp-note .svp-privacy{text-align:center}
+.svp-stop-act{display:flex;justify-content:center;margin-top:18px}
+.sv-mail-foot{margin-top:18px!important;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
