@@ -405,7 +405,7 @@ try { OP.sync && OP.sync.whenReady && OP.sync.whenReady.then(() => setTimeout(mi
    disqualified customers, forward and backward pipeline moves, reopened deals, owner
    changes, quote sends, wins and losses. Each stage-move answer uses the CRM stage-moves
    doc options. Downstream records (RFQ, quote, shipment, survey) come in phase 2. */
-const SCN_V = 'scenarios-v2';
+const SCN_V = 'scenarios-v3';
 function loadScenarios() {
   if (D.crmSeed === SCN_V) return;
   const H = D.dealHistory = D.dealHistory || {}; HIST = H;
@@ -532,7 +532,7 @@ function loadScenarios() {
   OP.queueSave && OP.queueSave();
   if (OP.current && OP.current.mod === 'crm' && !document.querySelector('.op-overlay,.op-drawer-wrap')) OP.refresh();
 }
-setTimeout(loadScenarios, 0);
+/* only once the shared data has arrived: loading earlier gets overwritten by the stored history */
 try { OP.sync && OP.sync.whenReady && OP.sync.whenReady.then(() => setTimeout(loadScenarios, 0)); } catch (e) {}
 /* ======================= module ======================= */
 const ui = { view: 'board', q: '', owner: '', status: '', date: '', sort: null, fq: '', fst: '', fpage: 1, fper: 10, ftab: 'pending', coQ: '', coCls: '', coFin: '', ctQ: '', acQ: '', acOwner: '', acStatus: '', acType: '' };
