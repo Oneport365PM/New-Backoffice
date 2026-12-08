@@ -744,7 +744,7 @@ table.tbl{width:100%;border-collapse:collapse}
 .crm-known .k{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .crm-known b{font-size:14px;color:var(--rail)}
 .crm-known .crm-lock{margin-left:auto}
-.crm-tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.crm-tiers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
 .crm-tiers.crm-bad .crm-opt{border-color:var(--bad)}
 .crm-tier{align-items:flex-start}
 .crm-tier input:disabled{opacity:.6}
@@ -762,6 +762,17 @@ table.tbl{width:100%;border-collapse:collapse}
 .crm-mq-opt input:focus-visible+span{outline:2px solid var(--rail);outline-offset:2px}
 .crm-mq-other{margin-top:12px}
 .op-modal-foot .btn:disabled{opacity:.45;cursor:not-allowed}
+/* payment basis (Sales) and tier + limit (Finance) */
+.crm-basis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.crm-basis .crm-opt div{display:flex;flex-direction:column;gap:2px}
+.crm-basis .crm-opt span{font-size:12px;color:var(--muted)}
+@media (max-width:640px){.crm-basis{grid-template-columns:1fr}}
+.crm-req-tag{font-style:normal;font-size:10.5px;font-weight:700;color:var(--rail);background:var(--lime-soft);border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:middle}
+.crm-limit{margin-top:14px}
+.crm-limit .input{max-width:260px}
+.crm-limit-none{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;background:var(--surface-2);font-size:13px}
+.crm-limit-none .k{font-size:12px;color:var(--muted)}
+.crm-limit [data-q="limit"].crm-bad .input{border-color:var(--bad)}
 
 /* ===== module: rates ===== */
 /* Rates module — every selector scoped with rt- */
@@ -3348,6 +3359,21 @@ const TERMS = {   /* payment term Sales picks for the deal (keys kept for stored
   adv: { t: 'Advance Payment', d: 'Minimum 90% paid upfront before service' },
   credit: { t: 'Credit Deal', d: 'Service first, invoice paid within an agreed credit period' },
 };
+/* Payment basis Sales requests (CRM stage moves v3 §2) = the customer tiers in Appendix A.
+   Each maps to the document set Finance needs (kept on the review as r.terms). */
+const BASIS = [
+  ['trial', 'Trial', 'First booking. Pays at booking (proforma).'],
+  ['basic', 'Basic', '3 months of on-time payment. Pays on arrival, before documents release.'],
+  ['prime', 'Prime', '6 months of on-time payment + Finance credit check. Pays within 7 days of document release.'],
+  ['fsf', 'FreightSaver Finance', 'Pays later through a financing partner (to be confirmed).'],
+];
+const BASIS_DOCS = { trial: 'new', basic: 'adv', prime: 'credit', fsf: 'new' };
+const OLD_TERMS_BASIS = { new: 'trial', adv: 'basic', credit: 'prime' };
+const basisName = v => (BASIS.find(b => b[0] === v) || [])[1] || '';
+const basisOf = r => r ? (r.basis || OLD_TERMS_BASIS[r.terms] || null) : null;
+/* OnePort exposure per tier (Appendix A): Basic max $20,000, Prime up to $100,000 (Finance sets the limit) */
+const TIER_LIMIT = { trial: { none: 'None. Customer pays at booking.' }, basic: { max: 20000 }, prime: { max: 100000 }, fsf: { none: 'On the financing partner.' } };
+const limitText = (tier, lim) => TIER_LIMIT[tier] && TIER_LIMIT[tier].none ? 'No credit limit' : lim ? `limit ${money(lim)}` : '';
 const CLS_LABEL = { new: 'New customer · Cash Before Service', adv: 'Existing Advance Payment customer · min. 90% upfront', credit: 'Credit customer · approved credit terms' };
 const KYC_SECTIONS = [
   { t: 'Customer classification', h: 'A. Customer classification', hint: 'Tick one', q: [{ id: 'cls', one: 1, opts: [
@@ -3503,10 +3529,10 @@ function needsKyc(x, target) {
 const has = (a, id, v) => ((a || {})[id] || []).includes(v);
 const isCredit = a => has(a, 'cls', 'credit');
 /* Finance-level classification (Section A): the customer's tier */
-const TIERS = [['trial', 'Trial', 'First booking.'], ['basic', 'Basic', '3 months of on-time payment.'], ['prime', 'Prime', '6 months of on-time payment and a Finance credit check.']];
+const TIERS = [['trial', 'Trial', 'First booking.'], ['basic', 'Basic', '3 months of on-time payment.'], ['prime', 'Prime', '6 months of on-time payment and a Finance credit check.'], ['fsf', 'FreightSaver Finance', 'Pays later through a financing partner.']];
 const tierName = v => (TIERS.find(t => t[0] === v) || [])[1] || '';
 const ctypeOf = (x, r) => (r && r.customerType ? r.customerType : customerType(x).key) === 'existing' ? 'Existing customer' : 'New customer';
-const clsLine = (x, r) => [ctypeOf(x, r), r && r.terms ? TERMS[r.terms].t : '', r && r.a && r.a.tier ? `${tierName(r.a.tier)} tier` : ''].filter(Boolean).join(' · ');
+const clsLine = (x, r) => [ctypeOf(x, r), r && r.a && r.a.tier ? `${tierName(r.a.tier)} tier` : (basisOf(r) ? `${basisName(basisOf(r))} requested` : ''), r && r.a && r.a.tier ? limitText(r.a.tier, r.a.limit) : ''].filter(Boolean).join(' · ');
 const optText = o => o.b ? `<b>${E(o.b)}</b> ${E(o.t)}` : E(o.t).replace('(credit customers only)', '<i>(credit customers only)</i>');
 const canEdit = () => OP.can('crm.edit');
 const canFin = () => OP.can('crm.finance');
@@ -3528,6 +3554,7 @@ function reviewPill(id) {
   if (!r || !x || !isOpen(x)) return '';
   if (r.status === 'pending') return `<span class="crm-pill crm-pill-warn">${r.openedAt ? 'In review' : 'Sent'}</span>`;
   if (r.status === 'returned') return '<span class="crm-pill crm-pill-bad">Disqualified</span>';
+  if (r.status === 'info') return '<span class="crm-pill crm-pill-warn">More info</span>';
   if (readyForQ(id)) return `<span class="crm-pill crm-pill-ok">${OP.icon('check', 12, 2.4)} Cleared</span>`;
   return '';
 }
@@ -3546,6 +3573,7 @@ function finChip(st) {
 function revStatusChip(r) {
   if (r.status === 'cleared') return OP.chip('Cleared', 'green', 'check');
   if (r.status === 'returned') return OP.chip('Disqualified', 'red');
+  if (r.status === 'info') return OP.chip('Need more info', 'gold', 'alert');
   return OP.chip(r.openedAt ? 'Under review' : 'Awaiting review', 'gold');
 }
 
@@ -3600,9 +3628,11 @@ const MOVE_Q = {
 function confirmStage(x, target, onConfirm, preComment = '') {
   const mq = MOVE_Q[`${x.stage}>${target}`];
   if (mq) return reasonMove(x, target, mq, onConfirm, preComment);
+  const ok = target === 'qualified' && REV[x.id] && REV[x.id].status === 'cleared' ? REV[x.id] : null;
   OP.modal({
     title: `Move ${x.id} to ${stageLabel(target)}?`, sub: x.name,
     body: `${fromTo(x, stageLabel(target))}
+      ${ok ? `<div class="crm-callout crm-callout-ok" style="margin-top:14px">${OP.icon('check', 16)}<span><b>Finance approved:</b> ${E(clsLine(x, ok))}${ok.reviewedBy ? ` · ${E(uname(ok.reviewedBy))}` : ''}</span></div>` : ''}
       <div class="field" style="margin-top:16px"><label for="cs-c">Comment (optional)</label><textarea class="textarea" id="cs-c" placeholder="Why is this deal moving?">${E(preComment)}</textarea></div>`,
     actions: [{ label: 'Cancel' }, { label: 'Move deal', kind: 'primary', id: 'cs-go', onClick: (close, r) => {
       const cm = r.querySelector('#cs-c').value.trim() || undefined;
@@ -3610,31 +3640,29 @@ function confirmStage(x, target, onConfirm, preComment = '') {
     } }],
   });
 }
+/* one-choice pill question: Others opens a required text box; done(ok) reports whether an answer is complete */
+const mqHtml = (mq, name, otherLabel = 'Tell us more') => `<fieldset class="crm-mq"><legend>${E(mq.q)} <span class="req">*</span></legend>
+    <div class="crm-mq-opts" role="radiogroup">${mq.opts.map(o => `<label class="crm-mq-opt"><input type="radio" name="${name}" value="${E(o)}"><span>${E(o)}</span></label>`).join('')}</div>
+    <div class="field crm-mq-other" hidden><label for="${name}-t">${E(otherLabel)} <span class="req">*</span></label><textarea class="textarea" id="${name}-t" rows="3" placeholder="Type the answer"></textarea></div>
+  </fieldset>`;
+function mqBind(ov, name, btn) {
+  const other = ov.querySelector(`#${name}-t`).closest('.crm-mq-other'), t = ov.querySelector(`#${name}-t`);
+  const val = () => (ov.querySelector(`input[name="${name}"]:checked`) || {}).value;
+  const sync = () => { const v = val(); other.hidden = v !== 'Others'; const ok = !!v && (v !== 'Others' || !!t.value.trim()); btn.disabled = !ok; btn.setAttribute('aria-disabled', String(!ok)); };
+  ov.querySelector(`input[name="${name}"]`).closest('.crm-mq-opts').addEventListener('change', () => { sync(); if (!other.hidden) t.focus(); });
+  t.addEventListener('input', sync); sync();
+  return () => { const v = val(); if (!v || (v === 'Others' && !t.value.trim())) return null; return { pick: v, a: v === 'Others' ? t.value.trim() : v, other: v === 'Others' }; };
+}
 function reasonMove(x, target, mq, onConfirm, preComment) {
+  let get = () => null;
   OP.modal({
     title: `Move ${x.id} to ${stageLabel(target)}?`, sub: x.name,
-    body: `${fromTo(x, stageLabel(target))}
-      <fieldset class="crm-mq"><legend>${E(mq.q)} <span class="req">*</span></legend>
-        <div class="crm-mq-opts" role="radiogroup">${mq.opts.map(o => `<label class="crm-mq-opt"><input type="radio" name="crm-mq" value="${E(o)}"><span>${E(o)}</span></label>`).join('')}</div>
-        <div class="field crm-mq-other" hidden><label for="crm-mq-t">Tell us how <span class="req">*</span></label><textarea class="textarea" id="crm-mq-t" rows="3" placeholder="Type the answer"></textarea></div>
-      </fieldset>`,
-    onOpen(ov) {
-      const go = ov.querySelector('#cs-go'), other = ov.querySelector('.crm-mq-other'), t = ov.querySelector('#crm-mq-t');
-      const sync = () => {
-        const v = (ov.querySelector('input[name=crm-mq]:checked') || {}).value;
-        other.hidden = v !== 'Others';
-        const ok = !!v && (v !== 'Others' || !!t.value.trim());
-        go.disabled = !ok; go.setAttribute('aria-disabled', String(!ok));
-      };
-      ov.querySelector('.crm-mq-opts').addEventListener('change', () => { sync(); if (!other.hidden) t.focus(); });
-      t.addEventListener('input', sync); sync();
-    },
-    actions: [{ label: 'Cancel' }, { label: 'Move deal', kind: 'primary', id: 'cs-go', onClick: (close, r) => {
-      const v = (r.querySelector('input[name=crm-mq]:checked') || {}).value, other = r.querySelector('#crm-mq-t').value.trim();
-      if (!v || (v === 'Others' && !other)) return false;
-      const ans = v === 'Others' ? other : v;
-      (x.stageReasons ||= {})[target] = { q: mq.q, a: ans, other: v === 'Others', at: nowIso(), by: D.currentUserId };
-      close(); onConfirm([`${mq.q} ${ans}`, preComment].filter(Boolean).join(' · '));
+    body: `${fromTo(x, stageLabel(target))}${mqHtml(mq, 'crm-mq', 'Tell us how')}`,
+    onOpen(ov) { get = mqBind(ov, 'crm-mq', ov.querySelector('#cs-go')); },
+    actions: [{ label: 'Cancel' }, { label: 'Move deal', kind: 'primary', id: 'cs-go', onClick: (close) => {
+      const ans = get(); if (!ans) return false;
+      (x.stageReasons ||= {})[target] = { q: mq.q, a: ans.a, other: ans.other, at: nowIso(), by: D.currentUserId };
+      close(); onConfirm([`${mq.q} ${ans.a}`, preComment].filter(Boolean).join(' · '));
     } }],
   });
 }
@@ -4044,7 +4072,7 @@ function dealPage(root, x) {
             <div><div class="k">Product</div><div class="v">${E(x.product || '—')}</div></div>
             <div><div class="k">Source</div><div class="v">${E(x.source || '—')}</div></div>
             <div><div class="k">Class</div><div class="v">${clsChip(x.cls)}</div></div>
-            <div><div class="k">Payment terms</div><div class="v">${r && r.status === 'cleared' ? E(TERMS[r.terms].t) : E(co.creditTerms || '—')}</div></div>
+            <div><div class="k">${r && r.status === 'cleared' ? 'Customer tier' : 'Payment basis requested'}</div><div class="v">${r && r.status === 'cleared' && r.a && r.a.tier ? E([tierName(r.a.tier), limitText(r.a.tier, r.a.limit)].filter(Boolean).join(' · ')) : basisOf(r) ? E(basisName(basisOf(r))) : E(co.creditTerms || '—')}</div></div>
             ${x.route ? `<div><div class="k">Route</div><div class="v">${E(x.route)}</div></div>` : ''}
             ${x.commodity ? `<div><div class="k">Commodity</div><div class="v">${E(x.commodity)}</div></div>` : ''}
             ${x.volume ? `<div><div class="k">Volume</div><div class="v">${E(x.volume)}</div></div>` : ''}
@@ -4134,6 +4162,10 @@ function financeTracker(x) {
       pill = OP.chip(r.openedAt ? 'Under Finance review' : 'Sent to Finance', 'gold');
       steps = [sent, opened ? ['now', opened[1], opened[2]] : ['now', 'Under review by Finance', 'Waiting for Finance to open the profile'], ['todo', 'Reviewed by Finance', 'Waiting']];
       foot = `<span>You'll be notified when Finance has reviewed the profile.</span><a class="btn btn-sm btn-outline" href="${review}">View customer profile ${OP.icon('chevRight', 15)}</a>`;
+    } else if (r.status === 'info') {
+      pill = OP.chip('Finance needs more info', 'gold');
+      steps = [sent, opened || ['done', 'Under review by Finance', ''], ['bad', 'Reviewed: more information needed', `${when(r.reviewedAt, r.reviewedBy)}<br><b>${E(r.infoNeeded || r.comment || '')}</b>`]];
+      foot = `<span>Add what Finance asked for, then send the profile again.</span><button class="btn btn-sm btn-primary" data-act="sendFinance" data-id="${x.id}"${sendGate}>Resend to Finance</button>`;
     } else if (r.status === 'returned') {
       pill = OP.chip('Disqualified by Finance', 'red');
       steps = [sent, opened || ['done', 'Under review by Finance', ''], ['bad', 'Reviewed: customer disqualified', `${when(r.reviewedAt, r.reviewedBy)}<br><b>${E(r.comment)}</b>`]];
@@ -4178,7 +4210,7 @@ ACT.dealMenu = (d, el) => {
   OP.menu(el, [
     { label: 'Add activity', icon: 'plus', onClick: () => canEdit() ? activityModal({ dealId: x.id }) : OP.toast("Your role can't log activities", 'error') },
     { label: 'Reassign owner', icon: 'user', onClick: () => reassignModal(x) },
-    ...(isOpen(x) && (!r || ['returned', 'withdrawn'].includes(r.status) || !r.status) ? [{ label: 'Send to Finance', icon: 'money', onClick: () => canEdit() ? sendFinanceModal(x.id, { stage: 'qualified' }) : OP.toast("Your role can't send deals to Finance", 'error') }] : []),
+    ...(isOpen(x) && (!r || ['returned', 'withdrawn', 'info'].includes(r.status) || !r.status) ? [{ label: 'Send to Finance', icon: 'money', onClick: () => canEdit() ? sendFinanceModal(x.id, { stage: 'qualified' }) : OP.toast("Your role can't send deals to Finance", 'error') }] : []),
     ...(r && r.status !== 'withdrawn' ? [{ label: 'View customer profile review', icon: 'eye', onClick: () => OP.go('crm', 'finance', 'review', x.id) }] : []),
     { label: 'View activity log', icon: 'activity', onClick: () => activityLogDrawer(x.id) },
     '-', { label: 'Open company', icon: 'building', onClick: () => OP.go('crm', 'company', x.companyId) },
@@ -4414,7 +4446,7 @@ function customerType(x) {
   const why = existing ? `${won} won deal${won === 1 ? '' : 's'} with OnePort 365` : 'No won deals with OnePort 365 yet';
   return { key: existing ? 'existing' : 'new', label: existing ? 'Existing customer' : 'New customer', why };
 }
-const TERM_OPTS = [['new', 'Full Payment', 'Full payment before service starts'], ['adv', 'Advance Payment', 'Minimum 90% paid upfront before service'], ['credit', 'Credit Deal', 'Service first, invoice paid within an agreed credit period']];
+
 
 function sendFinanceModal(dealId, pending = {}) {
   const x = OP.deal(dealId), r = REV[dealId] || {};
@@ -4422,17 +4454,18 @@ function sendFinanceModal(dealId, pending = {}) {
   const onFile = companyDocs(x.companyId).docs;
   const up = Object.fromEntries(onFile.map(d => [d.did, { name: d.name, size: d.size, type: d.type, url: d.url, onFile: true, dealId: d.dealId, at: d.at, by: d.by }]));
   const cust = customerType(x), target = pending.stage || 'qualified';
-  const st = { step: 1, term: r.terms || null, note: r.note || '' };
+  const st = { step: 1, basis: basisOf(r), term: r.terms || null, note: r.note || '' };
   OP.modal({
     title: 'Send to Finance', size: 'wide', sticky: true,
-    sub: `${x.name} · ${x.id} · Finance confirms the payment terms before the deal moves to ${stageLabel(target === 'won' ? 'qualified' : target)}.`,
+    sub: `${x.name} · ${x.id} · Finance sets the customer tier before the deal moves to ${stageLabel(target === 'won' ? 'qualified' : target)}.`,
     body: `<div id="sf-s1"></div><div id="sf-s2" hidden></div>
       <div id="sf-err" class="crm-err"></div>`,
     actions: [{ label: 'Cancel', id: 'sf-back', onClick: (close, root) => { if (st.step === 1) return close(); st.step = 1; paint(root); } },
       { label: 'Next', kind: 'dark', id: 'sf-next', onClick: (close, root) => {
         const err = root.querySelector('#sf-err');
         if (st.step === 1) {
-          if (!st.term) { root.querySelector('.crm-terms').classList.add('crm-bad'); err.textContent = 'Select the payment term for this deal to continue.'; return; }
+          if (!st.basis) { root.querySelector('.crm-terms').classList.add('crm-bad'); err.textContent = 'Select the payment basis requested to continue.'; return; }
+          st.term = BASIS_DOCS[st.basis];
           st.step = 2; paint(root); return;
         }
         const need = DOCS[st.term] || [], miss = need.filter(d => !up[d.id]);
@@ -4440,12 +4473,12 @@ function sendFinanceModal(dealId, pending = {}) {
         st.note = root.querySelector('#sf-n').value.trim();
         const prev = REV[dealId];
         if (pending.apply) pending.apply();
-        REV[dealId] = { status: 'pending', a: prev && prev.a, sentBy: D.currentUserId, sentAt: nowIso(), from: stageName(x), target, terms: st.term, customerType: cust.key,
+        REV[dealId] = { status: 'pending', a: prev && prev.a, sentBy: D.currentUserId, sentAt: nowIso(), from: stageName(x), target, basis: st.basis, terms: st.term, customerType: cust.key,
           note: st.note, mailedTo: FINANCE_MAIL, docs: Object.fromEntries(need.map(d => [d.id, up[d.id]])) };
         const co = OP.company(x.companyId); if (co && co.financeStatus !== 'Approved') co.financeStatus = 'Pending review';
-        addHistory(dealId, { t: 'Customer profile emailed to Finance for review', tag: 'Finance review', comment: `${cust.label} (detected) · ${TERMS[st.term].t} · ${need.length} documents (${need.filter(d => up[d.id].onFile).length} already on file)${st.note ? ` · Note: ${st.note}` : ''}${pending.comment ? ` · ${pending.comment}` : ''}` });
+        addHistory(dealId, { t: 'Customer profile emailed to Finance for review', tag: 'Finance review', comment: `${cust.label} (detected) · Payment basis requested: ${basisName(st.basis)} · ${need.length} documents (${need.filter(d => up[d.id].onFile).length} already on file)${st.note ? ` · Note: ${st.note}` : ''}${pending.comment ? ` · ${pending.comment}` : ''}` });
         x.readyForQualified = false;
-        OP.notify({ text: `${x.name} (${x.id}) sent to Finance for a payment terms review.`, href: cpLink('review', dealId) });
+        OP.notify({ text: `${x.name} (${x.id}) sent to Finance: ${basisName(st.basis)} requested.`, href: cpLink('review', dealId) });
         emitDeal(dealId); close(); OP.refresh();
         successModal(need.length);
       } }],
@@ -4453,18 +4486,19 @@ function sendFinanceModal(dealId, pending = {}) {
   });
   function step1(root) {
     root.querySelector('#sf-s1').innerHTML = `
-      <div class="crm-sf-h"><div class="crm-kh" style="margin:0">Payment term for this deal</div>
+      <div class="crm-sf-h"><div class="crm-kh" style="margin:0">Payment basis requested</div>
         <span class="chip ${cust.key === 'existing' ? 'chip-green' : 'chip-blue'} crm-cust-pill" title="${E(cust.why)}">${OP.icon(cust.key === 'existing' ? 'check' : 'user', 12, 2.4)}${cust.label}</span></div>
-      <div class="crm-terms" role="radiogroup" aria-label="Payment term">${TERM_OPTS.map(([v, t]) => `<label class="crm-opt"><input type="radio" name="sf-term" value="${v}" ${st.term === v ? 'checked' : ''}><b>${t}</b></label>`).join('')}</div>
+      <div class="crm-terms crm-basis" role="radiogroup" aria-label="Payment basis requested">${BASIS.map(([v, t, h]) => `<label class="crm-opt"><input type="radio" name="sf-term" value="${v}" ${st.basis === v ? 'checked' : ''}><div><b>${t}</b><span>${E(h)}</span></div></label>`).join('')}</div>
+      ${r.status === 'info' ? `<div class="crm-callout" style="margin-top:12px">${OP.icon('alert', 16)}<span><b>Finance needs more information:</b> ${E(r.infoNeeded || r.comment || '')}</span></div>` : ''}
       ${r.status === 'pending' ? `<div class="crm-callout" style="margin-top:12px">${OP.icon('alert', 16)}<span>Already with Finance since ${OP.fmt.dateLong(r.sentAt)}. Sending again updates the request and emails Finance.</span></div>` : ''}
       ${r.status === 'returned' ? `<div class="crm-callout crm-callout-bad" style="margin-top:12px">${OP.icon('alert', 16)}<span><b>Finance disqualified this customer:</b> ${E(r.comment)}</span></div>` : ''}`;
-    OP.qsa('input[name="sf-term"]', root).forEach(i => i.onchange = () => { st.term = i.value; root.querySelector('.crm-terms').classList.remove('crm-bad'); root.querySelector('#sf-err').textContent = ''; });
+    OP.qsa('input[name="sf-term"]', root).forEach(i => i.onchange = () => { st.basis = i.value; root.querySelector('.crm-terms').classList.remove('crm-bad'); root.querySelector('#sf-err').textContent = ''; });
   }
   function step2(root) {
     const box = root.querySelector('#sf-s2'), list = DOCS[st.term] || [];
     const nOn = list.filter(d => up[d.id] && up[d.id].onFile).length, nMiss = list.filter(d => !up[d.id]).length;
     box.innerHTML = `<div class="crm-docs-h"><b>Documents required</b><span>${list.length - nMiss} of ${list.length} ready${nOn ? ` · ${nOn} on file` : ''}</span></div>
-      <p class="crm-hint">${TERMS[st.term].t} deals need these documents before Finance can review the profile. PDF, JPG or PNG.</p>
+      <p class="crm-hint">${E(basisName(st.basis))} requests need these documents before Finance can review the profile. PDF, JPG or PNG.</p>
       <div class="crm-docs">${list.map(d => { const f = up[d.id]; return `<div class="crm-doc ${f ? 'crm-doc-ok' : ''}" data-doc="${d.id}">
         <span class="crm-doc-ic">${OP.icon(f ? 'check' : 'doc', 15, f ? 2.6 : 1.8)}</span>
         <div class="crm-doc-tx"><b>${E(d.t)}</b><small>${f ? E(f.name) : 'Not uploaded'}</small></div>
@@ -4504,7 +4538,7 @@ function sendFinanceModal(dealId, pending = {}) {
         <p class="sh-ok-id">${E(x.id)} · ${E(x.name)}</p>
         <div class="sh-ok-card">
           <div class="sh-ok-t1">${E(cust.label)}</div>
-          <div class="sh-ok-t2">${E(TERMS[st.term].t)}</div>
+          <div class="sh-ok-t2">${E(basisName(st.basis))} requested</div>
           <div class="sh-ok-n">${nDocs} document${nDocs === 1 ? '' : 's'} · emailed to ${E(FINANCE_MAIL)}</div>
         </div>
         <p class="crm-hint" style="margin-top:14px">You'll be notified when Finance clears it, so you can move the deal to ${E(stageLabel(target === 'won' ? 'qualified' : target))}.</p>
@@ -4514,31 +4548,31 @@ function sendFinanceModal(dealId, pending = {}) {
 }
 
 /* ======================= FINANCE · CUSTOMER PROFILES ======================= */
-const REV_STATUS = { pending: 'Awaiting review', review: 'Under review', cleared: 'Cleared', returned: 'Disqualified' };
+const REV_STATUS = { pending: 'Awaiting review', review: 'Under review', info: 'Need more info', cleared: 'Cleared', returned: 'Disqualified' };
 const revKey = r => r.status === 'pending' ? (r.openedAt ? 'review' : 'pending') : r.status;
-const REV_ORDER = { pending: 0, review: 0, returned: 1, cleared: 2 };
+const REV_ORDER = { pending: 0, review: 0, info: 1, returned: 1, cleared: 2 };
 const customersWithDocs = () => D.companies.map(c => Object.assign({ company: c }, companyDocs(c.id))).filter(c => c.docs.length).sort((a, b) => b.last.localeCompare(a.last));
 function financePage(root) {
   /* Finance table: Pending | Cleared | Rejected, same columns on every tab */
   const rows = Object.entries(REV).map(([id, r]) => ({ x: OP.deal(id), r })).filter(o => o.x && o.r.status !== 'withdrawn');
   const by = st => rows.filter(o => o.r.status === st);
-  if (!['pending', 'cleared', 'returned'].includes(ui.ftab)) ui.ftab = 'pending';
-  const tabs = [['pending', 'Pending', by('pending').length], ['cleared', 'Cleared', by('cleared').length], ['returned', 'Disqualified', by('returned').length]];
+  if (!['pending', 'info', 'cleared', 'returned'].includes(ui.ftab)) ui.ftab = 'pending';
+  const tabs = [['pending', 'Pending', by('pending').length], ['info', 'Need more info', by('info').length], ['cleared', 'Cleared', by('cleared').length], ['returned', 'Disqualified', by('returned').length]];
   const list = by(ui.ftab).sort((a, b) => (b.r.reviewedAt || b.r.sentAt).localeCompare(a.r.reviewedAt || a.r.sentAt));
   const ctype = (x, r) => (r.customerType || customerType(x).key) === 'existing' ? 'Existing' : 'New';
-  const status = r => r.status === 'cleared' ? OP.chip('Cleared', 'green', 'check') : r.status === 'returned' ? OP.chip('Disqualified', 'red') : OP.chip(r.openedAt ? 'Under review' : 'Pending', 'gold');
+  const status = r => r.status === 'cleared' ? OP.chip('Cleared', 'green', 'check') : r.status === 'returned' ? OP.chip('Disqualified', 'red') : r.status === 'info' ? OP.chip('Need more info', 'gold') : OP.chip(r.openedAt ? 'Under review' : 'Pending', 'gold');
   root.innerHTML = `${tabsHtml('finance')}
     <div class="crm-fin-head"><div><div class="section-title" style="margin:0">Customer profile reviews</div><div class="t-sub">Sales sends a deal here before it moves to Qualified. Finance checks the profile, completes the payment terms checklist, and the deal can move on.</div></div>
       ${canFin() ? '' : `<span class="crm-lock">${OP.icon('lock', 12)} View only · your role can't complete reviews</span>`}</div>
     <div class="seg light crm-fseg" role="tablist">${tabs.map(([k, l, n]) => `<button type="button" role="tab" aria-selected="${ui.ftab === k}" class="${ui.ftab === k ? 'on' : ''}" data-act="ftab" data-k="${k}">${l} <span class="crm-cnt">${n}</span></button>`).join('')}</div>
     ${list.length ? `<div class="table-wrap"><table class="tbl">
-      <thead><tr><th>Deal ID</th><th>Company</th><th>Customer type</th><th>Payment term</th><th>Product</th><th class="num">Amount</th><th>Status</th></tr></thead>
+      <thead><tr><th>Deal ID</th><th>Company</th><th>Customer type</th><th>Payment basis</th><th>Product</th><th class="num">Amount</th><th>Status</th></tr></thead>
       <tbody>${list.map(({ x, r }) => `<tr class="click" tabindex="0" data-href="${OP.link('crm', 'finance', 'review', x.id)}">
         <td class="nowrap"><span class="t-main">${x.id}</span></td><td class="strong">${E(x.name)}</td>
         <td>${OP.chip(ctype(x, r), ctype(x, r) === 'Existing' ? 'green' : 'blue')}</td>
-        <td>${r.terms ? E(TERMS[r.terms].t) : '—'}</td><td>${E(x.product)}</td>
+        <td>${basisOf(r) ? E(basisName(basisOf(r))) : '—'}</td><td>${E(x.product)}</td>
         <td class="num gold strong">${money(x.amount)}</td><td>${status(r)}</td></tr>`).join('')}</tbody></table></div>`
-      : emptyCard('check', { pending: 'Nothing pending', cleared: 'Nothing cleared yet', returned: 'Nothing disqualified' }[ui.ftab], ui.ftab === 'pending' ? 'Deals appear here when sales sends them to Finance before Qualified.' : 'Reviewed deals show up here.')}`;
+      : emptyCard('check', { pending: 'Nothing pending', info: 'Nothing waiting on sales', cleared: 'Nothing cleared yet', returned: 'Nothing disqualified' }[ui.ftab], ui.ftab === 'pending' ? 'Deals appear here when sales sends them to Finance before Qualified.' : 'Reviewed deals show up here.')}`;
 }
 ACT.ftab = d => { ui.ftab = d.k; OP.go('crm', 'finance'); };
 const emptyCard = (ic, t, p) => `<div class="card"><div class="empty"><div class="e-ico">${OP.icon(ic, 22)}</div><h3>${E(t)}</h3><p>${E(p)}</p></div></div>`;
@@ -4571,7 +4605,7 @@ function reviewPage(root, x) {
         ${cell('Company class', E(x.cls || '—'))}
         ${cell('Product', E(x.product || '—'))}
         ${cell('Amount', `<span class="gold tnum">${money(x.amount)}</span>`)}
-        ${cell('Payment term', r.terms ? E(TERMS[r.terms].t) : '—')}
+        ${cell('Payment basis requested', basisOf(r) ? E(basisName(basisOf(r))) : '—')}
       </div>
       <details class="crm-rh-more"><summary><span class="crm-rh-c">View more details</span><span class="crm-rh-o">Hide details</span>${OP.icon('chevDown', 15)}</summary>
         <div class="crm-rh-body">
@@ -4603,7 +4637,7 @@ function docsPanel(x, r) {
       <div class="crm-doc-tx"><b>${E(t)}</b><small>${f ? E(f.name) : 'Not uploaded'}</small></div>
       ${f ? view : ''}</div>`;
   return `<div class="card card-pad crm-rv-docs"><div class="crm-sec-h"><span class="crm-sec-ic">${OP.icon('doc', 16)}</span><div class="card-title" style="margin:0">Documents</div></div>
-    <div class="crm-docs">${list.map(d => row(d.t, docs[d.id], `<button class="btn btn-sm btn-outline" data-act="viewDoc" data-id="${x.id}" data-doc="${d.id}">View</button>`)).join('') || '<p class="crm-hint">No documents required for this payment term.</p>'}</div>
+    <div class="crm-docs">${list.map(d => row(d.t, docs[d.id], `<button class="btn btn-sm btn-outline" data-act="viewDoc" data-id="${x.id}" data-doc="${d.id}">View</button>`)).join('') || '<p class="crm-hint">No documents required for this payment basis.</p>'}</div>
     ${others.length ? `<div class="crm-bi-sub">Other documents on file</div><div class="crm-docs">${others.map(d => row(d.t, d, `<button class="btn btn-sm btn-outline" data-act="viewDoc" data-id="${d.dealId}" data-doc="${d.did}">View</button>`)).join('')}</div>` : ''}
   </div>`;
 }
@@ -4616,15 +4650,28 @@ ACT.viewDoc = d => {
     actions: [{ label: 'Close', kind: 'dark' }] });
 };
 function sectionA(x, r, a, editable) {
+  const req = basisOf(r), tier = a.tier || req;
   const tiers = `
-    <div class="crm-tiers" data-q="tier" role="radiogroup" aria-label="Customer tier">${TIERS.map(([v, t, h]) => `<label class="crm-opt crm-tier"><input type="radio" name="k-tier" value="${v}" ${a.tier === v ? 'checked' : ''} ${editable ? '' : 'disabled'}><div><b>${t}</b><span>${h}</span></div></label>`).join('')}</div>`;
-  return `<div class="crm-kyc-locked"><h4 class="crm-kh">A. Customer classification <small>(${editable ? 'select one' : 'Finance selects one'})</small></h4>${tiers}</div>`;
+    <div class="crm-tiers" data-q="tier" role="radiogroup" aria-label="Customer tier">${TIERS.map(([v, t, h]) => `<label class="crm-opt crm-tier"><input type="radio" name="k-tier" value="${v}" ${tier === v ? 'checked' : ''} ${editable ? '' : 'disabled'}><div><b>${t}${v === req ? ' <em class="crm-req-tag">Requested</em>' : ''}</b><span>${h}</span></div></label>`).join('')}</div>`;
+  return `<div class="crm-kyc-locked"><h4 class="crm-kh">A. Customer tier and limit <small>(${editable ? 'select one' : 'Finance selects one'})</small></h4>${tiers}
+    <div class="crm-limit" id="k-limit">${limitField(tier, a.limit, editable)}</div></div>`;
+}
+/* Basic: up to $20,000 · Prime: up to $100,000 (Finance sets the limit) · Trial and FreightSaver Finance: no OnePort limit */
+function limitField(tier, val, editable) {
+  const L = TIER_LIMIT[tier];
+  if (!L) return '';
+  if (L.none) return `<div class="crm-limit-none"><span class="k">OnePort exposure</span><b>${E(L.none)}</b></div>`;
+  return `<div class="field" data-q="limit"><label for="k-lim">Credit limit (USD) <span class="req">*</span></label>
+    <input class="input" id="k-lim" type="number" min="1" max="${L.max}" step="100" inputmode="numeric" value="${val || ''}" placeholder="Up to ${money(L.max)}" ${editable ? '' : 'disabled'}>
+    <div class="hint">${tierName(tier)}: up to ${money(L.max)}${tier === 'prime' ? ', unsecured' : ', secured by documents'}.</div></div>`;
 }
 function checklistPanel(x, r, ro) {
   const head = `<div class="crm-ckh"><h3>Qualification process</h3></div>`;
   if (r.status === 'cleared') return `${head}
     ${r.finComment ? `<div class="crm-fin-cmt"><b>Finance comment</b>${E(r.finComment)}</div>` : ''}
     ${checklistSummary(r.a, false, x, r)}`;
+  if (r.status === 'info') return `${head}
+    <div class="crm-callout" style="margin-top:18px">${OP.icon('alert', 16)}<span><b>More information needed:</b> ${E(r.infoNeeded || r.comment || '')}<br>${ro ? 'Add what Finance asked for, then resend from the deal page.' : 'The checklist reopens here when sales sends the deal again.'}</span></div>`;
   if (r.status === 'returned') return `${head}
     <div class="crm-callout crm-callout-bad" style="margin-top:18px">${OP.icon('alert', 16)}<span><b>Customer disqualified:</b> ${E(r.comment)}<br>${ro ? 'Fix what Finance asked for, then resend from the deal page.' : 'The checklist reopens here when sales sends the deal again.'}</span></div>`;
   const a = Object.assign({}, r.a || {}, r.terms ? { cls: [r.terms] } : {}, { clr: [] });
@@ -4642,8 +4689,9 @@ function checklistPanel(x, r, ro) {
       </div>`; }).join('')}</div>
     <div class="crm-err" id="k-err"></div>
     <div class="crm-ckf">
-      <button class="btn btn-danger-outline btn-sm" id="k-ret">Disqualify this customer</button><span class="spacer"></span>
-      <button class="btn btn-dark" id="k-next">${OP.icon('check', 16)}Clear customer</button>
+      <button class="btn btn-danger-outline btn-sm" id="k-ret">Reject</button>
+      <button class="btn btn-outline btn-sm" id="k-info">Need more info</button><span class="spacer"></span>
+      <button class="btn btn-dark" id="k-next">${OP.icon('check', 16)}Approve: set tier and limit</button>
     </div>`;
 }
 function bindChecklist(root, x, r) {
@@ -4651,13 +4699,19 @@ function bindChecklist(root, x, r) {
   const credit = has(Object.assign({}, r.a, { cls: [r.terms] }), 'cls', 'credit');
   const dd = panel.querySelector('.crm-tick[data-v="dd"]');
   if (dd) { dd.classList.toggle('crm-off', !credit); const b = dd.querySelector('input'); b.disabled = !credit; if (!credit) b.checked = false; }
-  const read = () => { const a = { cls: [r.terms], tier: (panel.querySelector('input[name="k-tier"]:checked') || {}).value || null }; KYC_Q.slice(1).forEach(q => { a[q.id] = OP.qsa(`input[name="k-${q.id}"]:checked`, panel).map(i => i.value); }); return a; };
+  panel.querySelector('[data-q="tier"]').addEventListener('change', () => { const t = (panel.querySelector('input[name="k-tier"]:checked') || {}).value; const keep = (panel.querySelector('#k-lim') || {}).value; panel.querySelector('#k-limit').innerHTML = limitField(t, keep, true); });
+  const read = () => { const lim = panel.querySelector('#k-lim'); const a = { cls: [r.terms], tier: (panel.querySelector('input[name="k-tier"]:checked') || {}).value || null, limit: lim && +lim.value > 0 ? +lim.value : null }; KYC_Q.slice(1).forEach(q => { a[q.id] = OP.qsa(`input[name="k-${q.id}"]:checked`, panel).map(i => i.value); }); return a; };
   panel.addEventListener('change', e => { const g = e.target.closest('[data-q]'); if (g) g.classList.remove('crm-bad'); if (!panel.querySelector('.crm-bad')) panel.querySelector('#k-err').textContent = ''; });
   panel.querySelector('#k-next').onclick = () => {
     const a = read();
     OP.qsa('.crm-bad', panel).forEach(f => f.classList.remove('crm-bad'));
     const issues = [];
     if (!a.tier) { issues.push('select the customer tier (Section A)'); panel.querySelector('[data-q="tier"]').classList.add('crm-bad'); }
+    else if (TIER_LIMIT[a.tier] && TIER_LIMIT[a.tier].max) {
+      const mx = TIER_LIMIT[a.tier].max;
+      if (!a.limit) { issues.push(`enter the credit limit (Section A)`); panel.querySelector('[data-q="limit"]').classList.add('crm-bad'); }
+      else if (a.limit > mx) { issues.push(`keep the ${tierName(a.tier)} limit at ${money(mx)} or less`); panel.querySelector('[data-q="limit"]').classList.add('crm-bad'); }
+    }
     FIN_STEPS.map(si => KYC_SECTIONS[si]).flatMap(sec => sec.q).forEach(q => {
       const need = q.opts.filter(o => !(o.creditOnly && !isCredit(a))).map(o => o.v), got = a[q.id] || [];
       if (q.all && need.some(v => !got.includes(v))) {
@@ -4665,34 +4719,51 @@ function bindChecklist(root, x, r) {
         panel.querySelector(`[data-q="${q.id}"]`).classList.add('crm-bad');
       }
     });
-    if (issues.length) { panel.querySelector('#k-err').textContent = `To clear this customer, ${issues.join('; ')}.`; const bad = panel.querySelector('.crm-bad'); if (bad) bad.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
-    OP.modal({ title: 'Clear this customer', sub: `${x.name} · ${x.id}`,
-      body: `<div class="field"><label for="k-cmt">Note for sales (optional)</label><textarea class="textarea" id="k-cmt" placeholder="e.g. Approved for 30-day credit up to $10,000. Review again after 3 shipments.">${E(r.finComment || '')}</textarea></div>`,
-      actions: [{ label: 'Cancel' }, { label: 'Clear customer', kind: 'primary', onClick: (close, m) => { const cmt = m.querySelector('#k-cmt').value.trim(); close(); clearIt(a, cmt); } }] });
+    if (issues.length) { panel.querySelector('#k-err').textContent = `To approve, ${issues.join('; ')}.`; const bad = panel.querySelector('.crm-bad'); if (bad) bad.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    OP.modal({ title: 'Approve this customer', sub: `${x.name} · ${x.id}`,
+      body: `<div class="crm-callout crm-callout-ok" style="margin-bottom:14px">${OP.icon('check', 16)}<span><b>${E(tierName(a.tier))} tier</b>${limitText(a.tier, a.limit) ? ` · ${E(limitText(a.tier, a.limit))}` : ''}${a.tier !== basisOf(r) && basisOf(r) ? ` <span class="t-sub">(Sales requested ${E(basisName(basisOf(r)))})</span>` : ''}</span></div>
+        <div class="field"><label for="k-cmt">Note for sales (optional)</label><textarea class="textarea" id="k-cmt" placeholder="e.g. Approved for 30-day credit up to $10,000. Review again after 3 shipments.">${E(r.finComment || '')}</textarea></div>`,
+      actions: [{ label: 'Cancel' }, { label: 'Approve', kind: 'primary', onClick: (close, m) => { const cmt = m.querySelector('#k-cmt').value.trim(); close(); clearIt(a, cmt); } }] });
   };
   const clearIt = (a, cmt) => {
     /* clear: sales owner is told the deal is ready to move to Qualified */
     const inQ = x.stage === 'qualified' && isOpen(x);
     Object.assign(r, { status: 'cleared', a, reviewedBy: D.currentUserId, reviewedAt: nowIso(), used: inQ, finComment: cmt });
-    const co = OP.company(x.companyId); if (co) { co.financeStatus = 'Approved'; co.creditTerms = r.terms === 'credit' ? (r.termsNote || 'Credit terms') : TERMS[r.terms].t; }
+    const co = OP.company(x.companyId); if (co) { co.financeStatus = 'Approved'; co.tier = a.tier; co.tierLimit = a.limit || null; co.creditTerms = [`${tierName(a.tier)} tier`, limitText(a.tier, a.limit)].filter(Boolean).join(' · '); }
     x.readyForQualified = !inQ;
-    addHistory(x.id, { t: 'Finance cleared the payment terms checklist', tag: 'Cleared', tagCls: 'won', comment: cmt || `${clsLine(x, r)}. ${inQ ? 'Deal is already in Qualified.' : 'Sales notified: ready to move to Qualified.'}` });
-    OP.notify({ text: inQ ? `${x.name} (${x.id}) cleared by Finance.` : `${x.name} is ready to move to Qualified. Finance cleared ${x.id}.`, href: OP.link('crm', 'deal', x.id) });
+    addHistory(x.id, { t: `Finance approved: ${tierName(a.tier)} tier${limitText(a.tier, a.limit) ? ` · ${limitText(a.tier, a.limit)}` : ''}`, tag: 'Cleared', tagCls: 'won', comment: [cmt, inQ ? 'Deal is already in Qualified.' : 'Sales notified: ready to confirm Qualified.'].filter(Boolean).join(' · ') });
+    OP.notify({ text: inQ ? `${x.name} (${x.id}) approved by Finance: ${tierName(a.tier)} tier.` : `${x.name} is ready to move to Qualified. Finance approved ${x.id}: ${tierName(a.tier)} tier.`, href: OP.link('crm', 'deal', x.id) });
     emitDeal(x.id);
-    OP.toast(`Cleared. ${uname(x.ownerId)} notified that ${x.id} is ready for Qualified`); OP.refresh(); OP._renderRail && OP._renderRail();
+    OP.toast(`Approved. ${uname(x.ownerId)} notified that ${x.id} is ready for Qualified`); OP.refresh(); OP._renderRail && OP._renderRail();
   };
-  panel.querySelector('#k-ret').onclick = () => OP.modal({
-    title: 'Disqualify this customer', sub: `${x.name} · ${x.id}`,
-    body: `<div class="field"><label for="ret-c">Reason for disqualifying <span class="req">*</span></label><textarea class="textarea" id="ret-c" required placeholder="e.g. The tax clearance certificate has expired. Upload the 2026 TCC."></textarea></div>`,
-    actions: [{ label: 'Cancel' }, { label: 'Disqualify', kind: 'danger', onClick: (close, m) => {
-      if (!OP.validate(m)) return;
-      const cm = m.querySelector('#ret-c').value.trim();
-      Object.assign(r, { status: 'returned', comment: cm, reviewedBy: D.currentUserId, reviewedAt: nowIso() });
-      addHistory(x.id, { t: 'Finance disqualified the customer', tag: 'Disqualified', tagCls: 'bad', comment: cm });
-      OP.notify({ text: `Finance disqualified ${x.name} (${x.id}): ${cm}`, href: OP.link('crm', 'deal', x.id) });
-      emitDeal(x.id); close(); OP.toast(`${x.name} disqualified. ${uname(x.ownerId)} notified`); OP.refresh(); OP._renderRail && OP._renderRail();
-    } }],
-  });
+  const decide = (kind) => {
+    const mq = kind === 'info'
+      ? { q: "What's missing?", opts: ['Company documents (CAC / TIN)', 'Shipment details', 'Others'] }
+      : { q: 'Why?', opts: ['Failed KYC', 'Poor credit history', 'Outstanding balance', 'Others'] };
+    let get = () => null;
+    OP.modal({ title: kind === 'info' ? 'Need more information' : 'Reject this customer', sub: `${x.name} · ${x.id}`,
+      body: `${mqHtml(mq, 'k-dq', kind === 'info' ? "Tell sales what's missing" : 'Give the reason')}
+        <div class="field" style="margin-top:14px"><label for="k-dn">Note for sales (optional)</label><textarea class="textarea" id="k-dn" rows="2"></textarea></div>`,
+      onOpen(ov) { get = mqBind(ov, 'k-dq', ov.querySelector('#k-dgo')); },
+      actions: [{ label: 'Cancel' }, { label: kind === 'info' ? 'Send back to sales' : 'Reject', kind: kind === 'info' ? 'dark' : 'danger', id: 'k-dgo', onClick: (close, m) => {
+        const ans = get(); if (!ans) return false;
+        const note = m.querySelector('#k-dn').value.trim(), text = [ans.a, note].filter(Boolean).join('. ');
+        if (kind === 'info') {
+          Object.assign(r, { status: 'info', infoNeeded: text, infoPick: ans.pick, reviewedBy: D.currentUserId, reviewedAt: nowIso() });
+          addHistory(x.id, { t: 'Finance needs more information', tag: 'More info', comment: `What's missing? ${text}` });
+          OP.notify({ text: `Finance needs more information on ${x.name} (${x.id}): ${text}`, href: OP.link('crm', 'deal', x.id) });
+          OP.toast(`Sent back to ${uname(x.ownerId)} for more information`);
+        } else {
+          Object.assign(r, { status: 'returned', comment: text, rejectPick: ans.pick, reviewedBy: D.currentUserId, reviewedAt: nowIso() });
+          addHistory(x.id, { t: 'Finance rejected the customer', tag: 'Disqualified', tagCls: 'bad', comment: `Why? ${text}` });
+          OP.notify({ text: `Finance rejected ${x.name} (${x.id}): ${text}`, href: OP.link('crm', 'deal', x.id) });
+          OP.toast(`${x.name} rejected. ${uname(x.ownerId)} notified`);
+        }
+        emitDeal(x.id); close(); OP.refresh(); OP._renderRail && OP._renderRail();
+      } }] });
+  };
+  panel.querySelector('#k-ret').onclick = () => decide('reject');
+  panel.querySelector('#k-info').onclick = () => decide('info');
 }
 
 function docsPage(root, co) {
