@@ -298,9 +298,15 @@ const fromTo = (x, toLabel) => `<div class="crm-fromto"><span class="crm-ft-lbl"
    must be filled in; the Move button stays disabled until a reason is picked. The answer is saved in the deal history. */
 const MOVE_Q = {
   'prospect>contacted': { q: 'How did we make contact?', opts: ['Call answered', 'Email / WhatsApp reply', 'Meeting held', 'Customer contacted us', 'Referral', 'Others'] },
+  '>quote': { q: 'Quote type', opts: ['New RFQ', 'Revised quote', 'Re-quote after rate change', 'Others'], other: 'Describe the quote type' },
 };
 /* Confirm every stage change before committing it. onConfirm(comment) applies it. Cancel changes nothing. */
 function confirmStage(x, target, onConfirm, preComment = '') {
+  /* Quote Issued needs an RFQ on the deal (§3): without one the modal offers Request RFQ instead of moving */
+  if (target === 'quote' && x.stage !== 'quote') {
+    if (!dealRfqs(x).length) return noRfqModal(x);
+    return reasonMove(x, target, MOVE_Q['>quote'], onConfirm, preComment);
+  }
   const mq = MOVE_Q[`${x.stage}>${target}`];
   if (mq) return reasonMove(x, target, mq, onConfirm, preComment);
   const ok = target === 'qualified' && REV[x.id] && REV[x.id].status === 'cleared' ? REV[x.id] : null;
@@ -328,11 +334,21 @@ function mqBind(ov, name, btn) {
   t.addEventListener('input', sync); sync();
   return () => { const v = val(); if (!v || (v === 'Others' && !t.value.trim())) return null; return { pick: v, a: v === 'Others' ? t.value.trim() : v, other: v === 'Others' }; };
 }
+function noRfqModal(x) {
+  const can = OP.can('rfq.create');
+  OP.modal({
+    title: `Move ${x.id} to ${stageLabel('quote')}?`, sub: x.name,
+    body: `${fromTo(x, stageLabel('quote'))}
+      <div class="crm-callout" style="margin-top:14px">${OP.icon('alert', 16)}<span><b>No RFQ yet.</b> This deal can move to ${stageLabel('quote')} once an RFQ is created for it.</span></div>
+      ${can ? '' : `<p class="crm-hint">Your role can't create RFQs. Ask someone who can.</p>`}`,
+    actions: [{ label: 'Cancel' }, ...(can ? [{ label: 'Request RFQ', kind: 'primary', icon: 'rfq', onClick: (close) => { close(); ACT.createRfq({ id: x.id }); } }] : [])],
+  });
+}
 function reasonMove(x, target, mq, onConfirm, preComment) {
   let get = () => null;
   OP.modal({
     title: `Move ${x.id} to ${stageLabel(target)}?`, sub: x.name,
-    body: `${fromTo(x, stageLabel(target))}${mqHtml(mq, 'crm-mq', 'Tell us how')}`,
+    body: `${fromTo(x, stageLabel(target))}${mqHtml(mq, 'crm-mq', mq.other || 'Tell us how')}`,
     onOpen(ov) { get = mqBind(ov, 'crm-mq', ov.querySelector('#cs-go')); },
     actions: [{ label: 'Cancel' }, { label: 'Move deal', kind: 'primary', id: 'cs-go', onClick: (close) => {
       const ans = get(); if (!ans) return false;
