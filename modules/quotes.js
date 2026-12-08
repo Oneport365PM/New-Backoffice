@@ -10,7 +10,7 @@
 (function(){
 const D = OP.data, esc = OP.esc, I = OP.icon;
 
-const MARGIN_MIN = 0.15, GP_MIN_USD = 500;            // CEO exception if overall margin <= 15% OR overall GP <= $500 (margin on sell)
+const MARGIN_MIN = 0.15, GP_MIN_USD = 500;            // CEO exception only below the floor: overall margin under 15% OR overall GP under $500 (margin on sell)
 const FLOOR = MARGIN_MIN;                              // meter marker
 const mOf = c => +c.sell > 0 && c.cost !== '' && c.cost != null ? (+c.sell - +c.cost) / +c.sell : null;
 const sellFor = (cost, m) => m < 1 ? r2(+cost / (1 - m)) : '';
@@ -74,12 +74,12 @@ function totals(q){
   });
   const discount = +q.discount || 0, total = sell - discount, profit = total - cost;
   const margin = total > 0 ? profit / total : null;
-  // gate on the overall summary only: CEO exception if margin <= 15% or GP <= $500 (GP converted to USD at the quote's rate)
+  // gate on the overall summary only: CEO exception if margin under 15% or GP under $500 (GP converted to USD at the quote's rate)
   const gpUsd = conv(profit, q.currency, { ...q, currency:'USD' });
-  const lowM = margin != null && margin <= MARGIN_MIN + 5e-5, lowGp = gpUsd <= GP_MIN_USD + 1e-6;
+  const lowM = margin != null && margin < MARGIN_MIN - 5e-5, lowGp = gpUsd < GP_MIN_USD - 1e-6;
   const below = (q.charges||[]).length > 0 && sell > 0 && (lowM || lowGp);
   const gpTxt = q.currency === 'USD' ? `GP ${fm(profit,'USD')}` : `GP ${fm(profit, q.currency)} (≈ ${fm(gpUsd,'USD')})`;
-  const reason = !below ? '' : [lowM ? `margin ${pct(margin)} ≤ ${MARGIN_MIN*100}%` : '', lowGp ? `${gpTxt} ≤ $${GP_MIN_USD}` : ''].filter(Boolean).join(' and ');
+  const reason = !below ? '' : [lowM ? `margin ${pct(margin)} < ${MARGIN_MIN*100}%` : '', lowGp ? `${gpTxt} < $${GP_MIN_USD}` : ''].filter(Boolean).join(' and ');
   const bySection = {}; (q.charges||[]).forEach(c => { const s = c.section || 'Other Charges', b = bySection[s] = bySection[s] || { cost:0, sell:0 }; b.cost += conv((+c.cost||0)*(+c.qty||0), c.cur || q.currency, q); b.sell += conv((+c.sell||0)*(+c.qty||0), c.cur || q.currency, q); });
   return { cost, sell, discount, total, profit, margin, low, below, reason, gpUsd, bySection, mixed: [...curs].some(c => c !== q.currency) };
 }
@@ -143,7 +143,7 @@ D.quotes.forEach(q => {
   if (q.belowMargin && !q.approval) q.approval = { status:'Pending', kind:'margin', requestedBy: q.preparedById, at: q.issued };
   if (!q.history) {
     q.history = [{ at:q.issued, by:q.preparedById, text:`Quote created from ${q.rfqId}` }];
-    if (q.approval?.status === 'Pending') q.history.push({ at:q.issued, by:q.preparedById, text: q.approval.kind === 'margin' ? 'Submitted for approval: CEO exception approval required (margin ≤ 15% or GP ≤ $500)' : 'Submitted for approval' });
+    if (q.approval?.status === 'Pending') q.history.push({ at:q.issued, by:q.preparedById, text: q.approval.kind === 'margin' ? 'Submitted for approval: CEO exception approval required (margin under 15% or GP under $500)' : 'Submitted for approval' });
     if (q.approval?.status === 'Approved') q.history.push({ at:q.approval.decidedAt, by:q.approval.by, text:'Approved: ready to send' });
     if (['Sent','Accepted','Declined'].includes(q.status)) { q.sentAt = q.sentAt || q.issued; q.history.push({ at:q.issued, by:q.ownerId, text:`Sent to ${OP.contact(OP.rfq(q.rfqId)?.contactId)?.name || 'customer'}` }); }
     if (q.status === 'Accepted') q.history.push({ at:q.acceptedAt || q.issued, by:q.ownerId, text:'Customer accepted the quote' });
@@ -442,8 +442,8 @@ function pane(rp, q, r){
       ? `<div class="qt-banner bad">${I('x',17)}<div><b>Approval rejected by ${esc(userName(q.approval.by))}</b><span>${q.approval.reason ? `Why? ${esc(apWhy(q.approval))}` : `“${esc(q.approval.note)}”`}. Change the prices, then submit it for approval again.</span></div></div>`
       : `<div class="qt-banner">${I('clock',17)}<div><b>Approval required before this quote can go out</b><span>Submit it for approval when it's ready. Sales can send or download it only once it has been approved.</span></div></div>`) : '',
     pending ? (() => { const exc = isException(q), can = canApproveQ(q);
-      return `<div class="qt-call warn">${I('clock',16)}<div><b>${exc ? 'CEO exception approval required.' : 'Pending approval · Head of Commercial.'}</b> ${exc ? `Overall ${t0.reason || `margin ${pct(t0.margin)}, GP ${fm(t0.profit, w.currency)}`} (exception threshold: margin ≤ ${MARGIN_MIN*100}% or GP ≤ $${GP_MIN_USD}).` : `Overall margin ${pct(t0.margin)}, GP ${fm(t0.profit, w.currency)}.`} Submitted by ${esc(userName(q.approval.requestedBy))} on ${OP.fmt.dateTime(q.approval.at)}.
-        <div class="row-tight qt-call-a">${can ? B('qt-approve', exc ? 'Approve exception' : 'Approve', 'dark', 'check', true) + B('qt-reject','Reject','danger-outline','x', true) : `<span class="qt-wait">${I('user',14)}${exc ? `Waiting on CEO — exception: ${esc(t0.reason || 'margin ≤ 15% or GP ≤ $500')}` : 'Waiting on Head of Commercial'}${exc && canBuild() ? ' · or set the status back to Draft and re-price' : ''}</span>`}</div></div></div>`; })() : '',
+      return `<div class="qt-call warn">${I('clock',16)}<div><b>${exc ? 'CEO exception approval required.' : 'Pending approval · Head of Commercial.'}</b> ${exc ? `Overall ${t0.reason || `margin ${pct(t0.margin)}, GP ${fm(t0.profit, w.currency)}`} (exception threshold: margin under ${MARGIN_MIN*100}% or GP under $${GP_MIN_USD}).` : `Overall margin ${pct(t0.margin)}, GP ${fm(t0.profit, w.currency)}.`} Submitted by ${esc(userName(q.approval.requestedBy))} on ${OP.fmt.dateTime(q.approval.at)}.
+        <div class="row-tight qt-call-a">${can ? B('qt-approve', exc ? 'Approve exception' : 'Approve', 'dark', 'check', true) + B('qt-reject','Reject','danger-outline','x', true) : `<span class="qt-wait">${I('user',14)}${exc ? `Waiting on CEO — exception: ${esc(t0.reason || 'margin under 15% or GP under $500')}` : 'Waiting on Head of Commercial'}${exc && canBuild() ? ' · or set the status back to Draft and re-price' : ''}</span>`}</div></div></div>`; })() : '',
     !isNew && q.approval?.status === 'Approved' && ['Ready','Sent','Accepted'].includes(q.status) ? `<div class="qt-call info">${I('shield',16)}<div>${q.approval.kind === 'margin' ? 'Exception approved' : 'Approved'} by <b>${esc(userName(q.approval.by))}</b> on ${OP.fmt.dateTime(q.approval.decidedAt)}${q.approval.reason ? `. Why? ${esc(apWhy(q.approval))}` : q.approval.note?`: “${esc(q.approval.note)}”`:''}.${q.status === 'Ready' && !OP.can('quotes.send') ? ' Waiting on Sales to send it.' : ''}</div></div>` : '',
     !isNew && q.status === 'Declined' ? `<div class="qt-call bad">${I('thumbDown',16)}<div><b>Declined${q.declineReason?`: ${esc(q.declineReason)}`:''}.</b> ${esc(q.declineNote||'')}</div></div>` : '',
     lp ? `<div class="qt-call bad">${I('clock',16)}<div><b>Validity ended ${OP.fmt.dateLong(validUntil(q))}.</b> The customer can no longer accept this quote.
@@ -776,7 +776,7 @@ function submitApproval(q, after){
   const unset = q.charges.find(c => !(+c.sell > 0)); if (unset) return OP.toast(`Set a margin or sell price for ${unset.section} · ${unset.carrier ? unset.carrier + ' ' + String(unset.route||'').replace(/\s/g,'') : unset.desc}`, 'error');
   const t = totals(q);
   OP.confirm({ title:`Submit ${q.id} for approval?`, confirmLabel:'Submit For Approval',
-    message: t.below ? `This quote needs <b>CEO exception approval</b>: ${esc(t.reason)} (exception threshold: margin ≤ ${MARGIN_MIN*100}% or GP ≤ $${GP_MIN_USD}). It goes to the CEO only.`
+    message: t.below ? `This quote needs <b>CEO exception approval</b>: ${esc(t.reason)} (exception threshold: margin under ${MARGIN_MIN*100}% or GP under $${GP_MIN_USD}). It goes to the CEO only.`
       : `This goes to the <b>Head of Commercial</b> for approval. Overall margin ${pct(t.margin)}, GP ${fm(t.profit, q.currency)}.`,
     onConfirm: () => { submitInternal(q); if (after) after();
       done(q, q.approval.kind === 'margin' ? `${q.id} submitted to the CEO for exception approval (${t.reason})` : `${q.id} submitted to the Head of Commercial for approval`); } });
@@ -918,7 +918,7 @@ function approvalModal(q, approve){
   const mq = !approve && !exc ? AP_Q.sendBack : approve && exc ? AP_Q.belowFloor : null;
   let getAns = () => null;
   OP.modal({ title: approve ? (exc ? `Approve exception for ${q.id}?` : `Approve ${q.id}?`) : `Reject ${q.id}?`,
-    sub: `Overall margin ${pct(t.margin)} · GP ${fm(t.profit,q.currency)}${q.currency !== 'USD' ? ` (≈ ${fm(t.gpUsd,'USD')})` : ''} on ${fm(t.total,q.currency)}${exc ? ` · exception: ${t.reason || 'margin ≤ 15% or GP ≤ $500'}` : ''}`,
+    sub: `Overall margin ${pct(t.margin)} · GP ${fm(t.profit,q.currency)}${q.currency !== 'USD' ? ` (≈ ${fm(t.gpUsd,'USD')})` : ''} on ${fm(t.total,q.currency)}${exc ? ` · exception: ${t.reason || 'margin under 15% or GP under $500'}` : ''}`,
     body: mq ? qtMqHtml(mq, 'qt-apq') : `<div class="field"><label for="ap-n">${approve?'Note':'Reason'} ${approve?'':'<span class="req">*</span>'}</label><textarea class="textarea" id="ap-n" placeholder="${approve?'Optional':'What should change before it is resubmitted?'}"></textarea><span class="err-msg" hidden>Give a reason so the pricing team knows what to change.</span></div>`,
     onOpen(ov){ if (mq) getAns = qtMqBind(ov, 'qt-apq', ov.querySelector('#qt-ap-go')); },
     actions:[{label:'Cancel'},{label: approve ? (exc ? 'Approve exception' : 'Approve quote') : 'Reject quote', kind: approve ? 'dark' : 'danger', id:'qt-ap-go', onClick:(close, root) => {

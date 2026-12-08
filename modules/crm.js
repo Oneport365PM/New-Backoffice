@@ -366,7 +366,7 @@ function moveDeal(id, target) {
   if (!x || (target === x.stage && target !== 'closed') || (target === 'closed' && x.stage === 'closed')) return;
   if (!canEdit()) return OP.toast("Your role can't move deals", 'error');
   if (target === 'closed') return closeDealModal(id);
-  if ((REV[x.id] || {}).status === 'returned' && LATER.includes(target) && !isBack(x, target)) return OP.toast(`Finance rejected the customer on ${x.id}. This deal can't move to ${stageLabel(target)}.`, 'error');
+  if ((REV[x.id] || {}).status === 'returned' && LATER.includes(target) && !isBack(x, target)) return OP.toast(`Finance disqualified the customer on ${x.id}. This deal can't move to ${stageLabel(target)}.`, 'error');
   if (needsKyc(x, target)) {
     if ((REV[x.id] || {}).status === 'pending') return OP.toast(`${x.id} is with Finance. It can move to ${stageLabel(target)} once Finance clears it.`, 'error');
     return sendFinanceModal(id, { stage: target });
@@ -1161,7 +1161,7 @@ function sendFinanceModal(dealId, pending = {}) {
   /* one request per deal: Sales can only send again when Finance asked for more information */
   if (r.status === 'pending') return OP.toast(`${x.id} is already with Finance.`, 'error');
   if (r.status === 'cleared') return OP.toast(`Finance already approved ${x.id}.`, 'error');
-  if (r.status === 'returned') return OP.toast(`Finance rejected the customer on ${x.id}. It can't be sent again.`, 'error');
+  if (r.status === 'returned') return OP.toast(`Finance disqualified the customer on ${x.id}. It can't be sent again.`, 'error');
   const onFile = companyDocs(x.companyId).docs;
   const up = Object.fromEntries(onFile.map(d => [d.did, { name: d.name, size: d.size, type: d.type, url: d.url, onFile: true, dealId: d.dealId, at: d.at, by: d.by }]));
   const cust = customerType(x), target = pending.stage || 'qualified';
@@ -1388,7 +1388,7 @@ function checklistPanel(x, r, ro) {
       </div>`; }).join('')}</div>
     <div class="crm-err" id="k-err"></div>
     <div class="crm-ckf">
-      <button class="btn btn-danger-outline btn-sm" id="k-ret">Reject</button>
+      <button class="btn btn-danger-outline btn-sm" id="k-ret">Disqualify</button>
       <button class="btn btn-outline btn-sm" id="k-info">Need more info</button><span class="spacer"></span>
       <button class="btn btn-dark" id="k-next">${OP.icon('check', 16)}Approve: set tier</button>
     </div>`;
@@ -1434,11 +1434,11 @@ function bindChecklist(root, x, r) {
       ? { q: "What's missing?", opts: ['Company documents (CAC / TIN)', 'Shipment details', 'Others'] }
       : { q: 'Why?', opts: ['Failed KYC', 'Poor credit history', 'Outstanding balance', 'Others'] };
     let get = () => null;
-    OP.modal({ title: kind === 'info' ? 'Need more information' : 'Reject this customer', sub: `${x.name} · ${x.id}`,
+    OP.modal({ title: kind === 'info' ? 'Need more information' : 'Disqualify this customer', sub: `${x.name} · ${x.id}`,
       body: `${mqHtml(mq, 'k-dq', kind === 'info' ? "Tell sales what's missing" : 'Give the reason')}
-        ${kind === 'info' ? '' : '<p class="crm-hint">Rejecting is final for this deal. It can\'t be sent to Finance again.</p>'}`,
+        ${kind === 'info' ? '' : '<p class="crm-hint">Disqualifying is final for this deal. It can\'t be sent to Finance again.</p>'}`,
       onOpen(ov) { get = mqBind(ov, 'k-dq', ov.querySelector('#k-dgo')); },
-      actions: [{ label: 'Cancel' }, { label: kind === 'info' ? 'Send back to sales' : 'Reject', kind: kind === 'info' ? 'dark' : 'danger', id: 'k-dgo', onClick: (close, m) => {
+      actions: [{ label: 'Cancel' }, { label: kind === 'info' ? 'Send back to sales' : 'Disqualify', kind: kind === 'info' ? 'dark' : 'danger', id: 'k-dgo', onClick: (close, m) => {
         const ans = get(); if (!ans) return false;
         const text = ans.a;
         if (kind === 'info') {
@@ -1448,9 +1448,9 @@ function bindChecklist(root, x, r) {
           OP.toast(`Sent back to ${uname(x.ownerId)} for more information`);
         } else {
           Object.assign(r, { status: 'returned', comment: text, rejectPick: ans.pick, reviewedBy: D.currentUserId, reviewedAt: nowIso() });
-          addHistory(x.id, { t: 'Finance rejected the customer', tag: 'Disqualified', tagCls: 'bad', comment: `Why? ${text}` });
-          OP.notify({ text: `Finance rejected ${x.name} (${x.id}): ${text}`, href: OP.link('crm', 'deal', x.id) });
-          OP.toast(`${x.name} rejected. ${uname(x.ownerId)} notified`);
+          addHistory(x.id, { t: 'Finance disqualified the customer', tag: 'Disqualified', tagCls: 'bad', comment: `Why? ${text}` });
+          OP.notify({ text: `Finance disqualified ${x.name} (${x.id}): ${text}`, href: OP.link('crm', 'deal', x.id) });
+          OP.toast(`${x.name} disqualified. ${uname(x.ownerId)} notified`);
         }
         emitDeal(x.id); close(); OP.refresh(); OP._renderRail && OP._renderRail();
       } }] });
