@@ -195,8 +195,10 @@ function addHistory(id, ev) { hist(id).unshift(Object.assign({ at: nowIso(), by:
 const readyForQ = id => { const r = REV[id]; return !!r && r.status === 'cleared' && !r.used; };
 const LATER = ['qualified', 'quote', 'won'];
 /* Finance gate: only a forward move from Prospect/Contacted to Qualified or beyond, and only if Finance has never cleared this deal */
+const isBack = (x, target) => { const o = STAGES.map(s => s.key); return o.indexOf(target) > -1 && o.indexOf(target) < o.indexOf(x.stage); };
 function needsKyc(x, target) {
   if ((REV[x.id] || {}).status === 'cleared') return false;   /* Finance approval is final for the deal */
+  if (isBack(x, target)) return false;                         /* moving back is always allowed (§6) */
   if (target === 'qualified') return (x.stage !== 'qualified') && !readyForQ(x.id);
   return LATER.includes(target) && (REV[x.id] || {}).status !== 'cleared' && ['prospect', 'contacted'].includes(x.stage);
 }
@@ -297,10 +299,13 @@ const fromTo = (x, toLabel) => `<div class="crm-fromto"><span class="crm-ft-lbl"
    must be filled in; the Move button stays disabled until a reason is picked. The answer is saved in the deal history. */
 const MOVE_Q = {
   'prospect>contacted': { q: 'How did we make contact?', opts: ['Call answered', 'Email / WhatsApp reply', 'Meeting held', 'Customer contacted us', 'Referral', 'Others'] },
+  back: { q: 'Why is this deal moving back?', opts: ['Requirements changed', 'Details incomplete', 'Moved by mistake', 'Others'], other: 'Tell us why' },
   '>quote': { q: 'Quote type', opts: ['New RFQ', 'Revised quote', 'Re-quote after rate change', 'Others'], other: 'Describe the quote type' },
 };
 /* Confirm every stage change before committing it. onConfirm(comment) applies it. Cancel changes nothing. */
 function confirmStage(x, target, onConfirm, preComment = '') {
+  /* moving back a stage (§6), including reopening a closed deal: always allowed, with a reason */
+  if (isBack(x, target)) return reasonMove(x, target, MOVE_Q.back, onConfirm, preComment);
   /* Quote Issued needs an RFQ on the deal (§3): without one the modal offers Request RFQ instead of moving */
   if (target === 'quote' && x.stage !== 'quote') {
     if (!dealRfqs(x).length) return noRfqModal(x);
@@ -361,7 +366,7 @@ function moveDeal(id, target) {
   if (!x || (target === x.stage && target !== 'closed') || (target === 'closed' && x.stage === 'closed')) return;
   if (!canEdit()) return OP.toast("Your role can't move deals", 'error');
   if (target === 'closed') return closeDealModal(id);
-  if ((REV[x.id] || {}).status === 'returned' && LATER.includes(target)) return OP.toast(`Finance rejected the customer on ${x.id}. This deal can't move to ${stageLabel(target)}.`, 'error');
+  if ((REV[x.id] || {}).status === 'returned' && LATER.includes(target) && !isBack(x, target)) return OP.toast(`Finance rejected the customer on ${x.id}. This deal can't move to ${stageLabel(target)}.`, 'error');
   if (needsKyc(x, target)) {
     if ((REV[x.id] || {}).status === 'pending') return OP.toast(`${x.id} is with Finance. It can move to ${stageLabel(target)} once Finance clears it.`, 'error');
     return sendFinanceModal(id, { stage: target });
