@@ -279,8 +279,15 @@ function applyStage(x, target, comment) {
   emitDeal(x.id);
 }
 const fromTo = (x, toLabel) => `<div class="crm-fromto"><span class="crm-ft-lbl">From</span>${stageChip(x)}${OP.icon('arrowRight', 16)}<span class="crm-ft-lbl">To</span>${OP.chip(toLabel, toLabel === 'Lost' ? 'red' : toLabel === 'Won' ? 'green' : 'dark')}</div>`;
+/* Stage-move questions (CRM stage moves: dropdowns, v3 8 Dec 2026). Pick one option; Others opens a text box that
+   must be filled in; the Move button stays disabled until a reason is picked. The answer is saved in the deal history. */
+const MOVE_Q = {
+  'prospect>contacted': { q: 'How did we make contact?', opts: ['Call answered', 'Email / WhatsApp reply', 'Meeting held', 'Customer contacted us', 'Referral', 'Others'] },
+};
 /* Confirm every stage change before committing it. onConfirm(comment) applies it. Cancel changes nothing. */
 function confirmStage(x, target, onConfirm, preComment = '') {
+  const mq = MOVE_Q[`${x.stage}>${target}`];
+  if (mq) return reasonMove(x, target, mq, onConfirm, preComment);
   OP.modal({
     title: `Move ${x.id} to ${stageLabel(target)}?`, sub: x.name,
     body: `${fromTo(x, stageLabel(target))}
@@ -288,6 +295,34 @@ function confirmStage(x, target, onConfirm, preComment = '') {
     actions: [{ label: 'Cancel' }, { label: 'Move deal', kind: 'primary', id: 'cs-go', onClick: (close, r) => {
       const cm = r.querySelector('#cs-c').value.trim() || undefined;
       close(); onConfirm(cm);
+    } }],
+  });
+}
+function reasonMove(x, target, mq, onConfirm, preComment) {
+  OP.modal({
+    title: `Move ${x.id} to ${stageLabel(target)}?`, sub: x.name,
+    body: `${fromTo(x, stageLabel(target))}
+      <fieldset class="crm-mq"><legend>${E(mq.q)} <span class="req">*</span></legend>
+        <div class="crm-mq-opts" role="radiogroup">${mq.opts.map(o => `<label class="crm-mq-opt"><input type="radio" name="crm-mq" value="${E(o)}"><span>${E(o)}</span></label>`).join('')}</div>
+        <div class="field crm-mq-other" hidden><label for="crm-mq-t">Tell us how <span class="req">*</span></label><textarea class="textarea" id="crm-mq-t" rows="3" placeholder="Type the answer"></textarea></div>
+      </fieldset>`,
+    onOpen(ov) {
+      const go = ov.querySelector('#cs-go'), other = ov.querySelector('.crm-mq-other'), t = ov.querySelector('#crm-mq-t');
+      const sync = () => {
+        const v = (ov.querySelector('input[name=crm-mq]:checked') || {}).value;
+        other.hidden = v !== 'Others';
+        const ok = !!v && (v !== 'Others' || !!t.value.trim());
+        go.disabled = !ok; go.setAttribute('aria-disabled', String(!ok));
+      };
+      ov.querySelector('.crm-mq-opts').addEventListener('change', () => { sync(); if (!other.hidden) t.focus(); });
+      t.addEventListener('input', sync); sync();
+    },
+    actions: [{ label: 'Cancel' }, { label: 'Move deal', kind: 'primary', id: 'cs-go', onClick: (close, r) => {
+      const v = (r.querySelector('input[name=crm-mq]:checked') || {}).value, other = r.querySelector('#crm-mq-t').value.trim();
+      if (!v || (v === 'Others' && !other)) return false;
+      const ans = v === 'Others' ? other : v;
+      (x.stageReasons ||= {})[target] = { q: mq.q, a: ans, other: v === 'Others', at: nowIso(), by: D.currentUserId };
+      close(); onConfirm([`${mq.q} ${ans}`, preComment].filter(Boolean).join(' · '));
     } }],
   });
 }

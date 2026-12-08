@@ -352,3 +352,15 @@
 .crm-tier input:disabled{opacity:.6}
 @media (max-width:700px){.crm-tiers{grid-template-columns:1fr}}
 .crm-ckb .crm-kyc-sec+.crm-kyc-sec{margin-top:18px;padding-top:16px;border-top:1px dashed var(--line-2)}
+/* stage-move question (pick one; Others opens a required text box) */
+.crm-mq{border:0;margin:16px 0 0;padding:0;min-width:0}
+.crm-mq legend{font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:10px;padding:0}
+.crm-mq-opts{display:flex;flex-wrap:wrap;gap:8px}
+.crm-mq-opt{position:relative;cursor:pointer}
+.crm-mq-opt input{position:absolute;opacity:0;pointer-events:none}
+.crm-mq-opt span{display:inline-flex;align-items:center;min-height:36px;padding:6px 14px;border:1.5px solid var(--line-2);border-radius:999px;font-size:13px;font-weight:500;color:var(--ink-2);background:var(--surface)}
+.crm-mq-opt:hover span{border-color:var(--rail)}
+.crm-mq-opt input:checked+span{background:var(--rail);border-color:var(--rail);color:#fff;font-weight:600}
+.crm-mq-opt input:focus-visible+span{outline:2px solid var(--rail);outline-offset:2px}
+.crm-mq-other{margin-top:12px}
+.op-modal-foot .btn:disabled{opacity:.45;cursor:not-allowed}
