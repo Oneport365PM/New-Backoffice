@@ -776,6 +776,22 @@ table.tbl{width:100%;border-collapse:collapse}
 .sh-ok-card .crm-ok-id{font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--lime);margin-bottom:2px}
 .crm-wl{grid-template-columns:repeat(2,minmax(0,1fr))}
 .crm-wl .crm-opt{align-items:center}
+/* ---------- deal page (header + history feed | owner + linked records) ---------- */
+.crm-dp-head .crm-rh-id h1{font-size:24px}
+.crm-dp-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.crm-dp-sub{display:block;font-size:12px;font-weight:400;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.crm-dp-cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:20px;align-items:start}
+@media (max-width:980px){.crm-dp-cols{grid-template-columns:1fr}}
+.crm-dp-seg{height:38px;margin:0 0 16px}
+.crm-dp-seg button{font-size:13px;padding:0 14px}
+.crm-ev-act::before{background:var(--info);box-shadow:0 0 0 3px var(--info-soft)}
+.crm-ev-act .crm-act-row{margin-top:-4px}
+.crm-lr{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.crm-lr li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.crm-lr li:first-child{border-top:0;padding-top:0}
+.crm-lr-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.crm-lr-tx a{font-weight:600}
+.crm-lr-tx small{font-size:12px;color:var(--muted)}
 
 /* ===== module: rates ===== */
 /* Rates module — every selector scoped with rt- */
@@ -4064,70 +4080,85 @@ function companyContactModal(pre = {}, done) {
 }
 
 /* ======================= DEAL PAGE ======================= */
+/* Deal page: header (OP ID + 5 fields + actions) · left: deal history and activity in one feed ·
+   right: sales owner (change) and linked records (ID, created, status) */
+const dealUi = { feed: 'all' };
 function dealPage(root, x) {
-  OP.setCrumbs([{ label: 'CRM', href: '#crm' }, { label: x.name }]);
-  const co = coOf(x), ct = ctOf(x), r = REV[x.id];
-  const open = isOpen(x);
-  const rfqOk = OP.can('rfq.create');
+  OP.setCrumbs([{ label: 'CRM', href: '#crm' }, { label: x.id }]);
+  const ct = ctOf(x), open = isOpen(x);
   const canRfq = open && ['qualified', 'quote'].includes(x.stage);
-  /* Create RFQ only from Qualified onward (hidden in Prospect/Contacted), still gated by rfq.create */
-  const rfqBtn = !canRfq ? '' : `<button class="btn btn-primary" data-act="createRfq" data-id="${x.id}"${gate(rfqOk, "Your role can't create RFQs")}>${OP.icon('rfq', 18)} Create RFQ</button>`;
+  const rfqBtn = !canRfq ? '' : `<button class="btn btn-primary btn-sm" data-act="createRfq" data-id="${x.id}"${gate(OP.can('rfq.create'), "Your role can't create RFQs")}>${OP.icon('rfq', 16)} Create RFQ</button>`;
+  const cell = (k, v) => `<div class="crm-rh-cell"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  const owner = OP.user(x.ownerId) || {};
   root.innerHTML = `
     <a class="back" href="#crm">${OP.icon('arrowLeft', 16)} Back to pipeline</a>
-    <div class="card card-pad crm-deal-head">
-      <div class="crm-dh-main">
-        <div class="crm-dh-id tnum">${OP.icon('link', 14)} Deal ID <b>${x.id}</b></div>
-        <div class="crm-dh-title"><h1><a href="${OP.link('crm', 'company', x.companyId)}">${E(x.name)}</a></h1></div>
-        <div class="crm-dh-sub">${[ct.name, co.address, co.email].filter(Boolean).map(E).join(' · ') || '&nbsp;'}</div>
-        <div class="crm-dh-chips">${stageChip(x)}${reviewPill(x.id)}${clsChip(x.cls)}${x.product ? OP.chip(x.product, 'grey') : ''}</div>
+    <div class="card crm-rh crm-dp-head">
+      <div class="crm-rh-row">
+        <div class="crm-rh-id"><h1 class="tnum">${x.id}</h1>${stageChip(x)}${reviewPill(x.id)}</div>
+        <div class="crm-dp-acts">
+          ${rfqBtn}
+          ${open ? `<button class="btn btn-dark btn-sm" data-act="closeDeal" data-id="${x.id}"${gate(canEdit(), "Your role can't close deals")}>${OP.icon('flag', 15)} Close deal</button>` : ''}
+          <button class="btn btn-outline btn-sm" data-act="editDeal" data-id="${x.id}"${gate(canEdit(), "Your role can't edit deals")}>${OP.icon('edit', 15)} Edit</button>
+          <button class="btn btn-outline btn-sm btn-icon" data-act="dealMenu" data-id="${x.id}" aria-label="More actions">${OP.icon('more', 16)}</button>
+        </div>
       </div>
-      <div class="crm-dh-side">
-        <div class="crm-dh-amt tnum">${amtHtml(x.amount)}</div>
-        <div class="crm-dh-age">${open ? `Open ${-OP.fmt.daysFromToday(x.created)} days` : `Closed ${OP.fmt.date(x.closedAt)}`}</div>
-      </div>
-      <div class="crm-dh-acts">
-        ${rfqBtn}
-        ${open ? `<button class="btn btn-dark" data-act="closeDeal" data-id="${x.id}"${gate(canEdit(), "Your role can't close deals")}>${OP.icon('flag', 17)} Close deal</button>` : ''}
-        <button class="btn btn-outline" data-act="editDeal" data-id="${x.id}"${gate(canEdit(), "Your role can't edit deals")}>${OP.icon('edit', 17)} Edit</button>
-        <button class="btn btn-outline btn-icon crm-more" data-act="dealMenu" data-id="${x.id}" aria-label="More actions">${OP.icon('more', 18)}</button>
+      <div class="crm-rh-strip">
+        ${cell('Company name', `<a class="link" href="${OP.link('crm', 'company', x.companyId)}">${E(x.name)}</a>`)}
+        ${cell('Contact', ct.name ? `${E(ct.name)}${ct.title ? `<small class="crm-dp-sub">${E(ct.title)}</small>` : ''}` : '<span class="muted">Not set</span>')}
+        ${cell('Product', E(x.product || '—'))}
+        ${cell('Deal amount', `<span class="gold tnum">${amtHtml(x.amount)}</span>`)}
+        ${cell('Class', clsChip(x.cls))}
       </div>
     </div>
-    <div class="crm-grid2">
-      <div class="stack">
-        <div class="card card-pad">
-          <div class="card-title">Deal information</div>
-          <div class="kv c2">
-            <div><div class="k">Deal</div><div class="v tnum">${x.id}</div></div>
-            <div><div class="k">Deal amount</div><div class="v tnum"><span class="gold">${amtHtml(x.amount)}</span></div></div>
-            <div class="crm-full"><div class="k">Company</div><div class="v"><a class="link" href="${OP.link('crm', 'company', x.companyId)}">${E(x.name)}</a></div></div>
-            <div class="crm-full"><div class="k">Contact</div><div class="v">${E(ct.name || 'Not set')}</div>${ct.name ? `<div class="t-sub crm-k-sub">${[ct.title, ct.phone, ct.email].filter(Boolean).map(E).join(' · ')}</div>` : ''}</div>
-            <div><div class="k">Date created</div><div class="v tnum">${OP.fmt.date(x.created)}</div></div>
-            <div><div class="k">Product</div><div class="v">${E(x.product || '—')}</div></div>
-            <div><div class="k">Source</div><div class="v">${E(x.source || '—')}</div></div>
-            <div><div class="k">Class</div><div class="v">${clsChip(x.cls)}</div></div>
-            <div><div class="k">${r && r.status === 'cleared' ? 'Customer tier' : 'Payment basis requested'}</div><div class="v">${r && r.status === 'cleared' && r.a && r.a.tier ? E(tierName(r.a.tier)) : basisOf(r) ? E(basisName(basisOf(r))) : E(co.creditTerms || '—')}</div></div>
-            ${x.route ? `<div><div class="k">Route</div><div class="v">${E(x.route)}</div></div>` : ''}
-            ${x.commodity ? `<div><div class="k">Commodity</div><div class="v">${E(x.commodity)}</div></div>` : ''}
-            ${x.volume ? `<div><div class="k">Volume</div><div class="v">${E(x.volume)}</div></div>` : ''}
-            ${x.outcome === 'lost' ? `<div><div class="k">Lost reason</div><div class="v red">${E(x.lostReason || '—')}</div></div>` : ''}
-            <div class="crm-full"><div class="k">Sales owner</div><div class="crm-owner">${OP.avatar(x.ownerId, 'av-md')}<div><b>${E(uname(x.ownerId))}</b><small>${E((OP.user(x.ownerId) || {}).role || '')}</small></div></div></div>
-            <div class="crm-full"><div class="k">Note</div><div class="crm-note">${E(x.note || x.lostNote || 'No notes on this deal yet.')}</div></div>
-          </div>
-        </div>
-        ${linkedCard(x)}
-        ${financeTracker(x)}
+    <div class="crm-dp-cols">
+      <div class="card card-pad crm-dp-feed">
+        <div class="crm-card-h"><div class="card-title">Deal history</div>
+          <button class="btn btn-outline btn-sm" data-act="addActivity" data-id="${x.id}"${gate(canEdit(), "Your role can't log activities")}>${OP.icon('plus', 15)} Add activity</button></div>
+        <div class="seg light crm-dp-seg" role="tablist">${[['all', 'All'], ['history', 'History'], ['activity', 'Activities']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${dealUi.feed === k}" class="${dealUi.feed === k ? 'on' : ''}" data-act="dealFeed" data-k="${k}" data-id="${x.id}">${l}</button>`).join('')}</div>
+        ${feedHtml(x)}
       </div>
       <div class="stack">
         <div class="card card-pad">
-          <div class="crm-card-h"><div class="card-title">Activity logs</div><button class="btn btn-outline btn-sm" data-act="addActivity" data-id="${x.id}"${gate(canEdit(), "Your role can't log activities")}>${OP.icon('plus', 15)} Add activity</button></div>
-          ${activityRows(D.activities.filter(a => a.dealId === x.id))}
+          <div class="crm-card-h"><div class="card-title">Sales owner</div>
+            <button class="btn btn-ghost btn-sm btn-icon" data-act="reassign" data-id="${x.id}" aria-label="Change sales owner" title="Change sales owner"${gate(canReassign(x), `Only ${uname(x.ownerId)} or a sales manager can change the owner`)}>${OP.icon('edit', 16)}</button></div>
+          <div class="crm-owner">${OP.avatar(x.ownerId, 'av-md')}<div><b>${E(uname(x.ownerId))}</b><small>${E(owner.title || owner.role || '')}</small></div></div>
         </div>
-        <div class="card card-pad">
-          <div class="card-title">Deal history</div>
-          ${historyHtml(x)}
-        </div>
+        ${linkedList(x)}
       </div>
     </div>`;
+}
+ACT.dealFeed = d => { dealUi.feed = d.k; OP.refresh(); };
+ACT.reassign = d => { const x = OP.deal(d.id); if (x) reassignModal(x); };
+/* one feed: deal history events and logged activities, newest first */
+function feedHtml(x) {
+  const ev = hist(x.id).map(e => ({ kind: 'h', at: e.at, e })).concat([{ kind: 'h', at: x.created + 'T09:00', e: { t: 'Deal created', at: x.created + 'T09:00', created: true, by: x.ownerId } }]);
+  const acts = D.activities.filter(a => a.dealId === x.id).map(a => ({ kind: 'a', at: `${a.date}T${a.time || '09:00'}`, a }));
+  const list = (dealUi.feed === 'history' ? ev : dealUi.feed === 'activity' ? acts : ev.concat(acts)).sort((p, q) => String(q.at).localeCompare(String(p.at)));
+  if (!list.length) return `<div class="crm-empty-box">${dealUi.feed === 'activity' ? 'No meetings or calls logged yet.' : 'Nothing yet.'}</div>`;
+  const icon = a => a.meetingType === 'Call' ? 'phone' : a.meetingType === 'Email' ? 'mail' : a.meetingType === 'In-Person Meeting' ? 'users' : 'message';
+  return `<ol class="crm-hist">${list.map(it => it.kind === 'h' ? `<li class="crm-ev">
+      <div class="crm-ev-r"><b>${linkify(it.e.t)}</b>${it.e.tag ? `<span class="crm-tag ${it.e.tagCls ? 'crm-tag-' + it.e.tagCls : ''}">${E(it.e.tag)}</span>` : ''}</div>
+      <div class="crm-ev-meta">${it.e.created ? `${E(uname(it.e.by))} · ${OP.fmt.dateLong(it.e.at)}` : when(it.e.at, it.e.by)}</div>
+      ${it.e.comment ? `<div class="crm-ev-cm">${linkify(it.e.comment)}</div>` : ''}</li>`
+    : `<li class="crm-ev crm-ev-act"><button type="button" class="crm-act-row" data-act="editActivity" data-aid="${it.a.id}">
+      <span class="crm-act-ico">${OP.icon(icon(it.a), 16)}</span>
+      <span class="crm-act-tx"><b>${E(it.a.description || it.a.subject)}</b><small>${OP.fmt.dateLong(it.a.date)}${it.a.time ? ' · ' + E(fmtTime(it.a.time)) : ''} · ${E(it.a.meetingType)}${it.a.product ? ' · ' + E(it.a.product) : ''}</small></span>
+      ${OP.chip(ACT_STATUS[it.a.status][0], ACT_STATUS[it.a.status][1])}</button></li>`).join('')}</ol>`;
+}
+/* linked records: RFQs, quotes and shipments for the deal · ID (link) · created · status */
+function linkedList(x) {
+  const rows = [
+    ...dealRfqs(x).map(r => ({ ic: 'rfq', cls: 'crm-ico-r', id: r.id, href: OP.link('rfq', r.id), at: r.created, st: OP.chip(r.status, RFQ_KIND[r.status] || 'grey') })),
+    ...dealQuotes(x).map(q => ({ ic: 'quote', cls: 'crm-ico-q', id: q.id, href: OP.link('quotes', q.id), at: q.createdAt || q.issued, st: OP.chip(q.status, Q_KIND[q.status] || 'grey') })),
+    ...dealShipments(x).map(s => ({ ic: 'ship', cls: 'crm-ico-s', id: s.id, href: OP.link('shipments', s.id), at: s.created, st: OP.chip(s.status, SH_KIND[s.status] || 'grey') })),
+  ];
+  const ts = v => !v ? '—' : String(v).length > 10 ? OP.fmt.dateTime(v) : OP.fmt.dateLong(v);
+  return `<div class="card card-pad">
+    <div class="card-title">Linked records</div>
+    ${rows.length ? `<ul class="crm-lr">${rows.map(r => `<li><span class="crm-node-ico ${r.cls}">${OP.icon(r.ic, 15)}</span>
+        <div class="crm-lr-tx"><a class="link tnum" href="${r.href}">${r.id}</a><small>Created ${E(ts(r.at))}</small></div>${r.st}</li>`).join('')}</ul>`
+      : `<div class="crm-empty-box">${isOpen(x) && ['qualified', 'quote'].includes(x.stage) ? 'No RFQ yet. Use Create RFQ to get this deal priced.' : 'No RFQ, quote or shipment linked to this deal yet.'}</div>`}
+  </div>`;
 }
 function activityRows(list) {
   list = list.slice().sort((a, b) => b.date.localeCompare(a.date));
