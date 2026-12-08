@@ -321,16 +321,20 @@ const surveyLink = s => OP.link('survey', tokenFor(s));
 const byToken = t => (D.shipments || []).find(s => s.survey && s.survey.token && s.survey.token === t);
 
 function renderSurveyPage(el, parts){
-  const token = parts && parts[0], s = token && byToken(token), v = s && s.survey;
+  /* #survey--preview: the customer page with a sample delivered shipment, for showing the page; nothing is saved */
+  const preview = parts && parts[0] === 'preview';
+  const sample = () => (D.shipments || []).find(x => x.status === 'Delivered') || (D.shipments || [])[0];
+  const token = parts && parts[0], s = preview ? sample() : token && byToken(token), v = preview ? {} : s && s.survey;
   OP.setCrumbs([{ label:'Shipment feedback' }]);
   const page = OP.h('<div class="svp" role="main"></div>'); el.append(page);
+  if (preview) page.classList.add('svp-is-preview');
   const shell = inner => `<header class="svp-top"><div class="svp-top-in">${OP.logo(34)}<span>Customer feedback</span></div></header>
     <div class="svp-wrap">${inner}<footer class="svp-foot">OnePort 365</footer></div>`;
   const notice = (ic, cls, t, p) => shell(`<section class="svp-card svp-note"><div class="svp-note-ic ${cls}">${OP.icon(ic, 26, 2.4)}</div><h1>${esc(t)}</h1><p>${esc(p)}</p></section>`);
   if (!s) { page.innerHTML = notice('alert', 'bad', "This survey link isn't valid", 'Check that you opened the full link from our email, or contact your OnePort 365 account manager.'); return; }
   if (v.respondedAt) { page.innerHTML = notice('check', 'ok', 'Thank you for your feedback', `We've already received your answers for shipment ${s.id}.`); return; }
   if (v.status === 'Closed') { page.innerHTML = notice('clock', 'muted', 'This survey has closed', `The survey for shipment ${s.id} closed on ${dLong(v.closedAt || v.closesAt)}.`); return; }
-  if (!v.openedAt){ v.openedAt = now(); log(s, 'Customer opened the survey link'); OP.queueSave && OP.queueSave(); }
+  if (!preview && !v.openedAt){ v.openedAt = now(); log(s, 'Customer opened the survey link'); OP.queueSave && OP.queueSave(); }
   const st = { overall:null, aspects:{}, comments:'' }, started = now();
   const del = dLong(s.actualDeliveryDate || v.sentAt);
   const q = (n, t, body, req = true) => `<div class="svp-q" data-q="${n}"><div class="svp-qt"><span class="svp-qn">${n}</span>${t}${req ? ' <span class="req">*</span>' : ''}</div>${body}<div class="svp-qerr" hidden></div></div>`;
@@ -361,9 +365,9 @@ function renderSurveyPage(el, parts){
     const left = ASPECTS.filter(a => !st.aspects[a]); if (left.length){ setErr(4, `Rate ${left.join(', ')}.`); miss.push(4); }
     if (!st.comments){ setErr(5, 'Enter your comments.'); miss.push(5); }
     if (miss.length){ form.querySelector(`[data-q="${miss[0]}"]`).scrollIntoView({ block:'center', behavior:'smooth' }); return; }
-    const fresh = byToken(token);
-    if (!fresh || fresh.survey.respondedAt || fresh.survey.status === 'Closed') return renderAgain();
-    record(fresh, st, started, true);
+    const fresh = preview ? null : byToken(token);
+    if (!preview && (!fresh || fresh.survey.respondedAt || fresh.survey.status === 'Closed')) return renderAgain();
+    if (!preview) record(fresh, st, started, true);
     page.innerHTML = shell(`<section class="svp-card svp-note"><div class="svp-note-ic ok">${OP.icon('check', 26, 2.6)}</div><h1>Thank you for your feedback</h1>
       <p>Your answers go straight to our Customer Success and Operations teams and help us serve you better.</p></section>`);
     window.scrollTo(0, 0);
