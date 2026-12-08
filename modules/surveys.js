@@ -167,7 +167,7 @@ function openEmail(s, kind){
 function openForm(s){
   const v = s.survey;
   if (!v || !['Sent','Reminded'].includes(v.status)) return OP.toast(v && v.status === 'Responded' ? 'This survey has already been answered' : v && v.status === 'Closed' ? 'This survey is closed' : 'No open survey for this shipment', 'error');
-  const st = { overall:null, aspects:{}, comments:'' }, started = now();
+  const st = { fullName:'', overall:null, aspects:{}, comments:'' }, started = now();
   const body = () => `<div class="sv-form">
     <div class="sv-q"><div class="sv-qt">1. Customer name</div><div class="sv-pre">${esc(s.customer)}<em>Pre-filled</em></div></div>
     <div class="sv-q"><div class="sv-qt">2. Shipment reference</div><div class="sv-pre">${esc(s.id)}<em>Pre-filled</em></div></div>
@@ -196,7 +196,7 @@ function record(s, st, started, auto){
   const v = s.survey, at = now();
   if (v.respondedAt || D.surveyResponses.some(r => r.shipmentId === s.id)) return;   // one response per shipment
   const id = (D.surveyResponses.reduce((m, r) => Math.max(m, +r.n || 0), 0) || 0) + 1;
-  const row = { id: 'SR-' + s.id, n: id, startTime: started, completionTime: at, email: v.to.email, name: v.to.name, shipmentId: s.id, customer: s.customer,
+  const row = { id: 'SR-' + s.id, n: id, startTime: started, completionTime: at, email: v.to.email, name: st.fullName || v.to.name, shipmentId: s.id, customer: s.customer,
     overall: st.overall, aspects: { ...st.aspects }, comments: st.comments };
   D.surveyResponses.push(row);
   Object.assign(v, { status:'Responded', respondedAt: at, responseId: row.id });
@@ -205,13 +205,14 @@ function record(s, st, started, auto){
   log(s, `Response notification emailed to ${ccText(s)} · Postmark message ${msgId()}`);
   OP.notify({ text:`Survey filled: ${s.id} (${s.customer}) · overall ${st.overall}/5. For ${ccText(s)}.`, href: OP.link('shipments', s.id) });
   OP.queueSave && OP.queueSave(); OP.emit('data', { type:'shipment', id: s.id });
-  if (!auto) OP.toast(`Response from ${v.to.name} recorded`);
+  if (!auto) OP.toast(`Response from ${row.name} recorded`);
   rerender();
 }
 function openResponse(s){
   const r = D.surveyResponses.find(x => x.id === (s.survey && s.survey.responseId)); if (!r) return;
   OP.modal({ title:`Survey response · ${r.id}`, sub:`${r.name} · ${s.customer} · ${dTime(r.completionTime)}`, size:'wide',
     body:`<div class="sv-ans">
+      <div class="sv-ans-q">Full name</div><div class="sv-ans-a">${esc(r.name)}</div>
       <div class="sv-ans-q">Customer name</div><div class="sv-ans-a">${esc(r.customer)}</div>
       <div class="sv-ans-q">Shipment reference</div><div class="sv-ans-a">${esc(r.shipmentId)}</div>
       <div class="sv-ans-q">${esc(Q_OVERALL)}</div><div class="sv-ans-a"><b>${r.overall}</b> / 5</div>
@@ -339,31 +340,33 @@ function renderSurveyPage(el, parts){
   const del = dLong(s.actualDeliveryDate || v.sentAt);
   const q = (n, t, body, req = true) => `<div class="svp-q" data-q="${n}"><div class="svp-qt"><span class="svp-qn">${n}</span>${t}${req ? ' <span class="req">*</span>' : ''}</div>${body}<div class="svp-qerr" hidden></div></div>`;
   page.innerHTML = shell(`<section class="svp-card">
-      <div class="svp-intro"><h1>How did we do?</h1>
+      <div class="svp-intro"><div class="svp-hello">Hello ${esc(s.customer)},</div><h1>How did we do?</h1>
         <p>Your shipment <b>${esc(s.id)}</b> (${esc(place(s.origin || s.pol))} → ${esc(place(s.destination || s.pod))}) was delivered on ${esc(del)}. We'd value your feedback on how we handled it. It only takes a few minutes.</p></div>
       <form class="svp-form" novalidate>
-        ${q(1, 'Customer name', `<div class="svp-ro">${esc(s.customer)}</div>`, false)}
-        ${q(2, 'Shipment reference', `<div class="svp-ro">${esc(s.id)}</div>`, false)}
-        ${q(3, esc(Q_OVERALL), `<div class="svp-rate" role="radiogroup" aria-label="Overall satisfaction from 1 to 5">${[1,2,3,4,5].map(n => `<label><input type="radio" name="svp-o" value="${n}"><span>${n}</span></label>`).join('')}</div>`)}
-        ${q(4, esc(Q_ASPECTS), `<div class="svp-asp">${ASPECTS.map((a, i) => `<div class="svp-asp-row"><div class="svp-asp-l">${esc(a)}</div>
+        ${q(1, 'Full Name', `<input class="input svp-in" id="svp-n" name="svp-n" autocomplete="name" placeholder="Enter your full name">`)}
+        ${q(2, esc(Q_OVERALL), `<div class="svp-rate" role="radiogroup" aria-label="Overall satisfaction from 1 to 5">${[1,2,3,4,5].map(n => `<label><input type="radio" name="svp-o" value="${n}"><span>${n}</span></label>`).join('')}</div>`)}
+        ${q(3, esc(Q_ASPECTS), `<div class="svp-asp">${ASPECTS.map((a, i) => `<div class="svp-asp-row"><div class="svp-asp-l">${esc(a)}</div>
             <div class="svp-chips" role="radiogroup" aria-label="${esc(a)}">${SCALE.map(c => `<label><input type="radio" name="svp-a${i}" value="${esc(c)}"><span>${esc(c)}</span></label>`).join('')}</div></div>`).join('')}</div>`)}
-        ${q(5, esc(Q_COMMENTS), `<textarea class="textarea svp-ta" id="svp-c" rows="4" placeholder="Enter your answer"></textarea>`)}
+        ${q(4, esc(Q_COMMENTS), `<textarea class="textarea svp-ta" id="svp-c" rows="4" placeholder="Enter your answer"></textarea>`)}
         <div class="svp-actions"><button type="submit" class="btn btn-primary svp-submit">Submit</button></div>
       </form></section>`);
   const form = page.querySelector('form');
   const setErr = (n, msg) => { const box = form.querySelector(`[data-q="${n}"]`), e = box.querySelector('.svp-qerr'); box.classList.toggle('bad', !!msg); e.hidden = !msg; e.textContent = msg || ''; };
   form.addEventListener('change', e => {
-    if (e.target.name === 'svp-o'){ st.overall = +e.target.value; setErr(3); }
-    const m = /^svp-a(\d)$/.exec(e.target.name || ''); if (m){ st.aspects[ASPECTS[+m[1]]] = e.target.value; if (ASPECTS.every(a => st.aspects[a])) setErr(4); }
+    if (e.target.name === 'svp-o'){ st.overall = +e.target.value; setErr(2); }
+    const m = /^svp-a(\d)$/.exec(e.target.name || ''); if (m){ st.aspects[ASPECTS[+m[1]]] = e.target.value; if (ASPECTS.every(a => st.aspects[a])) setErr(3); }
   });
-  form.querySelector('#svp-c').addEventListener('input', e => { if (e.target.value.trim()) setErr(5); });
+  form.querySelector('#svp-n').addEventListener('input', e => { if (e.target.value.trim()) setErr(1); });
+  form.querySelector('#svp-c').addEventListener('input', e => { if (e.target.value.trim()) setErr(4); });
   form.onsubmit = e => {
     e.preventDefault();
     st.comments = form.querySelector('#svp-c').value.trim();
+    st.fullName = form.querySelector('#svp-n').value.trim().replace(/\s+/g, ' ');
     const miss = [];
-    if (!st.overall){ setErr(3, 'Choose a score from 1 to 5.'); miss.push(3); }
-    const left = ASPECTS.filter(a => !st.aspects[a]); if (left.length){ setErr(4, `Rate ${left.join(', ')}.`); miss.push(4); }
-    if (!st.comments){ setErr(5, 'Enter your comments.'); miss.push(5); }
+    if (!st.fullName){ setErr(1, 'Enter your full name.'); miss.push(1); }
+    if (!st.overall){ setErr(2, 'Choose a score from 1 to 5.'); miss.push(2); }
+    const left = ASPECTS.filter(a => !st.aspects[a]); if (left.length){ setErr(3, `Rate ${left.join(', ')}.`); miss.push(3); }
+    if (!st.comments){ setErr(4, 'Enter your comments.'); miss.push(4); }
     if (miss.length){ form.querySelector(`[data-q="${miss[0]}"]`).scrollIntoView({ block:'center', behavior:'smooth' }); return; }
     const fresh = preview ? null : byToken(token);
     if (!preview && (!fresh || fresh.survey.respondedAt || fresh.survey.status === 'Closed')) return renderAgain();
