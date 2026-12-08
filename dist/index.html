@@ -4329,11 +4329,15 @@ function feedHtml(x) {
       ${OP.chip(ACT_STATUS[it.a.status][0], ACT_STATUS[it.a.status][1])}</button></li>`).join('')}</ol>`;
 }
 /* linked records: RFQs, quotes and shipments for the deal · ID (link) · created · status */
+/* what a deal links to depends on its stage: Prospect / Contacted → nothing · Qualified → RFQs ·
+   Quote Issued → RFQs + quotes · Won → RFQs + quotes + shipments · Lost → RFQs + quotes (if it got that far) */
+const LINKS_BY_STAGE = { prospect: [], contacted: [], qualified: ['rfq'], quote: ['rfq', 'quote'], won: ['rfq', 'quote', 'ship'], lost: ['rfq', 'quote'] };
 function linkedList(x) {
+  const show = LINKS_BY_STAGE[x.outcome || x.stage] || [];
   const rows = [
-    ...dealRfqs(x).map(r => ({ ic: 'rfq', cls: 'crm-ico-r', id: r.id, href: OP.link('rfq', r.id), at: r.created, st: OP.chip(r.status, RFQ_KIND[r.status] || 'grey') })),
-    ...dealQuotes(x).map(q => ({ ic: 'quote', cls: 'crm-ico-q', id: q.id, href: OP.link('quotes', q.id), at: q.createdAt || q.issued, st: OP.chip(q.status, Q_KIND[q.status] || 'grey') })),
-    ...dealShipments(x).map(s => ({ ic: 'ship', cls: 'crm-ico-s', id: s.id, href: OP.link('shipments', s.id), at: s.created, st: OP.chip(s.status, SH_KIND[s.status] || 'grey') })),
+    ...(!show.includes('rfq') ? [] : dealRfqs(x)).map(r => ({ ic: 'rfq', cls: 'crm-ico-r', id: r.id, href: OP.link('rfq', r.id), at: r.created, st: OP.chip(r.status, RFQ_KIND[r.status] || 'grey') })),
+    ...(!show.includes('quote') ? [] : dealQuotes(x)).map(q => ({ ic: 'quote', cls: 'crm-ico-q', id: q.id, href: OP.link('quotes', q.id), at: q.createdAt || q.issued, st: OP.chip(q.status, Q_KIND[q.status] || 'grey') })),
+    ...(!show.includes('ship') ? [] : dealShipments(x)).map(s => ({ ic: 'ship', cls: 'crm-ico-s', id: s.id, href: OP.link('shipments', s.id), at: s.created, st: OP.chip(s.status, SH_KIND[s.status] || 'grey') })),
   ];
   /* same style for every row: "16 Aug 2026, 10:00", or "19 Aug 2026" when only a date is stored */
   const ts = v => !v ? '—' : String(v).length > 10 ? OP.fmt.dateTime(v) : new Date(String(v).slice(0, 10) + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -4341,7 +4345,7 @@ function linkedList(x) {
     <div class="card-title">Linked records</div>
     ${rows.length ? `<ul class="crm-lr">${rows.map(r => `<li><span class="crm-node-ico ${r.cls}">${OP.icon(r.ic, 15)}</span>
         <div class="crm-lr-tx"><a class="link tnum" href="${r.href}">${r.id}</a><small>Created ${E(ts(r.at))}</small></div>${r.st}</li>`).join('')}</ul>`
-      : `<div class="crm-empty-box">${isOpen(x) && ['qualified', 'quote'].includes(x.stage) ? 'No RFQ yet. Use Create RFQ to get this deal priced.' : 'No RFQ, quote or shipment linked to this deal yet.'}</div>`}
+      : `<div class="crm-empty-box">${!show.length ? 'Linked records start once the deal is Qualified.' : x.outcome === 'lost' ? 'This deal was lost before an RFQ was raised.' : x.stage === 'qualified' ? 'No RFQ yet. Use Create RFQ to get this deal priced.' : 'No RFQ, quote or shipment linked to this deal yet.'}</div>`}
   </div>`;
 }
 function activityRows(list) {
