@@ -376,3 +376,5 @@
 .crm-limit-none .k{font-size:12px;color:var(--muted)}
 .crm-limit [data-q="limit"].crm-bad .input{border-color:var(--bad)}
 .sh-ok-card .crm-ok-id{font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--lime);margin-bottom:2px}
+.crm-wl{grid-template-columns:repeat(2,minmax(0,1fr))}
+.crm-wl .crm-opt{align-items:center}

@@ -26,7 +26,6 @@ const PRODUCTS = ['OneExport', 'OneImport', 'FreightSaver', 'VAAS', 'Auto Import
 const ACT_PRODUCTS = [...PRODUCTS, 'Other'];
 const MEETING_TYPES = ['Call', 'In-Person Meeting', 'Email', 'TBD'];
 const ACT_STATUS = { scheduled: ['Scheduled', 'blue'], completed: ['Completed', 'green'], cancelled: ['Cancelled', 'grey'] };
-const LOST_REASONS = ['Price', 'Credit terms', 'Transit time / service', 'Went with a competitor', 'No response from customer', 'Shipment cancelled', 'Other'];
 const MANAGER_ROLES = ['Sales Manager', 'Super Admin'];
 const SOURCES = ['Referral', 'Win-back', 'Outreach', 'Inbound'];
 
@@ -928,39 +927,50 @@ function reassignModal(x) {
 }
 
 /* ---------- close deal (won / lost with reason) ---------- */
+/* Closed: Won asks "Why did we win?" (§4), Lost asks "Why did we lose this deal?" (§5, any stage).
+   Pick one; Others opens a required text box; Move deal stays disabled until answered. Manual only. */
+const WIN_Q = { q: 'Why did we win?', opts: ['Price', 'Transit time', 'Service scope', 'Existing relationship', 'Payment terms', 'Others'], other: 'Tell us why' };
+const LOSS_Q = { q: 'Why did we lose this deal?', opts: ['Price too high', 'Lost to a competitor', 'Shipment cancelled', 'No response / quote expired', 'Failed qualification', "Can't serve route or cargo", 'Others'], other: 'Tell us why' };
 function closeDealModal(id, pre = {}) {
   const x = OP.deal(id);
   if (!canEdit()) return OP.toast("Your role can't close deals", 'error');
+  const grp = name => r => { const v = (r.querySelector(`input[name="${name}"]:checked`) || {}).value, t = r.querySelector(`#${name}-t`).value.trim(); return !v || (v === 'Others' && !t) ? null : { pick: v, a: v === 'Others' ? t : v, other: v === 'Others' }; };
+  const winAns = grp('cl-w'), lossAns = grp('cl-l');
   OP.modal({
     title: `Move ${x.id} to Closed?`, sub: `${x.name} · How did this deal end?`,
-    body: `<div id="cl-ft"></div><div class="crm-opts" style="margin-top:14px">
-      <label class="crm-opt"><input type="radio" name="cl" value="won" ${pre.out !== 'lost' ? 'checked' : ''}><div><b>Won</b><span>The customer accepted and is shipping with us</span></div></label>
-      <label class="crm-opt"><input type="radio" name="cl" value="lost" ${pre.out === 'lost' ? 'checked' : ''}><div><b>Lost</b><span>The customer went elsewhere or dropped the request</span></div></label></div>
-      <div class="field" id="cl-rf" hidden style="margin-top:16px"><label for="cl-r">Reason for loss <span class="req">*</span></label><select class="select" id="cl-r">${OP.options(LOST_REASONS, '', 'Select a reason')}</select></div>
-      <div class="field" style="margin-top:16px"><label for="cl-c" id="cl-cl">Comment (optional)</label><textarea class="textarea" id="cl-c" placeholder="e.g. Signed a 12-month contract for the Ningbo lane.">${E(pre.comment || '')}</textarea></div>
+    body: `<div id="cl-ft"></div><div class="crm-opts crm-wl" style="margin-top:14px">
+      <label class="crm-opt"><input type="radio" name="cl" value="won" ${pre.out !== 'lost' ? 'checked' : ''}><div><b>Won</b></div></label>
+      <label class="crm-opt"><input type="radio" name="cl" value="lost" ${pre.out === 'lost' ? 'checked' : ''}><div><b>Lost</b></div></label></div>
+      <div id="cl-wq">${mqHtml(WIN_Q, 'cl-w', WIN_Q.other)}</div>
+      <div id="cl-lq" hidden>${mqHtml(LOSS_Q, 'cl-l', LOSS_Q.other)}</div>
       <div id="cl-kyc"></div>`,
     actions: [{ label: 'Cancel' }, { label: 'Move deal', kind: 'primary', id: 'cl-go', onClick: (close, r) => {
       const out = r.querySelector('input[name=cl]:checked').value;
-      const rs = r.querySelector('#cl-r');
-      rs.required = out === 'lost';
-      if (!OP.validate(r)) return;
-      const cm = r.querySelector('#cl-c').value.trim();
-      if (out === 'won' && needsKyc(x, 'won')) { close(); return sendFinanceModal(id, { stage: 'won', comment: cm, apply: pre.apply }); }
+      const ans = out === 'lost' ? lossAns(r) : winAns(r); if (!ans) return false;
+      const q = out === 'lost' ? LOSS_Q.q : WIN_Q.q;
+      if (out === 'won' && needsKyc(x, 'won')) { close(); return sendFinanceModal(id, { stage: 'won', comment: `${q} ${ans.a}`, apply: pre.apply }); }
       if (pre.apply) pre.apply();
-      applyStage(x, out, out === 'lost' ? [rs.value, cm].filter(Boolean).join(' · ') : (cm || undefined));
-      if (out === 'lost') { x.lostReason = rs.value; x.lostNote = cm || rs.value; }
+      (x.stageReasons ||= {})[out] = { q, a: ans.a, other: ans.other, at: nowIso(), by: D.currentUserId };
+      applyStage(x, out, [`${q} ${ans.a}`, pre.comment].filter(Boolean).join(' · '));
+      if (out === 'lost') { x.lostReason = ans.a; x.lostNote = pre.comment || ans.a; }
       close(); OP.toast(`${x.id} marked ${out === 'won' ? 'Won' : 'Lost'}`); OP.refresh();
     } }],
     onOpen(r) {
+      const go = r.querySelector('#cl-go');
+      const valid = () => { const lost = r.querySelector('input[name=cl]:checked').value === 'lost'; const ok = !!(lost ? lossAns(r) : winAns(r)); go.disabled = !ok; go.setAttribute('aria-disabled', String(!ok)); };
+      ['cl-w', 'cl-l'].forEach(n => {
+        const box = r.querySelector(`#${n}-t`).closest('.crm-mq-other');
+        r.querySelector(`input[name="${n}"]`).closest('.crm-mq-opts').addEventListener('change', () => { const v = (r.querySelector(`input[name="${n}"]:checked`) || {}).value; box.hidden = v !== 'Others'; if (!box.hidden) r.querySelector(`#${n}-t`).focus(); valid(); });
+        r.querySelector(`#${n}-t`).addEventListener('input', valid);
+      });
       const sync = () => {
         const lost = r.querySelector('input[name=cl]:checked').value === 'lost';
-        r.querySelector('#cl-rf').hidden = !lost;
-        r.querySelector('#cl-cl').textContent = (lost ? 'Details' : 'Comment') + ' (optional)';
+        r.querySelector('#cl-wq').hidden = lost; r.querySelector('#cl-lq').hidden = !lost;
         r.querySelector('#cl-ft').innerHTML = fromTo(x, lost ? 'Lost' : 'Won');
-        r.querySelector('#cl-c').placeholder = lost ? 'e.g. Went with a competitor on price.' : 'e.g. Signed a 12-month contract for the Ningbo lane.';
         const kyc = !lost && needsKyc(x, 'won');
-        r.querySelector('#cl-kyc').innerHTML = kyc ? `<div class="crm-callout crm-callout-ok" style="margin-top:14px">${OP.icon('info', 16)}<span>Finance hasn't cleared this customer's payment terms. Next you'll send the customer profile to Finance.</span></div>` : '';
-        r.querySelector('#cl-go').textContent = kyc ? 'Continue' : 'Move deal';
+        r.querySelector('#cl-kyc').innerHTML = kyc ? `<div class="crm-callout crm-callout-ok" style="margin-top:14px">${OP.icon('info', 16)}<span>Finance hasn't cleared this customer yet. Next you'll send the profile to Finance.</span></div>` : '';
+        go.textContent = kyc ? 'Continue' : 'Move deal';
+        valid();
       };
       OP.qsa('input[name=cl]', r).forEach(i => i.onchange = sync); sync();
     },
