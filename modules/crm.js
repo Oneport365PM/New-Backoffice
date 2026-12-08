@@ -330,6 +330,11 @@ const mqHtml = (mq, name, otherLabel = 'Tell us more') => `<fieldset class="crm-
     <div class="crm-mq-opts" role="radiogroup">${mq.opts.map(o => `<label class="crm-mq-opt"><input type="radio" name="${name}" value="${E(o)}"><span>${E(o)}</span></label>`).join('')}</div>
     <div class="field crm-mq-other" hidden><label for="${name}-t">${E(otherLabel)} <span class="req">*</span></label><textarea class="textarea" id="${name}-t" rows="3" placeholder="Type the answer"></textarea></div>
   </fieldset>`;
+document.addEventListener('change', e => {
+  const i = e.target; if (!i || !i.dataset || i.dataset.desc == null) return;
+  const g = i.closest('.crm-mq-opts'), d = g && g.nextElementSibling;
+  if (d && d.classList.contains('crm-mq-desc')) d.textContent = i.dataset.desc;
+});
 function mqBind(ov, name, btn) {
   const other = ov.querySelector(`#${name}-t`).closest('.crm-mq-other'), t = ov.querySelector(`#${name}-t`);
   const val = () => (ov.querySelector(`input[name="${name}"]:checked`) || {}).value;
@@ -1114,9 +1119,9 @@ function closeDealModal(id, pre = {}) {
   const winAns = grp('cl-w'), lossAns = grp('cl-l');
   OP.modal({
     title: `Move ${x.id} to Closed?`, sub: `${x.name} · How did this deal end?`,
-    body: `<div id="cl-ft"></div><div class="crm-opts crm-wl" style="margin-top:14px">
-      <label class="crm-opt"><input type="radio" name="cl" value="won" ${pre.out !== 'lost' ? 'checked' : ''}><div><b>Won</b></div></label>
-      <label class="crm-opt"><input type="radio" name="cl" value="lost" ${pre.out === 'lost' ? 'checked' : ''}><div><b>Lost</b></div></label></div>
+    body: `<div id="cl-ft"></div><div class="crm-mq-opts crm-wl" role="radiogroup" aria-label="How did this deal end?" style="margin-top:14px">
+      <label class="crm-mq-opt"><input type="radio" name="cl" value="won" ${pre.out !== 'lost' ? 'checked' : ''}><span>Won</span></label>
+      <label class="crm-mq-opt"><input type="radio" name="cl" value="lost" ${pre.out === 'lost' ? 'checked' : ''}><span>Lost</span></label></div>
       <div id="cl-wq">${mqHtml(WIN_Q, 'cl-w', WIN_Q.other)}</div>
       <div id="cl-lq" hidden>${mqHtml(LOSS_Q, 'cl-l', LOSS_Q.other)}</div>
       <div id="cl-kyc"></div>`,
@@ -1370,7 +1375,8 @@ function sendFinanceModal(dealId, pending = {}) {
     root.querySelector('#sf-s1').innerHTML = `
       <div class="crm-sf-h"><div class="crm-kh" style="margin:0">Payment basis requested</div>
 </div>
-      <div class="crm-terms crm-basis" role="radiogroup" aria-label="Payment basis requested">${BASIS.map(([v, t, h]) => `<label class="crm-opt"><input type="radio" name="sf-term" value="${v}" ${st.basis === v ? 'checked' : ''}><div><b>${t}</b><span>${E(h)}</span></div></label>`).join('')}</div>
+      <div class="crm-terms crm-mq-opts" role="radiogroup" aria-label="Payment basis requested">${BASIS.map(([v, t, h]) => `<label class="crm-mq-opt"><input type="radio" name="sf-term" value="${v}" data-desc="${E(h)}" ${st.basis === v ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
+      <p class="crm-mq-desc">${E((BASIS.find(b => b[0] === st.basis) || [])[2] || '')}</p>
       ${r.status === 'info' ? `<div class="crm-callout" style="margin-top:12px">${OP.icon('alert', 16)}<span><b>Finance needs more information:</b> ${E(r.infoNeeded || r.comment || '')}</span></div>` : ''}
       `;
     OP.qsa('input[name="sf-term"]', root).forEach(i => i.onchange = () => { st.basis = i.value; root.querySelector('.crm-terms').classList.remove('crm-bad'); root.querySelector('#sf-err').textContent = ''; });
@@ -1532,7 +1538,8 @@ ACT.viewDoc = d => {
 function sectionA(x, r, a, editable) {
   const req = basisOf(r), tier = a.tier || req;
   const tiers = `
-    <div class="crm-tiers" data-q="tier" role="radiogroup" aria-label="Customer tier">${TIERS.map(([v, t, h]) => `<label class="crm-opt crm-tier"><input type="radio" name="k-tier" value="${v}" ${tier === v ? 'checked' : ''} ${editable ? '' : 'disabled'}><div><b>${t}${v === req ? ' <em class="crm-req-tag">Requested</em>' : ''}</b><span>${h}</span></div></label>`).join('')}</div>`;
+    <div class="crm-mq-opts crm-tiers-pills" data-q="tier" role="radiogroup" aria-label="Customer tier">${TIERS.map(([v, t, h]) => `<label class="crm-mq-opt"><input type="radio" name="k-tier" value="${v}" data-desc="${E(h)}" ${tier === v ? 'checked' : ''} ${editable ? '' : 'disabled'}><span>${t}${v === req ? ' <em class="crm-req-tag">Requested</em>' : ''}</span></label>`).join('')}</div>
+    <p class="crm-mq-desc">${E((TIERS.find(t => t[0] === tier) || [])[2] || '')}</p>`;
   return `<div class="crm-kyc-locked"><h4 class="crm-kh">A. Customer tier <small>(${editable ? 'select one' : 'Finance selects one'})</small></h4>${tiers}</div>`;
 }
 function checklistPanel(x, r, ro) {
