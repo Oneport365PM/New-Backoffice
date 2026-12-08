@@ -881,7 +881,7 @@ function dealPage(root, x) {
     <a class="back" href="#crm">${OP.icon('arrowLeft', 16)} Back to pipeline</a>
     <div class="card crm-rh crm-dp-head">
       <div class="crm-rh-row">
-        <div class="crm-rh-id"><h1 class="tnum">${x.id}</h1>${stageChip(x)}${reviewPill(x.id)}</div>
+        <div class="crm-rh-id"><h1 class="tnum">${x.id}</h1>${stageDrop(x)}${reviewPill(x.id)}</div>
         <div class="crm-dp-acts">
           ${stageBtn}
           ${open ? `<button class="btn btn-dark btn-sm" data-act="closeDeal" data-id="${x.id}"${gate(canEdit(), "Your role can't close deals")}>${OP.icon('flag', 15)} Close deal</button>` : ''}
@@ -913,6 +913,20 @@ function dealPage(root, x) {
       </div>
     </div>`;
 }
+/* the stage pill doubles as a stage picker: picking a stage runs the same move as dragging the card */
+function stageDrop(x) {
+  if (!canEdit()) return stageChip(x);
+  const lbl = x.outcome === 'won' ? 'Won' : x.outcome === 'lost' ? 'Lost' : stageLabel(x.stage);
+  const kind = x.outcome === 'won' ? 'won' : x.outcome === 'lost' ? 'lost' : 'open';
+  return `<button type="button" class="crm-stage-dd crm-stage-${kind}" data-act="stageMenu" data-id="${x.id}" aria-haspopup="menu" aria-label="Stage: ${E(lbl)}. Change stage">${E(lbl)}${OP.icon('chevDown', 14)}</button>`;
+}
+ACT.stageMenu = (d, el) => {
+  const x = OP.deal(d.id); if (!x) return;
+  const cur = x.stage === 'closed' ? 'closed' : x.stage;
+  const o = STAGES.map(s => s.key), ci = o.indexOf(cur);
+  OP.menu(el, STAGES.map((s, i) => ({ label: s.key === 'closed' ? 'Closed (Won / Lost)' : s.label, icon: s.key === cur ? 'check' : i < ci ? 'arrowLeft' : 'arrowRight',
+    onClick: () => { if (s.key === cur) return; moveDeal(x.id, s.key); } })));
+};
 ACT.dealFeed = d => { dealUi.feed = d.k; OP.refresh(); };
 ACT.reassign = d => { const x = OP.deal(d.id); if (x) reassignModal(x); };
 /* one feed: deal history events and logged activities, newest first */
