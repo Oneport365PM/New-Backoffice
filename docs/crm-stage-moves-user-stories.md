@@ -4,7 +4,7 @@
 > Source: "CRM stage moves: dropdowns" doc (Simplified v3, 8 Dec 2026) plus the agreed changes.
 > Design: Figma file **CRM Improvements v1.2** (Product team), screens referenced as [S##].
 > Frontend work starts after design sign-off.
-> Assignees: frontend stories go to Samuel. Each story that needs backend work has a sub-task **API Development** (no description) assigned to Prajjwal.
+> Assignees: frontend stories go to Samuel. Each story that needs backend work has a sub-task **API Development** (no description) assigned to Adebiyi Tope.
 
 **Shared rule for every question below:** one choice, shown as pill buttons. **Others** opens a text box that must be filled in. The confirm button stays disabled until there's a valid answer. The answer is saved on the deal and in its history.
 
@@ -13,7 +13,7 @@
 ## Story 1: Pipeline stage transitions (V2-3819, API sub-task V2-3823)
 **As** Sales, **I want** every stage move to ask the right question and follow the right rules, **so that** the pipeline reflects real progress and every move is explained.
 
-*Sub-task: API Development (Prajjwal)*
+*Sub-task: API Development (Adebiyi Tope)*
 
 **How a move starts**
 - By dragging a card on the board, or from the stage picker on the deal page [S06]. Both run the same flow.
@@ -56,7 +56,7 @@
 ## Story 2: Send a deal to Finance (V2-3820, API sub-task V2-3824)
 **As** Sales, **I want** to send a customer to Finance with the payment basis I'm requesting and the documents needed, **so that** Finance can set the customer tier.
 
-*Sub-task: API Development (Prajjwal)*
+*Sub-task: API Development (Adebiyi Tope)*
 
 - **Opened from:** the **Send to Finance** header button on Contacted deals, a forward move to Qualified or beyond on a deal that hasn't been through Finance (Story 1), or **Resend to Finance** after Finance asks for more information (Story 3).
 - **Step 1, Payment basis requested** [S08]: Trial · Basic · Prime · FreightSaver Finance. The selected option's description shows underneath:
@@ -75,7 +75,7 @@
 ## Story 3: Finance review and decision (V2-3821, API sub-task V2-3825)
 **As** Finance, **I want** a review page and three clear decisions, **so that** I can set the right tier and Sales knows exactly what happens next.
 
-*Sub-task: API Development (Prajjwal)*
+*Sub-task: API Development (Adebiyi Tope)*
 
 **Review list** [S11]
 - The **Finance review** tab is visible only to the Finance department.
@@ -116,7 +116,7 @@
 ## Story 4: Deal details page (V2-3822, API sub-task V2-3826)
 **As** anyone working a deal, **I want** the key facts, the next action, the full history and the linked records on one page.
 
-*Sub-task: API Development (Prajjwal)*
+*Sub-task: API Development (Adebiyi Tope)*
 
 **Header** [S02]
 - **Title:** the OP ID, followed by the stage pill and the Finance pill when relevant.
@@ -165,7 +165,7 @@
 ## Story 5: OP ID on every deal (V2-3827, API sub-task V2-3828)
 **As** anyone working a deal, **I want** every deal, new or old, to have a unique OP ID, **so that** deals can be referenced the same way everywhere.
 
-*Sub-task: API Development (Prajjwal)*
+*Sub-task: API Development (Adebiyi Tope)*
 
 **Format**
 - **OP-{YYMM}-{0000}**, e.g. **OP-2612-0001**. YYMM is the year and month the deal was created; 0000 is a 4-digit running number that never restarts.
