@@ -162,6 +162,29 @@
 
 ---
 
+## Story 5: OP ID on every deal (V2-3827, API sub-task V2-3828)
+**As** anyone working a deal, **I want** every deal, new or old, to have a unique OP ID, **so that** deals can be referenced the same way everywhere.
+
+*Sub-task: API Development (Prajjwal)*
+
+**Format**
+- **OP-{YYMM}-{0000}**, e.g. **OP-2612-0001**. YYMM is the year and month the deal was created; 0000 is a 4-digit running number that never restarts.
+- The ID is unique and immutable: it never changes (stage moves, moving back, reopening) and is never reused, even if the deal is deleted.
+
+**New deals**
+- Assigned automatically on creation, using the creation month and the next running number.
+- The new-deal modal shows the ID the deal will get ("It starts in Prospect as OP-2612-0032").
+- Shown on the pipeline card, deal page title, Finance review, history, and wherever a deal is linked (RFQs, quotes, shipments). Search finds a deal by its OP ID.
+
+**Existing deals (one-time backfill)**
+- Runs before the other stories in this epic go live.
+- Every deal without an OP ID gets one, including closed deals. YYMM is the month each deal was created; running numbers follow creation date and time, oldest first, starting at 0001.
+- New deals continue from the highest backfilled number.
+- Any old reference is kept and stays searchable.
+- Safe to re-run (deals with an OP ID are skipped). Produces a report: IDs given per month, and any deals it couldn't process.
+
+---
+
 ### Out of scope for this epic
 - Credit limits and the Finance credit check before Won.
 - Showing stage-move answers on My Tasks (part of the Task Management work).
