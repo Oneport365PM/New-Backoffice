@@ -1,27 +1,64 @@
 # CRM stage moves & deal page: user stories (DRAFT, for approval)
 
-> Proposed Jira epic: **CRM stage moves and deal page v1** (project V2).
+> Proposed Jira epic: **CRM stage moves and deal page v1** (project V2). Reporter: Fuad Tayo-Subair.
 > Source: "CRM stage moves: dropdowns" doc (Simplified v3, 8 Dec 2026) plus the agreed changes.
-> Prototype: main branch of New-Backoffice. Screens 01–26 are referenced as [S##].
+> Design: Figma file **CRM Improvements v1.2** (Product team), screens referenced as [S##].
+> Frontend work starts after design sign-off.
+> Assignees: frontend stories go to Samuel. Each story that needs backend work has a sub-task **API Development** (no description) assigned to Prajjwal.
 
 **Shared rule for every question below:** one choice, shown as pill buttons. **Others** opens a text box that must be filled in. The confirm button stays disabled until there's a valid answer. The answer is saved on the deal and in its history.
 
 ---
 
-## US1: Prospect → Contacted asks how contact was made
-**As** Sales, **I want** to record how I reached the customer when I move a deal to Contacted, **so that** we know which channels work.
+## Story 1: Pipeline stage transitions
+**As** Sales, **I want** every stage move to ask the right question and follow the right rules, **so that** the pipeline reflects real progress and every move is explained.
 
-**Acceptance criteria**
-- Moving a deal from Prospect to Contacted (by drag, or with the stage picker) opens the move modal with From → To chips [S07].
+*Sub-task: API Development (Prajjwal)*
+
+**How a move starts**
+- By dragging a card on the board, or from the stage picker on the deal page [S06]. Both run the same flow.
+- Every move opens a modal with **From → To** chips and the question for that move.
+
+**Prospect → Contacted** [S07]
 - Question **"How did we make contact?"**: Call answered · Email / WhatsApp reply · Meeting held · Customer contacted us · Referral · Others.
-- Others needs text. **Move deal** stays disabled until there's an answer.
-- History entry: "Moved deal from Prospect to Contacted", with the answer.
+- History: "Moved deal from Prospect to Contacted", with the answer.
 
-## US2: Sales sends a deal to Finance with a payment basis
-**As** Sales, **I want** to send a customer to Finance with the payment basis I'm requesting, **so that** Finance can set the customer tier.
+**Into Qualified (or any later stage) for the first time**
+- A deal can't reach Qualified or later until Finance approves it.
+- If the deal hasn't been sent to Finance, the move opens **Send to Finance** (Story 2) instead.
+- If Finance has approved it, the modal shows "Finance approved: {customer type} · {Tier} tier" with an optional comment and no question [S17].
+- If Finance disqualified it, the move is blocked: "Finance's decision is final for this deal".
+- History: "Moved deal from Contacted to Qualified".
 
-**Acceptance criteria**
-- Opened from **Send to Finance** (the header button on Contacted deals), or by moving a deal that hasn't been through Finance to Qualified or beyond.
+**Qualified → Quote Issued**
+- **No RFQ on the deal** [S18]:
+  - the modal says "No RFQ yet. This deal can move to Quote Issued once an RFQ is created for it.";
+  - it offers **Request RFQ**, which opens the RFQ form linked to the deal; the deal doesn't move;
+  - roles that can't create RFQs see "Ask someone who can".
+- **With an RFQ** [S19]: question **"Quote type"**: New RFQ · Revised quote · Re-quote after rate change · Others.
+- This applies to every forward move into Quote Issued.
+
+**Closing a deal (Won or Lost)** [S20, S21]
+- **Close deal**, or moving to Closed, opens the modal with **Won · Lost** pills. Closing is manual only.
+- **Won** asks **"Why did we win?"**: Price · Transit time · Service scope · Existing relationship · Payment terms · Others.
+- **Lost** asks **"Why did we lose this deal?"**: Price too high · Lost to a competitor · Shipment cancelled · No response / quote expired · Failed qualification · Can't serve route or cargo · Others. It can be used from any stage.
+- Switching between Won and Lost swaps the question and keeps each answer. The Lost answer becomes the deal's lost reason.
+- Choosing Won on a deal that hasn't been through Finance sends it to Finance first (Story 2).
+
+**Moving back** [S22]
+- Any move to an earlier stage asks **"Why is this deal moving back?"**: Requirements changed · Details incomplete · Moved by mistake · Others.
+- This includes reopening a Won or Lost deal, which clears the outcome.
+- Moving back is always allowed. The Finance and RFQ rules apply only to forward moves.
+- A deal Finance already approved never needs Finance again, even after moving back.
+
+---
+
+## Story 2: Send a deal to Finance
+**As** Sales, **I want** to send a customer to Finance with the payment basis I'm requesting and the documents needed, **so that** Finance can set the customer tier.
+
+*Sub-task: API Development (Prajjwal)*
+
+- **Opened from:** the **Send to Finance** header button on Contacted deals, a forward move to Qualified or beyond on a deal that hasn't been through Finance (Story 1), or **Resend to Finance** after Finance asks for more information (Story 3).
 - **Step 1, Payment basis requested** [S08]: Trial · Basic · Prime · FreightSaver Finance. The selected option's description shows underneath:
   - Trial: "Pays at booking (proforma)."
   - Basic: "Pays on arrival, before documents release."
@@ -30,104 +67,63 @@
 - **Step 2, Documents** [S09]: the document list for the chosen basis, with documents already on file filled in. There's an optional note.
 - **Success** [S10]: the OP ID above the company name, then "{Basis} requested".
 - The deal card pill reads **Requested** while Finance has it.
-- History entry: "Sent to Finance for review", with the payment basis and number of documents.
-- **One request per deal:** once sent, Sales can't send again unless Finance asks for more information (US4).
+- History: "Sent to Finance for review", with the payment basis and number of documents.
+- **One request per deal:** once sent, Sales can't send again unless Finance asks for more information. Send to Finance is disabled with a reason when it can't be used.
 
-## US3: Finance reviews the customer and sets the tier
-**As** Finance, **I want** a review page with the customer, documents and checklist, **so that** I can set the right tier.
+---
 
-**Acceptance criteria**
-- The **Finance review** tab and list are visible only to the Finance department [S11].
-  - Tabs: Pending · Need more info · Cleared · Disqualified.
-  - Columns: Deal ID, Company, Customer type, Payment basis, Product, Amount, Status.
-- **Review page** [S12]:
-  - header with company, OP ID and status;
-  - a strip with Customer type · Company class · Product · Amount · Payment basis requested;
-  - "View more details";
-  - Documents with View.
-- **A. Customer tier:** Trial · Basic · Prime · FreightSaver Finance.
-  - The basis Sales requested is pre-selected and tagged **Requested**. Finance can pick a different tier.
-  - The selected tier's description shows underneath.
-  - There's no credit limit.
+## Story 3: Finance review and decision
+**As** Finance, **I want** a review page and three clear decisions, **so that** I can set the right tier and Sales knows exactly what happens next.
+
+*Sub-task: API Development (Prajjwal)*
+
+**Review list** [S11]
+- The **Finance review** tab is visible only to the Finance department.
+- Tabs: Pending · Need more info · Cleared · Disqualified.
+- Columns: Deal ID, Company, Customer type, Payment basis, Product, Amount, Status.
+
+**Review page** [S12]
+- Header with company, OP ID and status.
+- A strip with Customer type · Company class · Product · Amount · Payment basis requested, plus "View more details".
+- Documents with View.
+- **A. Customer tier:** Trial · Basic · Prime · FreightSaver Finance. The basis Sales requested is pre-selected and tagged **Requested**; Finance can pick a different tier. The selected tier's description shows underneath. There's no credit limit.
 - **B. Onboarding requirements** and **C. Clearance** are unchanged.
 - Opening the page logs "Finance opened the customer profile for review".
 
-## US4: Finance decides: Approve, Need more info or Disqualify
-**As** Finance, **I want** three clear decisions, **so that** Sales knows exactly what happens next.
+**Approve: set tier** [S15]
+- Requires a tier and all applicable B and C items.
+- The confirm modal shows the tier (and the requested basis if different), with no note.
+- Status becomes **Cleared**, the tier is saved on the deal and company, and Sales is notified.
+- History: "Finance approved: {Tier} tier".
 
-**Acceptance criteria**
-- **Approve: set tier** [S15]:
-  - requires a tier and all applicable B and C items;
-  - the confirm modal shows the tier (and the requested basis if different), with no note;
-  - status becomes **Cleared**, the tier is saved on the deal and company, and Sales is notified;
-  - history: "Finance approved: {Tier} tier".
-- **Need more info** [S13]:
-  - question "What's missing?": Company documents (CAC / TIN) · Shipment details · Others; no note;
-  - status becomes **Need more info**, and Sales is notified;
-  - history: "Finance needs more information", with the answer;
-  - the latest such history entry shows **Resend to Finance**, which reopens US2 [S16].
-- **Disqualify** [S14]:
-  - question "Why?": Failed KYC · Poor credit history · Outstanding balance · Others; no note;
-  - status becomes **Disqualified**;
-  - history: "Finance disqualified the customer", with the reason.
-- **Approve and Disqualify are final for the deal:**
-  - an approved deal never needs Finance again, even after moving back;
-  - a disqualified deal can't move to Qualified or beyond, and can't be resent ("Finance's decision is final for this deal").
+**Need more info** [S13]
+- Question **"What's missing?"**: Company documents (CAC / TIN) · Shipment details · Others. No note.
+- Status becomes **Need more info**, and Sales is notified.
+- History: "Finance needs more information", with the answer.
+- The latest such history entry shows **Resend to Finance**, which reopens Story 2 [S16].
 
-## US5: Sales confirms Qualified
-**As** Sales, **I want** to move an approved deal to Qualified, **so that** I can start pricing.
+**Disqualify** [S14]
+- Question **"Why?"**: Failed KYC · Poor credit history · Outstanding balance · Others. No note.
+- Status becomes **Disqualified**.
+- History: "Finance disqualified the customer", with the reason.
 
-**Acceptance criteria**
-- A deal can't reach Qualified or later until Finance approves it.
-- The move modal shows "Finance approved: {customer type} · {Tier} tier" with an optional comment [S17]. There's no question.
-- History: "Moved deal from Contacted to Qualified".
+**Approve and Disqualify are final for the deal**
+- An approved deal never needs Finance again, even after moving back.
+- A disqualified deal can't move to Qualified or beyond and can't be resent ("Finance's decision is final for this deal").
 
-## US6: Qualified → Quote Issued needs an RFQ and asks the quote type
-**As** Sales, **I want** the system to stop me issuing a quote stage without an RFQ, **so that** the pipeline reflects real pricing work.
+---
 
-**Acceptance criteria**
-- **No RFQ on the deal** [S18]:
-  - the modal says "No RFQ yet. This deal can move to Quote Issued once an RFQ is created for it.";
-  - it offers **Request RFQ**, which opens the RFQ form linked to the deal; the deal doesn't move;
-  - roles that can't create RFQs see "Ask someone who can".
-- **With an RFQ** [S19]: question **"Quote type"**: New RFQ · Revised quote · Re-quote after rate change · Others.
-- This applies to every forward move into Quote Issued.
+## Story 4: Deal details page
+**As** anyone working a deal, **I want** the key facts, the next action, the full history and the linked records on one page.
 
-## US7: Sending a quote moves the deal to Quote Issued
-**As** Sales, **I want** sending a quote to move the deal automatically, **so that** I don't have to update CRM by hand.
+*Sub-task: API Development (Prajjwal)*
 
-**Acceptance criteria**
-- **Send to customer** in Quotes asks **Quote type** (the same options as US6) before sending [S24]. **Send quote** stays disabled until it's answered.
-- If the deal is before Quote Issued, the confirmation says "Deal {ID} moves to Quote Issued". After sending, the deal moves and the answer is saved on the quote and the deal.
-- History: "Moved deal from Qualified to Quote Issued · Quote {ID} sent · Quote type {answer}".
-- Moving the deal manually (US6) still works.
-
-## US8: Closing a deal as Won or Lost asks why
-**As** Sales, **I want** to record why we won or lost, **so that** leadership can see patterns.
-
-**Acceptance criteria**
-- **Close deal**, or moving to Closed, opens the modal with **Won · Lost** pills [S20, S21]. Closing is manual only.
-- **Won** asks **"Why did we win?"**: Price · Transit time · Service scope · Existing relationship · Payment terms · Others.
-- **Lost** asks **"Why did we lose this deal?"**: Price too high · Lost to a competitor · Shipment cancelled · No response / quote expired · Failed qualification · Can't serve route or cargo · Others. It can be used from any stage.
-- Switching between Won and Lost swaps the question and keeps each answer. The Lost answer becomes the deal's lost reason.
-- Choosing Won on a deal that hasn't been through Finance sends it to Finance first (US2).
-
-## US9: Moving a deal back asks why
-**As** Sales, **I want** to move a deal back a stage with a reason, **so that** reversals are explained.
-
-**Acceptance criteria**
-- Any move to an earlier stage asks **"Why is this deal moving back?"**: Requirements changed · Details incomplete · Moved by mistake · Others [S22]. This includes reopening a Won or Lost deal, which clears the outcome.
-- Moving back is always allowed. The Finance and RFQ gates apply only to forward moves.
-
-## US10: Deal page header with stage picker and stage-based actions
-**As** anyone working a deal, **I want** the key facts and the next action at the top of the deal page.
-
-**Acceptance criteria**
+**Header** [S02]
 - **Title:** the OP ID, followed by the stage pill and the Finance pill when relevant.
-- **Five fields:** Company name (link) · Contact (with job title) · Product · Deal amount · Class [S02].
+- **Five fields:** Company name (link) · Contact (with job title) · Product · Deal amount · Class.
 - **The stage pill is a stage picker** [S06]:
   - it lists Prospect · Contacted · Qualified · Quote Issued · Closed (Won / Lost), with ✓ on the current stage and arrows for forward or back;
-  - picking a stage runs the same flow as drag-and-drop (US1–US9);
+  - picking a stage runs the same flow as drag-and-drop (Story 1);
   - roles without CRM edit rights see a plain pill.
 - **Buttons by stage:**
 
@@ -139,29 +135,20 @@
 | Quote Issued | Close deal |
 | Closed | ⋯ only |
 
-- Send to Finance is disabled with a reason when it can't be used. Every stage has the ⋯ menu, which holds **Edit** (and Send to Finance where allowed).
+- Every stage has the ⋯ menu, which holds **Edit** (and Send to Finance where allowed).
 
-## US11: Deal history and activities in one timeline
-**As** anyone working a deal, **I want** one timeline of everything that happened.
+**Deal history and activities in one timeline** [S03]
+- History and activities are merged, newest first. The filter is **All · History · Activities**. **Add activity** opens the activity modal.
+- Every stage move shows, with its answer.
+- Every Finance step shows: sent, opened, more info, approved, disqualified.
+- Owner changes show.
+- Activities show the type icon, date and time, product and status; clicking one opens it.
 
-**Acceptance criteria**
-- Deal history and activities are merged, newest first [S03]. The filter is **All · History · Activities**. **Add activity** opens the activity modal.
-- **Every stage move shows**, with its answer.
-- **Every Finance step shows:** sent, opened, more info, approved, disqualified.
-- **Owner changes show.**
-- **Activities show:** type icon, date and time, product and status; clicking one opens it.
-
-## US12: Change the sales owner
-**As** a sales manager or the deal owner, **I want** to hand a deal to someone else.
-
-**Acceptance criteria**
-- The Sales owner card shows the avatar, name and title, with a **cycle** button that opens the reassign modal [S23].
+**Sales owner** [S23]
+- The card shows the avatar, name and title, with a **cycle** button that opens the reassign modal.
 - Only the current owner or a sales manager can use it; for others it's disabled, with a tooltip.
 
-## US13: Linked records follow the deal's stage
-**As** Sales, **I want** to see the records behind a deal at the right point in its life.
-
-**Acceptance criteria**
+**Linked records** [S04, S05]
 - Each row shows: type icon · ID (link) · "Created {date and time}" · status.
 - What shows depends on the stage:
 
@@ -170,18 +157,8 @@
 | Prospect / Contacted | none: "Linked records start once the deal is Qualified." |
 | Qualified | RFQs ("No RFQ yet…" when there are none) |
 | Quote Issued | RFQs + quotes |
-| Won | RFQs + quotes + shipments [S05] |
+| Won | RFQs + quotes + shipments |
 | Lost | RFQs + quotes ("lost before an RFQ was raised" when there are none) |
-
-## US14: Quote approval reasons and the margin floor
-**As** the Head of Commercial or CEO, **I want** to give a reason when I send back or override a quote, **so that** pricing decisions are explained.
-
-**Acceptance criteria**
-- **Head of Commercial sending a quote back** asks "Why?": Margin too low · Rates out of date · Charges or VAT missing · Others [S25].
-- **CEO approving below the floor** asks "Why?": Strategic account · First shipment · Volume commitment · Matching a competitor · Others [S26].
-- The reason is saved on the quote's approval and shown in its banner and history.
-- **CEO approval is only needed when the quote is *under* 15% margin or *under* $500 GP.** Quotes exactly at the floor go to the Head of Commercial.
-- The CEO rejecting an exception keeps its free-text reason (unchanged).
 
 ---
 
@@ -189,3 +166,22 @@
 - Credit limits and the Finance credit check before Won.
 - Showing stage-move answers on My Tasks (part of the Task Management work).
 - Phase 2: logging downstream events (RFQ, quote, shipment, survey) on the deal.
+
+---
+
+## Backlog (not in Jira yet): Quote module
+
+### B1: Sending a quote moves the deal to Quote Issued
+**As** Sales, **I want** sending a quote to move the deal automatically, **so that** I don't have to update CRM by hand.
+- **Send to customer** in Quotes asks **Quote type** (New RFQ · Revised quote · Re-quote after rate change · Others) before sending [S24]. **Send quote** stays disabled until it's answered.
+- If the deal is before Quote Issued, the confirmation says "Deal {ID} moves to Quote Issued". After sending, the deal moves and the answer is saved on the quote and the deal.
+- History: "Moved deal from Qualified to Quote Issued · Quote {ID} sent · Quote type {answer}".
+- Moving the deal manually (Story 1) still works.
+
+### B2: Quote approval reasons and the margin floor
+**As** the Head of Commercial or CEO, **I want** to give a reason when I send back or override a quote, **so that** pricing decisions are explained.
+- **Head of Commercial sending a quote back** asks "Why?": Margin too low · Rates out of date · Charges or VAT missing · Others [S25].
+- **CEO approving below the floor** asks "Why?": Strategic account · First shipment · Volume commitment · Matching a competitor · Others [S26].
+- The reason is saved on the quote's approval and shown in its banner and history.
+- **CEO approval is only needed when the quote is *under* 15% margin or *under* $500 GP.** Quotes exactly at the floor go to the Head of Commercial.
+- The CEO rejecting an exception keeps its free-text reason (unchanged).
