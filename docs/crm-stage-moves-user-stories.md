@@ -1,4 +1,4 @@
-# CRM stage moves & deal page: user stories (DRAFT, for approval)
+# CRM stage moves & deal page: user stories (in Jira: epic V2-3818)
 
 > Proposed Jira epic: **CRM stage moves and deal page v1** (project V2). Reporter: Fuad Tayo-Subair.
 > Source: "CRM stage moves: dropdowns" doc (Simplified v3, 8 Dec 2026) plus the agreed changes.
@@ -10,7 +10,7 @@
 
 ---
 
-## Story 1: Pipeline stage transitions
+## Story 1: Pipeline stage transitions (V2-3819, API sub-task V2-3823)
 **As** Sales, **I want** every stage move to ask the right question and follow the right rules, **so that** the pipeline reflects real progress and every move is explained.
 
 *Sub-task: API Development (Prajjwal)*
@@ -53,7 +53,7 @@
 
 ---
 
-## Story 2: Send a deal to Finance
+## Story 2: Send a deal to Finance (V2-3820, API sub-task V2-3824)
 **As** Sales, **I want** to send a customer to Finance with the payment basis I'm requesting and the documents needed, **so that** Finance can set the customer tier.
 
 *Sub-task: API Development (Prajjwal)*
@@ -72,7 +72,7 @@
 
 ---
 
-## Story 3: Finance review and decision
+## Story 3: Finance review and decision (V2-3821, API sub-task V2-3825)
 **As** Finance, **I want** a review page and three clear decisions, **so that** I can set the right tier and Sales knows exactly what happens next.
 
 *Sub-task: API Development (Prajjwal)*
@@ -113,7 +113,7 @@
 
 ---
 
-## Story 4: Deal details page
+## Story 4: Deal details page (V2-3822, API sub-task V2-3826)
 **As** anyone working a deal, **I want** the key facts, the next action, the full history and the linked records on one page.
 
 *Sub-task: API Development (Prajjwal)*
