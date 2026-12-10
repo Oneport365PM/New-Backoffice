@@ -99,48 +99,48 @@ const BRIAN_DOCS = { cac: doc('Brians_logistics_CAC.pdf', 205000), tax: doc('Bri
 const kycDone = (cls) => ({ cls: [cls], onb: ['framework', 'wc', ...(cls === 'credit' ? ['dd'] : []), 'deviation', 'documented'], clr: ['clear'] });
 
 D.financeReviews = D.financeReviews || {
-  'OP-2026-016': { status: 'cleared', a: kycDone('adv'), sentBy: 'u-ka', sentAt: '2026-11-04T11:40', from: 'Contacted', terms: 'adv', termsNote: '90% upfront, balance on delivery', docs: MANUCHAR_DOCS,
+  'OP-2611-0016': { status: 'cleared', a: kycDone('adv'), sentBy: 'u-ka', sentAt: '2026-11-04T11:40', from: 'Contacted', terms: 'adv', termsNote: '90% upfront, balance on delivery', docs: MANUCHAR_DOCS,
     reviewedBy: 'u-fa', reviewedAt: '2026-11-04T16:05', finComment: 'Advance terms confirmed. Collect the 90% before the NAFDAC permit is filed.', openedBy: 'u-fa', openedAt: '2026-11-04T13:10', used: true, mailedTo: FINANCE_MAIL },
-  'OP-2026-017': { status: 'cleared', a: kycDone('adv'), sentBy: 'u-ka', sentAt: '2026-11-04T10:20', from: 'Prospect', terms: 'adv', docs: MANUCHAR_DOCS,
+  'OP-2611-0017': { status: 'cleared', a: kycDone('adv'), sentBy: 'u-ka', sentAt: '2026-11-04T10:20', from: 'Prospect', terms: 'adv', docs: MANUCHAR_DOCS,
     reviewedBy: 'u-fa', reviewedAt: '2026-11-04T14:55', openedBy: 'u-fa', openedAt: '2026-11-04T12:30', used: true, mailedTo: FINANCE_MAIL },
-  'OP-2026-011': { status: 'pending', sentBy: 'u-go', sentAt: '2026-11-11T09:05', from: 'Contacted', terms: 'credit', termsNote: '30 days from invoice', docs: CHEVRON_DOCS, mailedTo: FINANCE_MAIL,
+  'OP-2610-0011': { status: 'pending', sentBy: 'u-go', sentAt: '2026-11-11T09:05', from: 'Contacted', terms: 'credit', termsNote: '30 days from invoice', docs: CHEVRON_DOCS, mailedTo: FINANCE_MAIL,
     note: 'Customer procurement policy only allows 30-day credit. Needs Internal Control credit assessment.', openedBy: 'u-to', openedAt: '2026-11-12T10:20' },
-  'OP-2026-018': { status: 'pending', sentBy: 'u-ku', sentAt: '2026-11-27T15:40', from: 'Prospect', terms: 'new', docs: BRIAN_DOCS, mailedTo: FINANCE_MAIL, note: 'First haulage job for this customer. Happy to pay upfront.' },
-  'OP-2026-028': { status: 'cleared', a: kycDone('new'), sentBy: 'u-ft', sentAt: '2026-11-27T14:10', from: 'Contacted', terms: 'new', docs: FUAD_DOCS, mailedTo: FINANCE_MAIL,
+  'OP-2611-0018': { status: 'pending', sentBy: 'u-ku', sentAt: '2026-11-27T15:40', from: 'Prospect', terms: 'new', docs: BRIAN_DOCS, mailedTo: FINANCE_MAIL, note: 'First haulage job for this customer. Happy to pay upfront.' },
+  'OP-2611-0028': { status: 'cleared', a: kycDone('new'), sentBy: 'u-ft', sentAt: '2026-11-27T14:10', from: 'Contacted', terms: 'new', docs: FUAD_DOCS, mailedTo: FINANCE_MAIL,
     reviewedBy: 'u-fa', reviewedAt: '2026-11-28T09:00', openedBy: 'u-fa', openedAt: '2026-11-28T08:40', used: false, finComment: 'Cash Before Service. Invoice in full before the booking is confirmed.' },
-  'OP-2026-026': { status: 'cleared', a: kycDone('adv'), sentBy: 'u-ku', sentAt: '2026-11-21T10:00', from: 'Contacted', terms: 'adv', docs: UGWU_DOCS, mailedTo: FINANCE_MAIL,
+  'OP-2611-0026': { status: 'cleared', a: kycDone('adv'), sentBy: 'u-ku', sentAt: '2026-11-21T10:00', from: 'Contacted', terms: 'adv', docs: UGWU_DOCS, mailedTo: FINANCE_MAIL,
     reviewedBy: 'u-to', reviewedAt: '2026-11-22T12:30', openedBy: 'u-to', openedAt: '2026-11-22T11:05', used: false },
-  'OP-2026-019': { status: 'returned', sentBy: 'u-se', sentAt: '2026-11-07T09:30', from: 'Contacted', terms: 'adv', docs: FT_DOCS, mailedTo: FINANCE_MAIL,
+  'OP-2611-0019': { status: 'returned', sentBy: 'u-se', sentAt: '2026-11-07T09:30', from: 'Contacted', terms: 'adv', docs: FT_DOCS, mailedTo: FINANCE_MAIL,
     openedBy: 'u-fa', openedAt: '2026-11-07T13:00', reviewedBy: 'u-fa', reviewedAt: '2026-11-07T15:20', comment: 'The tax clearance certificate is from 2025. Upload the 2026 TCC and send again.' },
 };
 let REV = D.financeReviews;
 
 D.dealHistory = D.dealHistory || {
-  'OP-2026-011': [
+  'OP-2610-0011': [
     { t: 'Finance opened the customer profile for review', by: 'u-to', at: '2026-11-12T10:20', tag: 'Under review' },
     { t: 'Customer profile emailed to Finance for review', by: 'u-go', at: '2026-11-11T09:05', tag: 'Finance review', comment: 'Requested: Credit terms · 30 days from invoice' },
     { t: 'Moved deal from Prospect to Contacted', by: 'u-go', at: '2026-10-09T10:00', tag: 'Contacted' },
   ],
-  'OP-2026-016': [
+  'OP-2611-0016': [
     { t: 'RFQ-26-11-015 generated from this deal', by: 'u-ka', at: '2026-11-05T11:20', tag: 'RFQ', tagCls: 'link', comment: 'Ocean Freight FCL · Aarhus → Apapa' },
     { t: 'Moved deal from Contacted to Qualified', by: 'u-ka', at: '2026-11-04T16:10', tag: 'Qualified' },
     { t: 'Finance cleared the payment terms checklist', by: 'u-fa', at: '2026-11-04T16:05', tag: 'Cleared', tagCls: 'won', comment: 'Existing Advance Payment customer: minimum 90% upfront. Sales notified: ready to move to Qualified.' },
     { t: 'Customer profile emailed to Finance for review', by: 'u-ka', at: '2026-11-04T11:40', tag: 'Finance review' },
     { t: 'Moved deal from Prospect to Contacted', by: 'u-ka', at: '2026-11-03T12:30', tag: 'Contacted' },
   ],
-  'OP-2026-017': [
+  'OP-2611-0017': [
     { t: 'Moved deal from Qualified to Quote Issued', by: 'u-ka', at: '2026-11-06T10:12', tag: 'Quote Issued', comment: 'Quote sent to Ekene. Valid for 7 days.' },
     { t: 'Moved deal from Prospect to Qualified', by: 'u-ka', at: '2026-11-04T15:00', tag: 'Qualified' },
     { t: 'Finance cleared the payment terms checklist', by: 'u-fa', at: '2026-11-04T14:55', tag: 'Cleared', tagCls: 'won', comment: 'Existing Advance Payment customer: minimum 90% upfront. Sales notified: ready to move to Qualified.' },
     { t: 'Customer profile emailed to Finance for review', by: 'u-ka', at: '2026-11-04T10:20', tag: 'Finance review' },
   ],
-  'OP-2026-028': [
+  'OP-2611-0028': [
     { t: 'Finance cleared the payment terms checklist', by: 'u-fa', at: '2026-11-28T09:00', tag: 'Cleared', tagCls: 'won', comment: 'Cash Before Service. Invoice in full before the booking is confirmed.' },
     { t: 'Finance opened the customer profile for review', by: 'u-fa', at: '2026-11-28T08:40', tag: 'Under review' },
     { t: 'Customer profile emailed to Finance for review', by: 'u-ft', at: '2026-11-27T14:10', tag: 'Finance review', comment: 'Classification: New customer · Cash Before Service · 3 documents' },
     { t: 'Moved deal from Prospect to Contacted', by: 'u-ft', at: '2026-11-27T11:00', tag: 'Contacted' },
   ],
-  'OP-2026-019': [
+  'OP-2611-0019': [
     { t: 'Finance disqualified the customer', by: 'u-fa', at: '2026-11-07T15:20', tag: 'Disqualified', tagCls: 'bad', comment: 'The tax clearance certificate is from 2025. Upload the 2026 TCC and send again.' },
     { t: 'Customer profile emailed to Finance for review', by: 'u-se', at: '2026-11-07T09:30', tag: 'Finance review' },
   ],
@@ -159,23 +159,23 @@ const A = (id, dealId, meetingType, status, date, time, subject, description, ex
     subject, description, product: extra.product || (d && d.product) || '', note: extra.note || '', duration: extra.duration || '', location: extra.location || '', priority: extra.priority || 'medium' };
 };
 D.activities = D.activities || [
-  A('act-1', 'OP-2026-016', 'Call', 'completed', '2026-11-03', '10:00', 'Call with Ekene Abiaziem', 'Discussed the Aarhus → Apapa chemical import and the NAFDAC permit timeline.', { duration: 25, note: 'Customer wants the permit cleared before the vessel sails.' }),
-  A('act-2', 'OP-2026-016', 'In-Person Meeting', 'scheduled', '2026-12-02', '11:30', 'Meeting with Ekene Abiaziem', 'Walk through the draft quote and the advance payment schedule.', { location: 'Manuchar office, Isolo', priority: 'high' }),
-  A('act-3', 'OP-2026-028', 'Email', 'completed', '2026-11-27', '', 'Email to Fuad Bello', 'Received the last three supplier invoices and confirmed 2 × 40 HC a month from Ningbo.'),
-  A('act-4', 'OP-2026-028', 'Call', 'scheduled', '2026-11-30', '14:00', 'Call with Fuad Bello', 'Confirm cargo ready date and payment before booking.', { duration: 20 }),
-  A('act-5', 'OP-2026-011', 'In-Person Meeting', 'completed', '2026-10-20', '10:00', 'Meeting with Daniel Ekong', 'Site visit at Onne to inspect the breakbulk lots and lifting points.', { location: 'Onne port, Rivers', note: 'Needs a heavy-lift survey before quoting.' }),
-  A('act-6', 'OP-2026-011', 'Call', 'scheduled', '2026-12-01', '09:00', 'Call with Daniel Ekong', 'Update on the credit assessment with Finance.', { priority: 'high', duration: 15 }),
-  A('act-7', 'OP-2026-019', 'Email', 'completed', '2026-11-07', '', 'Email to Grace Kelmo', 'Asked for the 2026 tax clearance certificate Finance needs.'),
-  A('act-8', 'OP-2026-029', 'Call', 'scheduled', '2026-11-29', '10:30', 'Call with Tobi Ajayi', 'Qualify volumes and lanes for the new ocean freight enquiry.', { duration: 30 }),
-  A('act-9', 'OP-2026-024', 'TBD', 'scheduled', '2026-12-03', '', 'Note — Mufc', 'Waiting on the customer to share haulage destinations.'),
-  A('act-10', 'OP-2026-022', 'Call', 'completed', '2026-11-25', '16:30', 'Call with Kimberly Eze', 'Customer confirmed they went with a cheaper NVOCC.', { note: 'Asked to stay in touch for Q1 shipments.' }),
-  A('act-11', 'OP-2026-021', 'Email', 'completed', '2026-11-24', '', 'Email to Bill Ahmed', 'Sent the signed haulage order and the first truck schedule.'),
-  A('act-12', 'OP-2026-020', 'Call', 'completed', '2026-11-18', '11:15', 'Call with Brian Okafor', 'Walked through the customs clearance quote line by line.', { duration: 15 }),
-  A('act-13', 'OP-2026-007', 'Call', 'cancelled', '2026-11-10', '15:00', 'Call with Kunle Adebayo', 'Follow-up on the Antwerp quote.', { note: 'No answer. Try again next week.' }),
-  A('act-14', 'OP-2026-027', 'In-Person Meeting', 'completed', '2026-11-26', '13:00', 'Meeting with Nnenna Ugwu', 'Agreed the London → Lagos air freight scope: 14 cartons, 410 kg.', { location: 'Customer showroom, Enugu' }),
-  A('act-15', 'OP-2026-001', 'In-Person Meeting', 'completed', '2026-11-12', '10:00', 'Meeting with Adaeze Nwankwo', 'Quarterly business review. Discussed adding a second lane from Ningbo.', { location: 'Unilever, Oregun' }),
+  A('act-1', 'OP-2611-0016', 'Call', 'completed', '2026-11-03', '10:00', 'Call with Ekene Abiaziem', 'Discussed the Aarhus → Apapa chemical import and the NAFDAC permit timeline.', { duration: 25, note: 'Customer wants the permit cleared before the vessel sails.' }),
+  A('act-2', 'OP-2611-0016', 'In-Person Meeting', 'scheduled', '2026-12-02', '11:30', 'Meeting with Ekene Abiaziem', 'Walk through the draft quote and the advance payment schedule.', { location: 'Manuchar office, Isolo', priority: 'high' }),
+  A('act-3', 'OP-2611-0028', 'Email', 'completed', '2026-11-27', '', 'Email to Fuad Bello', 'Received the last three supplier invoices and confirmed 2 × 40 HC a month from Ningbo.'),
+  A('act-4', 'OP-2611-0028', 'Call', 'scheduled', '2026-11-30', '14:00', 'Call with Fuad Bello', 'Confirm cargo ready date and payment before booking.', { duration: 20 }),
+  A('act-5', 'OP-2610-0011', 'In-Person Meeting', 'completed', '2026-10-20', '10:00', 'Meeting with Daniel Ekong', 'Site visit at Onne to inspect the breakbulk lots and lifting points.', { location: 'Onne port, Rivers', note: 'Needs a heavy-lift survey before quoting.' }),
+  A('act-6', 'OP-2610-0011', 'Call', 'scheduled', '2026-12-01', '09:00', 'Call with Daniel Ekong', 'Update on the credit assessment with Finance.', { priority: 'high', duration: 15 }),
+  A('act-7', 'OP-2611-0019', 'Email', 'completed', '2026-11-07', '', 'Email to Grace Kelmo', 'Asked for the 2026 tax clearance certificate Finance needs.'),
+  A('act-8', 'OP-2611-0029', 'Call', 'scheduled', '2026-11-29', '10:30', 'Call with Tobi Ajayi', 'Qualify volumes and lanes for the new ocean freight enquiry.', { duration: 30 }),
+  A('act-9', 'OP-2611-0024', 'TBD', 'scheduled', '2026-12-03', '', 'Note — Mufc', 'Waiting on the customer to share haulage destinations.'),
+  A('act-10', 'OP-2611-0022', 'Call', 'completed', '2026-11-25', '16:30', 'Call with Kimberly Eze', 'Customer confirmed they went with a cheaper NVOCC.', { note: 'Asked to stay in touch for Q1 shipments.' }),
+  A('act-11', 'OP-2611-0021', 'Email', 'completed', '2026-11-24', '', 'Email to Bill Ahmed', 'Sent the signed haulage order and the first truck schedule.'),
+  A('act-12', 'OP-2611-0020', 'Call', 'completed', '2026-11-18', '11:15', 'Call with Brian Okafor', 'Walked through the customs clearance quote line by line.', { duration: 15 }),
+  A('act-13', 'OP-2609-0007', 'Call', 'cancelled', '2026-11-10', '15:00', 'Call with Kunle Adebayo', 'Follow-up on the Antwerp quote.', { note: 'No answer. Try again next week.' }),
+  A('act-14', 'OP-2611-0027', 'In-Person Meeting', 'completed', '2026-11-26', '13:00', 'Meeting with Nnenna Ugwu', 'Agreed the London → Lagos air freight scope: 14 cartons, 410 kg.', { location: 'Customer showroom, Enugu' }),
+  A('act-15', 'OP-2607-0001', 'In-Person Meeting', 'completed', '2026-11-12', '10:00', 'Meeting with Adaeze Nwankwo', 'Quarterly business review. Discussed adding a second lane from Ningbo.', { location: 'Unilever, Oregun' }),
   A('act-16', null, 'Call', 'scheduled', '2026-12-04', '09:30', 'Call with Chinedu Okafor', 'Introduce air freight for urgent plant spares.', { companyId: 'c-dangote', ownerId: 'u-ka', product: 'Air freight' }),
-  A('act-17', 'OP-2026-014', 'Call', 'cancelled', '2026-11-02', '12:00', 'Call with Sani Musa', 'Rate follow-up for the Jebel Ali sesame programme.', { note: 'RFQ expired. Customer paused the programme.' }),
+  A('act-17', 'OP-2610-0014', 'Call', 'cancelled', '2026-11-02', '12:00', 'Call with Sani Musa', 'Rate follow-up for the Jebel Ali sesame programme.', { note: 'RFQ expired. Customer paused the programme.' }),
 ];
 
 /* ======================= helpers ======================= */
@@ -380,6 +380,50 @@ function moveDeal(id, target) {
 }
 
 
+/* OP IDs are OP-{YYMM}-{0000}. Deals saved before the format change (OP-YYYY-NNN) are renamed once,
+   everywhere they appear in the data. Seed deals keep the numbers already in the source; any others get
+   the next running numbers in creation order, with YYMM from the month they were created. */
+const OP_NO = /^OP-\d{4}-(\d{4})$/;
+function maxOpNo() { return Math.max(0, ...D.deals.map(d => { const m = OP_NO.exec(d.id); return m ? +m[1] : 0; })); }
+const OLD_OP_MAP = { 'OP-2026-001':'OP-2607-0001','OP-2026-002':'OP-2607-0002','OP-2026-003':'OP-2608-0003','OP-2026-004':'OP-2608-0004','OP-2026-005':'OP-2608-0005',
+  'OP-2026-006':'OP-2609-0006','OP-2026-007':'OP-2609-0007','OP-2026-008':'OP-2609-0008','OP-2026-009':'OP-2609-0009','OP-2026-010':'OP-2610-0010','OP-2026-011':'OP-2610-0011',
+  'OP-2026-012':'OP-2610-0012','OP-2026-013':'OP-2610-0013','OP-2026-014':'OP-2610-0014','OP-2026-015':'OP-2611-0015','OP-2026-016':'OP-2611-0016','OP-2026-017':'OP-2611-0017',
+  'OP-2026-018':'OP-2611-0018','OP-2026-019':'OP-2611-0019','OP-2026-020':'OP-2611-0020','OP-2026-021':'OP-2611-0021','OP-2026-022':'OP-2611-0022','OP-2026-023':'OP-2611-0023',
+  'OP-2026-024':'OP-2611-0024','OP-2026-025':'OP-2611-0025','OP-2026-026':'OP-2611-0026','OP-2026-027':'OP-2611-0027','OP-2026-028':'OP-2611-0028','OP-2026-029':'OP-2611-0029',
+  'OP-2026-030':'OP-2611-0030','OP-2026-031':'OP-2611-0031' };
+function migrateOpIds() {
+  const OLD = /\bOP-\d{4}-\d{3}\b/g;
+  const keys = Object.keys(OP.data).filter(k => typeof OP.data[k] !== 'function');
+  const json = {}; keys.forEach(k => { try { json[k] = JSON.stringify(OP.data[k]); } catch (e) {} });
+  const found = new Set(); keys.forEach(k => { const j = json[k]; if (j) (j.match(OLD) || []).forEach(s => found.add(s)); });
+  if (!found.size) return;
+  const map = {};
+  found.forEach(s => { if (OLD_OP_MAP[s]) map[s] = OLD_OP_MAP[s]; });
+  let n = Math.max(maxOpNo(), ...Object.values(map).map(v => +v.slice(-4)));
+  D.deals.filter(d => found.has(d.id) && !map[d.id]).sort((a, b) => String(a.created).localeCompare(String(b.created)) || a.id.localeCompare(b.id)).forEach(d => {
+    const c = String(d.created || '').match(/^(\d{2})(\d{2})-(\d{2})/); const yymm = c ? c[2] + c[3] : d.id.slice(5, 7) + '01';
+    map[d.id] = `OP-${yymm}-${String(++n).padStart(4, '0')}`;
+  });
+  const patch = {};
+  keys.forEach(k => {
+    const j = json[k]; if (!j || !OLD.test(j)) return; OLD.lastIndex = 0;
+    let v = JSON.parse(j.replace(OLD, s => map[s] || s));
+    if (Array.isArray(v) && v.length && v[0] && typeof v[0] === 'object' && 'id' in v[0]) {
+      /* a renamed saved record and its seed twin now share an id: keep the saved (renamed) one */
+      const before = OP.data[k].map(r => r && r.id);
+      const renamed = new Set(before.map((id, i) => found.has(id) ? i : -1).filter(i => i >= 0));
+      const keep = new Map(); v.forEach((r, i) => { const id = r && r.id; if (!keep.has(id) || renamed.has(i)) keep.set(id, i); });
+      v = v.filter((r, i) => keep.get(r && r.id) === i);
+    }
+    patch[k] = v;
+  });
+  OP._applyData(patch);
+  OP.queueSave && OP.queueSave();
+  if (OP.current && OP.current.mod === 'crm' && !document.querySelector('.op-overlay,.op-drawer-wrap')) OP.refresh();
+}
+setTimeout(migrateOpIds, 0);
+try { OP.sync && OP.sync.whenReady && OP.sync.whenReady.then(() => setTimeout(migrateOpIds, 0)); } catch (e) {}
+
 /* Older deals carry service words ("Ocean freight", "Haulage"…) as their product. Convert them to the
    workbook product: from the deal's shipment, else its RFQ's service combination, else a fixed mapping. */
 const OLD_PRODUCT = { 'air freight': 'VAAS', 'ro-ro': 'Auto Import', 'freightsaver': 'FreightSaver', 'ocean freight': 'OneImport', 'customs clearance': 'OneImport',
@@ -439,70 +483,70 @@ function loadScenarios() {
   const rev = (id, o) => { if (!R[id]) R[id] = Object.assign({ mailedTo: FINANCE_MAIL, docs: {}, from: 'Contacted', target: 'qualified' }, o); };
   const S = {
     /* ---- Prospect ---- */
-    'OP-2026-029': [],                                                                     /* brand-new lead */
-    'OP-2026-024': [[1, '10:15', 'u-mo', contact('Call answered')], [2, '09:40', 'u-mo', back('contacted', 'prospect', 'Moved by mistake')]],
-    'OP-2026-025': [[0, '15:20', 'u-mo', owner('u-mo', 'u-nm')]],
-    'OP-2026-018': [[3, '10:05', 'u-ku', contact('Email / WhatsApp reply')], [22, '15:40', 'u-ku', sent('Trial', 3)],
+    'OP-2611-0029': [],                                                                     /* brand-new lead */
+    'OP-2611-0024': [[1, '10:15', 'u-mo', contact('Call answered')], [2, '09:40', 'u-mo', back('contacted', 'prospect', 'Moved by mistake')]],
+    'OP-2611-0025': [[0, '15:20', 'u-mo', owner('u-mo', 'u-nm')]],
+    'OP-2611-0018': [[3, '10:05', 'u-ku', contact('Email / WhatsApp reply')], [22, '15:40', 'u-ku', sent('Trial', 3)],
       [23, '09:30', 'u-ku', back('contacted', 'prospect', 'Details incomplete')]],
-    'OP-2026-014': [[1, '11:00', 'u-se', contact('Meeting held')], [2, '10:20', 'u-se', sent('Basic', 4)], [2, '14:05', FA, opened()], [3, '09:15', FA, ok('Basic')],
+    'OP-2610-0014': [[1, '11:00', 'u-se', contact('Meeting held')], [2, '10:20', 'u-se', sent('Basic', 4)], [2, '14:05', FA, opened()], [3, '09:15', FA, ok('Basic')],
       [3, '11:40', 'u-se', toQual()], [5, '16:30', 'u-se', toQuote('New RFQ')], [12, '10:00', 'u-se', back('quote', 'qualified', 'Requirements changed')],
       [13, '09:45', 'u-se', back('qualified', 'contacted', 'Requirements changed')], [14, '12:10', 'u-se', back('contacted', 'prospect', 'Requirements changed')]],
     /* ---- Contacted ---- */
-    'OP-2026-031': [[0, '11:30', 'u-ft', contact('Customer contacted us')]],
-    'OP-2026-028': [[0, '09:20', 'u-ft', contact('Referral')], [0, '14:10', 'u-ft', sent('Trial', 3)], [1, '08:40', FA, opened()], [1, '09:00', FA, ok('Trial')]],
-    'OP-2026-026': [[0, '10:00', 'u-ku', contact('Call answered')], [1, '10:00', 'u-ku', sent('Basic', 4)], [1, '15:30', TO, opened()],
+    'OP-2611-0031': [[0, '11:30', 'u-ft', contact('Customer contacted us')]],
+    'OP-2611-0028': [[0, '09:20', 'u-ft', contact('Referral')], [0, '14:10', 'u-ft', sent('Trial', 3)], [1, '08:40', FA, opened()], [1, '09:00', FA, ok('Trial')]],
+    'OP-2611-0026': [[0, '10:00', 'u-ku', contact('Call answered')], [1, '10:00', 'u-ku', sent('Basic', 4)], [1, '15:30', TO, opened()],
       [1, '16:10', TO, info('Company documents (CAC / TIN)')], [2, '09:20', 'u-ku', resent('Basic', 4)], [2, '11:05', TO, opened()], [2, '12:30', TO, ok('Basic')]],
-    'OP-2026-019': [[0, '13:00', 'u-se', contact('Email / WhatsApp reply')], [1, '09:30', 'u-se', sent('Basic', 4, 'Existing customer')], [1, '13:00', FA, opened()],
+    'OP-2611-0019': [[0, '13:00', 'u-se', contact('Email / WhatsApp reply')], [1, '09:30', 'u-se', sent('Basic', 4, 'Existing customer')], [1, '13:00', FA, opened()],
       [1, '15:20', FA, info('Company documents (CAC / TIN). The tax clearance certificate is from 2025. Upload the 2026 TCC.')],
       [3, '10:10', 'u-se', resent('Basic', 4)], [3, '14:45', FA, opened()], [4, '11:30', FA, dq('Outstanding balance')]],
-    'OP-2026-011': [[2, '09:00', 'u-go', contact('Meeting held')], [33, '09:05', 'u-go', sent('Prime', 5)], [34, '10:20', TO, opened()],
+    'OP-2610-0011': [[2, '09:00', 'u-go', contact('Meeting held')], [33, '09:05', 'u-go', sent('Prime', 5)], [34, '10:20', TO, opened()],
       [34, '12:00', TO, info('Shipment details. Confirm the monthly volume and the Houston consignee.')], [36, '10:40', 'u-go', resent('Prime', 5)]],
     /* ---- Qualified ---- */
-    'OP-2026-030': [[0, '08:30', 'u-ft', contact('Referral')], [0, '09:10', 'u-ft', sent('Trial', 3)], [0, '10:00', FA, opened()], [0, '10:20', FA, ok('Trial')], [0, '11:00', 'u-ft', toQual()]],
-    'OP-2026-027': [[0, '09:30', 'u-ku', contact('Call answered')], [0, '11:00', 'u-ku', sent('Basic', 4)], [0, '14:30', TO, opened()], [0, '15:00', TO, ok('Basic')],
+    'OP-2611-0030': [[0, '08:30', 'u-ft', contact('Referral')], [0, '09:10', 'u-ft', sent('Trial', 3)], [0, '10:00', FA, opened()], [0, '10:20', FA, ok('Trial')], [0, '11:00', 'u-ft', toQual()]],
+    'OP-2611-0027': [[0, '09:30', 'u-ku', contact('Call answered')], [0, '11:00', 'u-ku', sent('Basic', 4)], [0, '14:30', TO, opened()], [0, '15:00', TO, ok('Basic')],
       [1, '09:10', 'u-ku', toQual()], [1, '16:00', 'u-ku', toQuote('New RFQ')], [2, '10:30', 'u-ku', back('quote', 'qualified', 'Details incomplete')]],
-    'OP-2026-023': [[1, '10:00', 'u-ku', contact('Email / WhatsApp reply')], [2, '09:00', 'u-ku', sent('Prime', 5)], [2, '13:10', FA, opened()],
+    'OP-2611-0023': [[1, '10:00', 'u-ku', contact('Email / WhatsApp reply')], [2, '09:00', 'u-ku', sent('Prime', 5)], [2, '13:10', FA, opened()],
       [3, '10:00', FA, info('Shipment details')], [4, '09:30', 'u-ku', resent('Prime', 5)], [4, '15:00', FA, ok('Prime')], [5, '09:00', 'u-ku', toQual()]],
-    'OP-2026-016': [[0, '12:30', 'u-ka', contact('Customer contacted us')], [1, '11:40', 'u-ka', sent('Basic', 4, 'Existing customer')], [1, '13:10', FA, opened()], [1, '16:05', FA, ok('Basic')], [1, '16:10', 'u-ka', toQual()]],
-    'OP-2026-009': [[1, '10:00', 'u-mo', contact('Meeting held')], [3, '14:00', 'u-mo', sent('FreightSaver Finance', 3)], [4, '09:30', TO, opened()], [4, '11:00', TO, ok('FreightSaver Finance')],
+    'OP-2611-0016': [[0, '12:30', 'u-ka', contact('Customer contacted us')], [1, '11:40', 'u-ka', sent('Basic', 4, 'Existing customer')], [1, '13:10', FA, opened()], [1, '16:05', FA, ok('Basic')], [1, '16:10', 'u-ka', toQual()]],
+    'OP-2609-0009': [[1, '10:00', 'u-mo', contact('Meeting held')], [3, '14:00', 'u-mo', sent('FreightSaver Finance', 3)], [4, '09:30', TO, opened()], [4, '11:00', TO, ok('FreightSaver Finance')],
       [5, '10:00', 'u-mo', toQual()], [30, '09:00', 'u-ka', owner('u-mo', 'u-go')]],
     /* ---- Quote Issued ---- */
-    'OP-2026-020': [[0, '10:30', 'u-ku', contact('Call answered')], [1, '09:00', 'u-ku', sent('Basic', 4)], [1, '13:00', FA, opened()], [1, '15:30', FA, ok('Basic')],
+    'OP-2611-0020': [[0, '10:30', 'u-ku', contact('Call answered')], [1, '09:00', 'u-ku', sent('Basic', 4)], [1, '13:00', FA, opened()], [1, '15:30', FA, ok('Basic')],
       [2, '09:00', 'u-ku', toQual()], [5, '11:00', 'u-ku', sentQ('Q-26-11-020', 'New RFQ')]],
-    'OP-2026-007': [[1, '09:00', 'u-aj', contact('Referral')], [2, '10:00', 'u-aj', sent('Basic', 4, 'Existing customer')], [2, '15:00', TO, opened()], [3, '09:30', TO, ok('Basic')],
+    'OP-2609-0007': [[1, '09:00', 'u-aj', contact('Referral')], [2, '10:00', 'u-aj', sent('Basic', 4, 'Existing customer')], [2, '15:00', TO, opened()], [3, '09:30', TO, ok('Basic')],
       [3, '11:00', 'u-aj', toQual()], [8, '10:00', 'u-aj', toQuote('New RFQ')], [20, '09:30', 'u-aj', back('quote', 'qualified', 'Requirements changed')],
       [27, '14:00', 'u-aj', toQuote('Re-quote after rate change')]],
-    'OP-2026-017': [[0, '09:00', 'u-ka', contact('Customer contacted us')], [0, '10:20', 'u-ka', sent('Basic', 4, 'Existing customer')], [0, '12:30', FA, opened()], [0, '14:55', FA, ok('Basic')],
+    'OP-2611-0017': [[0, '09:00', 'u-ka', contact('Customer contacted us')], [0, '10:20', 'u-ka', sent('Basic', 4, 'Existing customer')], [0, '12:30', FA, opened()], [0, '14:55', FA, ok('Basic')],
       [1, '09:30', 'u-ka', toQual()], [4, '10:00', 'u-ka', toQuote('Revised quote')]],
     /* ---- Won ---- */
-    'OP-2026-001': [[1, '10:00', 'u-ka', contact('Meeting held')], [2, '09:00', 'u-ka', sent('Basic', 4, 'Existing customer')], [2, '14:00', FA, opened()], [2, '16:00', FA, ok('Basic')],
+    'OP-2607-0001': [[1, '10:00', 'u-ka', contact('Meeting held')], [2, '09:00', 'u-ka', sent('Basic', 4, 'Existing customer')], [2, '14:00', FA, opened()], [2, '16:00', FA, ok('Basic')],
       [3, '09:00', 'u-ka', toQual()], [6, '11:00', 'u-ka', toQuote('New RFQ')], [9, '15:00', 'u-ka', won('quote', 'Existing relationship')]],
-    'OP-2026-002': [[0, '11:00', 'u-ka', contact('Call answered')], [1, '10:00', 'u-ka', sent('Prime', 5, 'Existing customer')], [1, '15:00', TO, opened()], [2, '10:00', TO, ok('Prime')],
+    'OP-2607-0002': [[0, '11:00', 'u-ka', contact('Call answered')], [1, '10:00', 'u-ka', sent('Prime', 5, 'Existing customer')], [1, '15:00', TO, opened()], [2, '10:00', TO, ok('Prime')],
       [2, '12:00', 'u-ka', toQual()], [5, '10:00', 'u-ka', toQuote('New RFQ')], [7, '16:00', 'u-ka', won('quote', 'Payment terms')]],
-    'OP-2026-003': [[1, '09:30', 'u-go', contact('Referral')], [2, '11:00', 'u-go', sent('Basic', 4)], [3, '09:00', FA, opened()], [3, '10:30', FA, info('Shipment details')],
+    'OP-2608-0003': [[1, '09:30', 'u-go', contact('Referral')], [2, '11:00', 'u-go', sent('Basic', 4)], [3, '09:00', FA, opened()], [3, '10:30', FA, info('Shipment details')],
       [4, '09:00', 'u-go', resent('Basic', 4)], [4, '14:00', FA, ok('Basic')], [5, '09:00', 'u-go', toQual()], [8, '10:00', 'u-go', toQuote('New RFQ')], [12, '11:00', 'u-go', won('quote', 'Transit time')]],
-    'OP-2026-005': [[0, '15:00', 'u-aj', contact('Customer contacted us')], [1, '10:00', 'u-aj', sent('Trial', 3)], [1, '14:00', TO, opened()], [1, '16:00', TO, ok('Trial')],
+    'OP-2608-0005': [[0, '15:00', 'u-aj', contact('Customer contacted us')], [1, '10:00', 'u-aj', sent('Trial', 3)], [1, '14:00', TO, opened()], [1, '16:00', TO, ok('Trial')],
       [2, '09:00', 'u-aj', toQual()], [4, '11:00', 'u-aj', toQuote('New RFQ')], [6, '10:00', 'u-aj', won('quote', 'Price')]],
-    'OP-2026-006': [[1, '10:00', 'u-mo', contact('Meeting held')], [2, '09:00', 'u-mo', sent('Basic', 4)], [2, '13:00', FA, opened()], [2, '15:00', FA, ok('Basic')],
+    'OP-2609-0006': [[1, '10:00', 'u-mo', contact('Meeting held')], [2, '09:00', 'u-mo', sent('Basic', 4)], [2, '13:00', FA, opened()], [2, '15:00', FA, ok('Basic')],
       [3, '09:00', 'u-mo', toQual()], [5, '10:00', 'u-mo', toQuote('New RFQ')], [7, '15:00', 'u-mo', back('quote', 'qualified', 'Details incomplete')],
       [8, '10:00', 'u-mo', toQuote('Revised quote')], [10, '12:00', 'u-mo', won('quote', 'Service scope')]],
-    'OP-2026-008': [[0, '12:00', 'u-nm', contact('Email / WhatsApp reply')], [1, '10:00', 'u-nm', sent('Trial', 3)], [1, '15:00', FA, opened()], [2, '09:00', FA, ok('Trial')],
+    'OP-2609-0008': [[0, '12:00', 'u-nm', contact('Email / WhatsApp reply')], [1, '10:00', 'u-nm', sent('Trial', 3)], [1, '15:00', FA, opened()], [2, '09:00', FA, ok('Trial')],
       [2, '11:00', 'u-nm', toQual()], [4, '10:00', 'u-nm', toQuote('New RFQ')], [6, '14:00', 'u-nm', won('quote', 'Price')]],
-    'OP-2026-012': [[0, '14:00', 'u-nm', contact('Call answered')], [1, '09:00', 'u-nm', sent('Basic', 4)], [1, '12:00', TO, opened()], [1, '14:30', TO, ok('Basic')],
+    'OP-2610-0012': [[0, '14:00', 'u-nm', contact('Call answered')], [1, '09:00', 'u-nm', sent('Basic', 4)], [1, '12:00', TO, opened()], [1, '14:30', TO, ok('Basic')],
       [2, '09:30', 'u-nm', toQual()], [3, '11:00', 'u-nm', toQuote('New RFQ')], [5, '15:00', 'u-nm', won('quote', 'Transit time')]],
-    'OP-2026-010': [[1, '09:00', 'u-mo', contact('Referral')], [2, '10:00', 'u-mo', sent('Prime', 5, 'Existing customer')], [3, '09:00', FA, opened()], [3, '13:00', FA, ok('Prime')],
+    'OP-2610-0010': [[1, '09:00', 'u-mo', contact('Referral')], [2, '10:00', 'u-mo', sent('Prime', 5, 'Existing customer')], [3, '09:00', FA, opened()], [3, '13:00', FA, ok('Prime')],
       [4, '09:00', 'u-mo', toQual()], [6, '10:00', 'u-mo', toQuote('New RFQ')], [9, '16:00', 'u-mo', won('quote', 'Existing relationship')]],
-    'OP-2026-013': [[0, '15:00', 'u-aj', contact('Customer contacted us')], [1, '09:00', 'u-aj', sent('Basic', 4, 'Existing customer')], [1, '11:00', TO, opened()], [1, '12:30', TO, ok('Basic')],
+    'OP-2610-0013': [[0, '15:00', 'u-aj', contact('Customer contacted us')], [1, '09:00', 'u-aj', sent('Basic', 4, 'Existing customer')], [1, '11:00', TO, opened()], [1, '12:30', TO, ok('Basic')],
       [1, '15:00', 'u-aj', toQual()], [3, '10:00', 'u-aj', toQuote('New RFQ')], [5, '11:00', 'u-aj', won('quote', 'Price')],
       [5, '11:20', 'u-aj', reopen('quote', 'Moved by mistake')], [6, '10:00', 'u-aj', won('quote', 'Payment terms')]],
-    'OP-2026-015': [[0, '11:00', 'u-ku', contact('Call answered')], [0, '15:00', 'u-ku', sent('Trial', 3)], [1, '09:30', FA, opened()], [1, '10:00', FA, ok('Trial')],
+    'OP-2611-0015': [[0, '11:00', 'u-ku', contact('Call answered')], [0, '15:00', 'u-ku', sent('Trial', 3)], [1, '09:30', FA, opened()], [1, '10:00', FA, ok('Trial')],
       [1, '11:00', 'u-ku', toQual()], [2, '10:00', 'u-ku', toQuote('New RFQ')], [4, '14:00', 'u-ku', won('quote', 'Others: Same-week delivery we could guarantee')]],
-    'OP-2026-021': [[0, '14:00', 'u-ku', contact('Referral')], [1, '09:00', 'u-ku', sent('Trial', 3)], [1, '11:00', TO, opened()], [1, '12:00', TO, ok('Trial')],
+    'OP-2611-0021': [[0, '14:00', 'u-ku', contact('Referral')], [1, '09:00', 'u-ku', sent('Trial', 3)], [1, '11:00', TO, opened()], [1, '12:00', TO, ok('Trial')],
       [1, '14:00', 'u-ku', toQual()], [2, '10:00', 'u-ku', toQuote('New RFQ')], [3, '15:00', 'u-ku', won('quote', 'Price')]],
     /* ---- Lost ---- */
-    'OP-2026-004': [[1, '10:00', 'u-ku', contact('Call answered')], [2, '09:00', 'u-ku', sent('Prime', 5)], [2, '14:00', FA, opened()], [3, '10:00', FA, info('Company documents (CAC / TIN)')],
+    'OP-2608-0004': [[1, '10:00', 'u-ku', contact('Call answered')], [2, '09:00', 'u-ku', sent('Prime', 5)], [2, '14:00', FA, opened()], [3, '10:00', FA, info('Company documents (CAC / TIN)')],
       [6, '09:00', 'u-ku', resent('Prime', 5)], [6, '15:00', FA, opened()], [7, '11:00', FA, dq('Poor credit history')], [8, '10:00', 'u-ku', lost('Failed qualification')]],
-    'OP-2026-022': [[0, '16:00', 'u-ku', contact('Email / WhatsApp reply')], [1, '10:00', 'u-ku', sent('Trial', 3)], [1, '15:00', FA, opened()], [2, '09:00', FA, ok('Trial')],
+    'OP-2611-0022': [[0, '16:00', 'u-ku', contact('Email / WhatsApp reply')], [1, '10:00', 'u-ku', sent('Trial', 3)], [1, '15:00', FA, opened()], [2, '09:00', FA, ok('Trial')],
       [2, '11:00', 'u-ku', toQual()], [4, '10:00', 'u-ku', toQuote('New RFQ')], [7, '12:00', 'u-ku', lost('Lost to a competitor')]],
   };
   Object.entries(S).forEach(([id, list]) => {
@@ -525,9 +569,9 @@ function loadScenarios() {
       const r = R[id];
       /* reviews that already existed follow the story too: the tier Finance approved */
       if (status === 'cleared' && r.status === 'cleared') { const tr = (TIERS.find(t => last.t.includes(t[1] + ' tier')) || [])[0]; if (tr) r.a = Object.assign({}, r.a || kycDone(BASIS_DOCS[bkey]), { tier: tr }); r.basis = r.basis || bkey; }
-      if (id === 'OP-2026-019') Object.assign(r, { comment: 'Outstanding balance' });
-      if (id === 'OP-2026-011') Object.assign(r, { status: 'pending', basis: 'prime', infoNeeded: undefined });
-      if (id === 'OP-2026-018') Object.assign(r, { basis: 'trial' });
+      if (id === 'OP-2611-0019') Object.assign(r, { comment: 'Outstanding balance' });
+      if (id === 'OP-2610-0011') Object.assign(r, { status: 'pending', basis: 'prime', infoNeeded: undefined });
+      if (id === 'OP-2611-0018') Object.assign(r, { basis: 'trial' });
       if (!r.basis) r.basis = bkey;
     }
     const lostE = evs.find(e => e.tag === 'Lost');
@@ -755,10 +799,10 @@ function listHtml(list) {
 function newDealModal(pre = {}) {
   if (!canEdit()) return OP.toast("Your role can't create deals", 'error');
   const companies = () => D.companies.slice().sort((a, b) => a.name.localeCompare(b.name));
+  /* OP-{YYMM}-{0000}: creation year+month, then a running number that never restarts */
   const nextId = () => {
-    const yr = OP.TODAY.getFullYear(), re = new RegExp(`^OP-${yr}-(\\d+)$`);
-    const n = Math.max(0, ...D.deals.map(d => { const m = re.exec(d.id); return m ? +m[1] : 0; })) + 1;
-    return `OP-${yr}-${String(n).padStart(3, '0')}`;
+    const t = OP.TODAY, yymm = String(t.getFullYear()).slice(2) + String(t.getMonth() + 1).padStart(2, '0');
+    return `OP-${yymm}-${String(maxOpNo() + 1).padStart(4, '0')}`;
   };
   OP.modal({
     title: 'Create new deal', sub: `Add a new opportunity to the pipeline. It starts in Prospect as ${nextId()}.`,
@@ -989,7 +1033,7 @@ function historyHtml(x) {
     ${e.comment ? `<div class="crm-ev-cm">${linkify(e.comment)}</div>` : ''}</li>`).join('')}</ol>`;
 }
 function linkify(s) {
-  return E(s).replace(/\b(RFQ-\d{2,4}-(?:\d{2}-)?\d{3}|Q-\d{2,4}-(?:\d{2}-)?\d{3}|OP-\d{4}-\d{3}|Z[A-Z]{2,5}\d{6,8})\b/g, m => {
+  return E(s).replace(/\b(RFQ-\d{2,4}-(?:\d{2}-)?\d{3}|Q-\d{2,4}-(?:\d{2}-)?\d{3}|OP-\d{4}-\d{4}|Z[A-Z]{2,5}\d{6,8})\b/g, m => {
     if (m.startsWith('OP-') && !OP.deal(m)) return m;
     const href = m.startsWith('RFQ') ? OP.link('rfq', m) : m.startsWith('Q-') ? OP.link('quotes', m) : m.startsWith('OP-') ? OP.link('crm', 'deal', m) : OP.link('shipments', m);
     return `<a class="link" href="${href}">${m}</a>`;

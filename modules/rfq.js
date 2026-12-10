@@ -51,16 +51,16 @@ const qMoney = (q) => { const t = (q.charges||[]).reduce((s,c)=>s + (c.sell||0)*
     D.rfqs.push(Object.assign({ companyId:d.companyId, contactId:d.contactId, ownerId:d.ownerId, pricingOwnerId:'u-ea', incoterm:'FOB', branch:'Lagos', source:'Backoffice', cargoReady:null, goodsValue:null, commodity:'General cargo (FAK)', containers:[], services:[], notes:'', quoteIds:[] }, rec));
     d.rfqIds = d.rfqIds || []; if (!d.rfqIds.includes(rec.id)) d.rfqIds.push(rec.id);
   };
-  add({ id:'RFQ-26-11-019', dealId:'OP-2026-029', service:'Ocean Freight LCL', origin:'Antwerp (BEANR), Belgium', destination:'Apapa (NGAPP), Nigeria', status:'Quoted', created:'2026-11-18T10:15',
+  add({ id:'RFQ-26-11-019', dealId:'OP-2611-0029', service:'Ocean Freight LCL', origin:'Antwerp (BEANR), Belgium', destination:'Apapa (NGAPP), Nigeria', status:'Quoted', created:'2026-11-18T10:15',
     goodsValue:'USD 50000', commodity:'Auto parts', lcl:{ cls:'FAK', commodity:'Auto parts', type:'Dry', count:4, packages:4, weight:2400, cbm:45, width:300, length:500, height:300, hs:'8708.99' }, quoteIds:['Q-26-11-021'] });
-  add({ id:'RFQ-26-11-020', dealId:'OP-2026-018', service:'Haulage', origin:'Apapa Port, Lagos', destination:'Agbara Industrial Estate, Ogun', status:'New', created:'2026-11-21T13:40', pricingOwnerId:null,
+  add({ id:'RFQ-26-11-020', dealId:'OP-2611-0018', service:'Haulage', origin:'Apapa Port, Lagos', destination:'Agbara Industrial Estate, Ogun', status:'New', created:'2026-11-21T13:40', pricingOwnerId:null,
     goodsValue:'NGN 18000000', commodity:'Building materials', incoterm:'DAP', haulage:{ pickup:'Apapa Port, Lagos', delivery:'Agbara Industrial Estate, Ogun', truck:'Flatbed (40 FT)', size:'40 FT', count:2, weight:24, cls:'General cargo' } });
   if (!D.quotes.some(q => q.id === 'Q-26-11-021')) {
-    D.quotes.push({ id:'Q-26-11-021', rfqId:'RFQ-26-11-019', dealId:'OP-2026-029', companyId:'c-fastmoves', ownerId:'u-nm', preparedById:'u-ea', status:'Declined', issued:'2026-11-19T11:00', validDays:7, currency:'USD',
+    D.quotes.push({ id:'Q-26-11-021', rfqId:'RFQ-26-11-019', dealId:'OP-2611-0029', companyId:'c-fastmoves', ownerId:'u-nm', preparedById:'u-ea', status:'Declined', issued:'2026-11-19T11:00', validDays:7, currency:'USD',
       charges:[{ desc:'LCL ocean freight', basis:'Per CBM', qty:45, cost:42, margin:.15, sell:49.41, cur:'USD' }, { desc:'Documentation fee', basis:'Per BL', qty:1, cost:85, margin:.2, sell:106.25, cur:'USD' }],
       terms:'Rates valid for cargo loaded within validity. Subject to space and equipment availability. Local charges at destination as per carrier tariff.', carrier:'MSC', transit:'24 days',
       declineReason:'Price too high', declineNote:'Customer went with a cheaper consolidator.' });
-    const d = D.deals.find(x => x.id === 'OP-2026-029'); if (d) { d.quoteIds = d.quoteIds || []; d.quoteIds.push('Q-26-11-021'); }
+    const d = D.deals.find(x => x.id === 'OP-2611-0029'); if (d) { d.quoteIds = d.quoteIds || []; d.quoteIds.push('Q-26-11-021'); }
   }
   const r15 = D.rfqs.find(r => r.id === 'RFQ-26-11-015');
   if (r15) { r15.documents = r15.documents || [{ name:'Commercial invoice 1.xlsx', category:'Commercial', size:48200, at:'2026-11-05T11:20', by:'u-ka' }, { name:'Commercial invoice 2.xlsx', category:'Commercial', size:51900, at:'2026-11-05T11:21', by:'u-ka' }]; r15.containers.forEach(c => { c.hs = c.hs || '2915.21'; }); }

@@ -153,9 +153,9 @@ OP.emit = (evt, payload) => { (subs[evt]||[]).slice().forEach(fn => { try { fn(p
 /* ---------- module registry + router ----------
    Hash format (letters/digits/hyphens only, so links survive sharing):
      #<module>                 e.g. #crm
-     #<module>--<a>--<b>       e.g. #crm--deal--OP-2026-016, #shipments--ZELO000004
+     #<module>--<a>--<b>       e.g. #crm--deal--OP-2611-0016, #shipments--ZELO000004
    OP.register('crm', { title:'CRM', icon:'crm', render(el, parts, ctx){...}, crumbs?(parts) })
-   OP.go('crm','deal','OP-2026-016')  or  OP.go('#crm--deal--OP-2026-016')
+   OP.go('crm','deal','OP-2611-0016')  or  OP.go('#crm--deal--OP-2611-0016')
 */
 OP.RAIL = ['crm','rates','users','shipments','rfq','quotes','finance','leadership'];
 OP.register = (key, def) => { OP.modules[key] = Object.assign({ key }, def); if (OP._booted) OP._renderRail(); };
