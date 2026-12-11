@@ -4,7 +4,7 @@
 > Source: "CRM stage moves: dropdowns" doc (Simplified v3, 8 Dec 2026) plus the agreed changes.
 > Design: Figma file **CRM Improvements v1.2** (Product team), screens referenced as [S##].
 > Frontend work starts after design sign-off.
-> Assignees: frontend stories go to Samuel. Each story that needs backend work has a sub-task **API Development** (no description) assigned to Adebiyi Tope.
+> Assignees: frontend stories go to Micheal Olaniran. Each story that needs backend work has a sub-task **API Development** (no description) assigned to Adebiyi Tope.
 
 **Shared rule for every question below:** one choice, shown as pill buttons. **Others** opens a text box that must be filled in. The confirm button stays disabled until there's a valid answer. The answer is saved on the deal and in its history.
 
