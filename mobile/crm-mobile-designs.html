@@ -264,8 +264,9 @@ add('M10', 'Mark as Won · why did we win?', sheet(head('Mark as Won', "Brian's 
 add('M11', 'Mark as Lost · why did we lose?', sheet(head('Mark as Lost', "Brian's logistics · $200") + ft('Quote Issued', 'Lost', 'r') + q('Why did we lose this deal?', MQ.lost, 'Lost to a competitor') + acts('Cancel', 'Move Deal')));
 add('M12', 'Moving back asks why', sheet(head('Move To Qualified', 'Eunisell · $5,200') + ft('Quote Issued', 'Qualified') + q('Why is this deal moving back?', MQ.back, 'Requirements changed') + acts('Cancel', 'Move Deal')));
 add('M13', 'Deal details (full page) · Contacted · Close deal only', details(D31), true);
-add('M14', 'Deal details · stage picker on the stage pill', details({ ...D31, pillOn: true }) + menu('Contacted', 170, 176), true);
-add('M15', 'Deal details · Qualified · RFQ linked', details(D16), true);
-add('M16', 'Deal details · Won · RFQs, quotes and shipments (no actions)', details(D01), true);
+add('M14', 'Deal details · Close deal opens Mark as Won / Mark as Lost', details(D31) + `<div class="menu" style="top:242px;left:30px;width:200px"><h6>CLOSE DEAL</h6><div class="it"><span class="ck">${I.check}</span>Mark as Won</div><div class="it"><span class="x">${I.x}</span>Mark as Lost</div></div>`, true);
+add('M15', 'Deal details · stage picker on the stage pill', details({ ...D31, pillOn: true }) + menu('Contacted', 170, 176), true);
+add('M16', 'Deal details · Qualified · RFQ linked', details(D16), true);
+add('M17', 'Deal details · Won · RFQs, quotes and shipments (no actions)', details(D01), true);
 document.getElementById('grid').innerHTML = S.map(s => `<div class="scr" data-n="${s.n}"><div class="scr-l">${s.n} · ${s.label}</div><div class="phone ${s.tall ? 'tall' : ''}" id="${s.n}">${s.html}</div></div>`).join('');
 </script></body></html>
