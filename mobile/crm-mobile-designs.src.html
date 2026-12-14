@@ -210,11 +210,11 @@ const details = d => `${bar()}<div class="body">
   <div class="sec"><div class="sec-h"><b>Linked records</b></div>${d.links}</div>
 </div>`;
 const D31 = { created: '28/11/2026', id: 'OP-2611-0031', co: 'Fuad plc', stage: 'Contacted', contact: 'Fuad Bello', title: 'Procurement Officer', product: 'VAAS', amt: '$1,200', cls: 'SME', owner: 'Fuad Tayo-Subair', ownerRole: 'Sales Executive',
-  btns: [['Close deal', 'd', 'flag']],
+  btns: [],
   links: '<div class="empty">Linked records start once the deal is Qualified.</div>',
   feed: ev('Moved deal from Prospect to Contacted', 'Fuad Tayo-Subair · 28 Nov 2026, 11:30', 'Contacted', '', 'How did we make contact? Customer contacted us') + ev('Deal created', 'Fuad Tayo-Subair · Nov 28, 2026') };
 const D16 = { created: '03/11/2026', id: 'OP-2611-0016', co: 'Manuchar Trading House Int Nigeria', stage: 'Qualified', contact: 'Ekene Abiaziem', title: 'Import Manager', product: 'OneImport', amt: '$3,500', cls: 'Enterprise', owner: 'Kayode Akintade', ownerRole: 'Head of Sales',
-  btns: [['Close deal', 'd', 'flag']],
+  btns: [],
   links: lrow(I.doc, '#eef8d9', 'RFQ-26-11-015', '5 Nov 2026, 11:20', 'Pricing', ['#fff6df', '#9a6a00']),
   feed: actv(I.users, 'Walk through the draft quote and the advance payment schedule.', 'Dec 2, 2026 · 11:30 AM · In-Person Meeting · OneImport', 'Scheduled', ['#e5eefb', '#22579a'])
     + ev('Moved deal from Contacted to Qualified', 'Kayode Akintade · 4 Nov 2026, 16:10', 'Qualified')
@@ -263,10 +263,9 @@ add('M09', 'Quote Issued · with an RFQ, asks the quote type', sheet(head('Move 
 add('M10', 'Mark as Won · why did we win?', sheet(head('Mark as Won', "Brian's logistics · $200") + ft('Quote Issued', 'Won', 'g') + q('Why did we win?', MQ.win, 'Transit time') + acts('Cancel', 'Move Deal')));
 add('M11', 'Mark as Lost · why did we lose?', sheet(head('Mark as Lost', "Brian's logistics · $200") + ft('Quote Issued', 'Lost', 'r') + q('Why did we lose this deal?', MQ.lost, 'Lost to a competitor') + acts('Cancel', 'Move Deal')));
 add('M12', 'Moving back asks why', sheet(head('Move To Qualified', 'Eunisell · $5,200') + ft('Quote Issued', 'Qualified') + q('Why is this deal moving back?', MQ.back, 'Requirements changed') + acts('Cancel', 'Move Deal')));
-add('M13', 'Deal details (full page) · Contacted · Close deal only', details(D31), true);
-add('M14', 'Deal details · Close deal opens Mark as Won / Mark as Lost', details(D31) + `<div class="menu" style="top:242px;left:30px;width:200px"><h6>CLOSE DEAL</h6><div class="it"><span class="ck">${I.check}</span>Mark as Won</div><div class="it"><span class="x">${I.x}</span>Mark as Lost</div></div>`, true);
-add('M15', 'Deal details · stage picker on the stage pill', details({ ...D31, pillOn: true }) + menu('Contacted', 170, 176), true);
-add('M16', 'Deal details · Qualified · RFQ linked', details(D16), true);
-add('M17', 'Deal details · Won · RFQs, quotes and shipments (no actions)', details(D01), true);
+add('M13', 'Deal details (full page) · Contacted · view only, stage pill for moves', details(D31), true);
+add('M14', 'Deal details · stage picker (moves and closes the deal) on the stage pill', details({ ...D31, pillOn: true }) + menu('Contacted', 170, 176), true);
+add('M15', 'Deal details · Qualified · RFQ linked', details(D16), true);
+add('M16', 'Deal details · Won · RFQs, quotes and shipments', details(D01), true);
 document.getElementById('grid').innerHTML = S.map(s => `<div class="scr" data-n="${s.n}"><div class="scr-l">${s.n} · ${s.label}</div><div class="phone ${s.tall ? 'tall' : ''}" id="${s.n}">${s.html}</div></div>`).join('');
 </script></body></html>
