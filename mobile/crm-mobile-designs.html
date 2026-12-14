@@ -75,7 +75,7 @@ h2.t{font-size:19px;margin:0 0 12px;font-weight:700}
 .ta.filled{color:var(--ink)}
 .callout{display:flex;gap:8px;align-items:flex-start;border-radius:8px;padding:10px;margin-top:14px;font-size:11px;line-height:1.45;background:var(--warn-soft);color:#6b4b00}
 .callout.ok{background:var(--ok-soft);color:#17612b}
-.callout.info{background:var(--info-soft);color:var(--info);font-size:12px;font-weight:500}
+.callout.bad{background:var(--bad-soft);color:var(--bad);border:1px solid #f3b2ad;font-size:12.5px;font-weight:600}
 .hint{font-size:10.5px;color:var(--ink-2);margin-top:8px}
 .acts{display:flex;justify-content:flex-end;gap:10px;border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
 .btn{white-space:nowrap;height:38px;padding:0 16px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:600;border:1px solid var(--line-2);background:#fff;color:var(--ink)}
@@ -198,7 +198,7 @@ const details = d => `${bar()}<div class="body">
   <div class="back">${I.back} Back to pipeline</div>
   <div class="dh"><div class="dh-t"><h3>${d.id}</h3><span class="pill ${d.pillOn ? 'on' : ''}">${d.stage} ${I.chev}</span>${d.fin ? `<span class="fin ${FIN[d.fin][0]}">${FIN[d.fin][1]}</span>` : ''}</div>
     <div class="dh-co">${d.co}</div>
-    <div class="dh-a">${d.btns.map(b => `<span class="btn ${b[1]}">${b[2] ? I[b[2]] : ''}${b[0]}</span>`).join('')}<span class="btn more">${I.more}</span></div></div>
+    ${d.btns.length ? `<div class="dh-a">${d.btns.map(b => `<span class="btn ${b[1]}">${b[2] ? I[b[2]] : ''}${b[0]}</span>`).join('')}</div>` : ''}</div>
   <div class="sec"><div class="sec-h"><b>Deal information</b></div>
     <div class="row"><span>Company name</span><b class="lnk">${d.co}</b></div>
     <div class="row"><span>Contact</span><b>${d.contact}<small>${d.title}</small></b></div>
@@ -210,11 +210,11 @@ const details = d => `${bar()}<div class="body">
   <div class="sec"><div class="sec-h"><b>Linked records</b></div>${d.links}</div>
 </div>`;
 const D31 = { created: '28/11/2026', id: 'OP-2611-0031', co: 'Fuad plc', stage: 'Contacted', contact: 'Fuad Bello', title: 'Procurement Officer', product: 'VAAS', amt: '$1,200', cls: 'SME', owner: 'Fuad Tayo-Subair', ownerRole: 'Sales Executive',
-  btns: [['Send to Finance', 'p', 'send'], ['Close deal', 'd', 'flag']],
+  btns: [['Close deal', 'd', 'flag']],
   links: '<div class="empty">Linked records start once the deal is Qualified.</div>',
   feed: ev('Moved deal from Prospect to Contacted', 'Fuad Tayo-Subair · 28 Nov 2026, 11:30', 'Contacted', '', 'How did we make contact? Customer contacted us') + ev('Deal created', 'Fuad Tayo-Subair · Nov 28, 2026') };
 const D16 = { created: '03/11/2026', id: 'OP-2611-0016', co: 'Manuchar Trading House Int Nigeria', stage: 'Qualified', contact: 'Ekene Abiaziem', title: 'Import Manager', product: 'OneImport', amt: '$3,500', cls: 'Enterprise', owner: 'Kayode Akintade', ownerRole: 'Head of Sales',
-  btns: [['Create RFQ', 'p', 'doc'], ['Close deal', 'd', 'flag']],
+  btns: [['Close deal', 'd', 'flag']],
   links: lrow(I.doc, '#eef8d9', 'RFQ-26-11-015', '5 Nov 2026, 11:20', 'Pricing', ['#fff6df', '#9a6a00']),
   feed: actv(I.users, 'Walk through the draft quote and the advance payment schedule.', 'Dec 2, 2026 · 11:30 AM · In-Person Meeting · OneImport', 'Scheduled', ['#e5eefb', '#22579a'])
     + ev('Moved deal from Contacted to Qualified', 'Kayode Akintade · 4 Nov 2026, 16:10', 'Qualified')
@@ -248,26 +248,24 @@ const D11 = { id: 'OP-2610-0011', co: 'Chevron', stage: 'Contacted', fin: 'info'
 const S = [];
 const add = (n, label, html, tall) => S.push({ n, label, html, tall });
 /* back-office-only actions: mobile shows this message instead of the flow */
-const bo = (t, sub, msg) => head(t, sub) + '<div class="callout info">' + I.alert + '<span>' + msg + '</span></div><div class="acts" style="justify-content:stretch"><span class="btn p" style="flex:1">OK</span></div>';
+const bo = (t, sub, msg) => head(t, sub) + '<div class="callout bad">' + I.x.replace('width="13" height="13"', 'width="16" height="16"') + '<span>' + msg + '</span></div><div class="acts" style="justify-content:stretch"><span class="btn p" style="flex:1">OK</span></div>';
 const BO_FIN = 'This action can only be completed through the back office.';
 const BO_RFQ = 'RFQs can only be created from the back office.';
 add('M01', 'Pipeline · OP-YYMM-0000 IDs and Finance status on cards', pipeline());
 add('M02', 'Stage menu (unchanged) · Contacted deal', pipeline(DEALS.map((d, i) => i === 2 ? { ...d, on: true } : d), menu('Contacted', 614, 222)));
 add('M03', 'Prospect → Contacted asks how contact was made', sheet(head('Move To Contacted', 'Fast moves ltd · $10,000') + ft('Prospect', 'Contacted') + q('How did we make contact?', MQ.contact, 'Call answered') + acts('Cancel', 'Move Deal')));
 add('M04', '“Others” opens a required text box', sheet(head('Move To Contacted', 'Fast moves ltd · $10,000') + ft('Prospect', 'Contacted') + q('How did we make contact?', MQ.contact, 'Others', '<div class="ta"><span class="lb">Tell us how <span class="req">*</span></span>Type the answer</div>') + acts('Cancel', 'Move Deal', 'p dis')));
-add('M05', 'Moving to Qualified before Finance · Send to Finance is back office only', sheet(bo('Send to Finance', 'Fuad plc · OP-2611-0031', BO_FIN)));
+add('M05', 'Moving to Qualified before Finance: blocked on mobile (back office only)', sheet(head('Move To Qualified', 'Fuad plc · $1,200') + ft('Contacted', 'Qualified') + bo('', '', BO_FIN).replace('<p class="sh-t"></p><div class="sh-s"></div>', '')));
 add('M06', 'Confirm Qualified after Finance approves (done in the back office)', sheet(head('Move To Qualified', 'Fuad plc · $50,000') + ft('Contacted', 'Qualified') + '<div class="callout ok">' + I.check + '<span><b>Finance approved:</b> New customer · Trial tier</span></div><div class="ta plain"><span class="lb">Comment (optional)</span>Why is this deal moving?</div>' + acts('Cancel', 'Move Deal')));
 add('M07', 'Quote Issued · no RFQ on the deal yet', sheet(head('Move To Quote Issued', 'Ugwu nnenna · $2,000') + ft('Qualified', 'Quote Issued') + '<div class="callout">' + I.alert + '<span><b>No RFQ yet.</b> This deal can move to Quote Issued once an RFQ is created for it.</span></div>' + acts('Cancel', I.doc + ' Request RFQ')));
-add('M08', 'Request RFQ / Create RFQ · back office only', sheet(bo('Request RFQ', 'Ugwu nnenna · OP-2611-0023', BO_RFQ)));
+add('M08', 'Tapping Request RFQ: blocked on mobile (back office only)', sheet(bo('Request RFQ', 'Ugwu nnenna · OP-2611-0023', BO_RFQ)));
 add('M09', 'Quote Issued · with an RFQ, asks the quote type', sheet(head('Move To Quote Issued', 'Fuad plc · $4,300') + ft('Qualified', 'Quote Issued') + q('Quote type', MQ.qtype, 'New RFQ') + acts('Cancel', 'Move Deal')));
 add('M10', 'Mark as Won · why did we win?', sheet(head('Close Deal', "Brian's logistics · $200 · How did this deal end?") + ft('Quote Issued', 'Won', 'g') + `<div class="q">${opts(['Won', 'Lost'], 'Won')}</div>` + q('Why did we win?', MQ.win, 'Transit time') + acts('Cancel', 'Move Deal')));
 add('M11', 'Mark as Lost · why did we lose?', sheet(head('Close Deal', "Brian's logistics · $200 · How did this deal end?") + ft('Quote Issued', 'Lost', 'r') + `<div class="q">${opts(['Won', 'Lost'], 'Lost')}</div>` + q('Why did we lose this deal?', MQ.lost, 'Lost to a competitor') + acts('Cancel', 'Move Deal')));
 add('M12', 'Moving back asks why', sheet(head('Move To Qualified', 'Eunisell · $5,200') + ft('Quote Issued', 'Qualified') + q('Why is this deal moving back?', MQ.back, 'Requirements changed') + acts('Cancel', 'Move Deal')));
-add('M13', 'Deal details (full page) · Contacted · deal information and linked records', details(D31), true);
+add('M13', 'Deal details (full page) · Contacted · Close deal only', details(D31), true);
 add('M14', 'Deal details · stage picker on the stage pill', details({ ...D31, pillOn: true }) + menu('Contacted', 170, 176), true);
-add('M15', 'Deal details · ⋯ menu', details(D31) + `<div class="ddm" style="top:236px;left:190px"><div class="it">${I.edit} Edit</div><div class="it">${I.send} Send to Finance</div></div>`, true);
-add('M16', 'Deal details · tapping Send to Finance', sheet(bo('Send to Finance', 'Fuad plc · OP-2611-0031', BO_FIN), details(D31)));
-add('M17', 'Deal details · Qualified · RFQ linked (Create RFQ shows the back-office message)', details(D16), true);
-add('M18', 'Deal details · Won · RFQs, quotes and shipments', details(D01), true);
+add('M15', 'Deal details · Qualified · RFQ linked', details(D16), true);
+add('M16', 'Deal details · Won · RFQs, quotes and shipments (no actions)', details(D01), true);
 document.getElementById('grid').innerHTML = S.map(s => `<div class="scr" data-n="${s.n}"><div class="scr-l">${s.n} · ${s.label}</div><div class="phone ${s.tall ? 'tall' : ''}" id="${s.n}">${s.html}</div></div>`).join('');
 </script></body></html>
