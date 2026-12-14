@@ -185,6 +185,33 @@
 
 ---
 
+## Mobile (Sales app) additions (added to V2-3819, V2-3820, V2-3821, V2-3822 in Jira on 14 Dec 2026)
+
+Design: Figma file BackOffice 2.0 › Mobile page › section **CRM Mobile Improvements v1.2**, screens M01–M16. V2-3827 (OP ID) was not changed.
+
+**V2-3819 Pipeline stage transitions (M01–M12, M14)**
+- Moves start from the stage pill on a pipeline card [M02] or the deal details page [M14]: "MOVE DEAL TO" (1 Prospect · 2 Contacted · 3 Qualified · 4 Quote Issued, current greyed) and "CLOSE DEAL" (Mark as Won · Mark as Lost).
+- Every move opens a bottom sheet: "Move To {stage}", "{company} · {amount}", From → To chips, and the same question as web as pill buttons (replaces the free-text comment). Others opens a required text box; Move Deal stays disabled until answered [M03, M04].
+- Into Qualified: Finance approved → "Finance approved: {customer type} · {tier} tier" + optional comment [M06]. Not sent / needs more info → red "This action can only be completed through the back office." [M05]. Pending → red "{ID} is with Finance. It can move to Qualified once Finance clears it." Disqualified → red "Finance disqualified the customer on {ID}. This deal can't move to Qualified."
+- Quote Issued: no RFQ → "No RFQ yet…" with Request RFQ; tapping shows red "RFQs can only be created from the back office." [M07, M08]. With an RFQ → "Quote type" [M09].
+- Mark as Won / Mark as Lost sheets ask why; no Won/Lost pills [M10, M11]. Mark as Won on a deal Finance hasn't cleared → red back-office message.
+- Moving back asks why [M12]. Red messages: red box, ✕ icon, one OK button; nothing changes.
+
+**V2-3820 Send a deal to Finance (M01, M05)**
+- Back office only: no Send to Finance or Resend to Finance on mobile. Moves that would need it show the red back-office message [M05].
+- Cards show the Finance status (Requested · Cleared · More info · Disqualified) next to the stage pill [M01].
+
+**V2-3821 Finance review and decision**
+- Not on mobile. Its result shows on mobile cards.
+
+**V2-3822 Deal details page (M13–M16)**
+- Full page from a pipeline card. Header: Back to pipeline, OP ID + stage pill (stage picker) + Finance pill, company name.
+- No action buttons, no ⋯ menu, no editing on mobile; every move, including closing, goes through the stage pill.
+- Deal information: Company name · Contact (job title) · Product · Deal amount · Class · Sales owner · Date created. Linked records follow the web stage rules.
+- Not on mobile: deal history and activities, Add activity, change sales owner, Create RFQ, Send to Finance, Edit.
+
+---
+
 ### Out of scope for this epic
 - Credit limits and the Finance credit check before Won.
 - Showing stage-move answers on My Tasks (part of the Task Management work).
