@@ -1,7 +1,6 @@
-# Quote line items: enter the margin, sell price is calculated (DRAFT, not in Jira)
+# Quote line items: enter the margin, sell price is calculated (in Jira: V2-3840, API sub-task V2-3841)
 
-> Assignee: Micheal Olaniran. Sub-task **API Development** (no description): victor iwatannaye.
-> Status: awaiting approval. Nothing is pushed to Jira until approved.
+> Assignee: Micheal Olaniran. Sub-task **API Development** (no description): victor iwatannaye. No epic (backlog).
 
 **As** a Commercial and Pricing Coordinator building a quote, **I want** to enter the margin for each line item and have the sell price calculated, **so that** I price to our margin targets without working out sell prices by hand.
 
@@ -23,17 +22,6 @@
 - More than 2 decimal places isn't accepted.
 - Cost must be 0 or more.
 - A quote can't be saved or submitted while any line has no margin: "Set a margin for {section} · {line}", with the field highlighted.
-
-**Totals and approval (unchanged)**
-- The summary still shows total Cost, Sell, Profit and overall Margin, worked out from the calculated sell prices, after any discount.
-- Approval rules stay the same: CEO exception approval only when the overall margin is **under 15%** or GP is **under $500**; otherwise the quote goes to the Head of Commercial.
-- Changing a margin on an approved quote invalidates the approval, the same as changing a price does today.
-
-**Charges from the rate card**
-- Charges added from the rate card arrive with their cost and an empty margin, ready to be priced.
-
-**Customer copy (unchanged)**
-- The customer sees only the unit sell price and the line total. Cost and margin are never shown.
 
 **Scope**
 - Applies only to quotes created after this is deployed. There's no backfill: quotes created before then are not changed.
