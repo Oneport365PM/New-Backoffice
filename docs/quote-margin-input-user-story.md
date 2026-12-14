@@ -35,7 +35,5 @@
 **Customer copy (unchanged)**
 - The customer sees only the unit sell price and the line total. Cost and margin are never shown.
 
-**Existing quotes**
-- Quotes already created keep their saved sell prices. Each line's margin is worked out from its cost and sell, rounded to 2 decimal places, and shown in the margin field.
-- A line's sell price is only recalculated when its margin or cost is edited. Until then the saved sell price stays as it is. (Recalculating straight away would shift some prices by cents: $600 cost and $900 sell gives 33.33%, which recalculates to $899.96.)
-- Sent, accepted and declined quotes are never recalculated.
+**Scope**
+- Applies only to quotes created after this is deployed. There's no backfill: quotes created before then are not changed.
