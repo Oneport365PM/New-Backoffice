@@ -14,6 +14,12 @@ const MARGIN_MIN = 0.15, GP_MIN_USD = 500;            // CEO exception only belo
 const FLOOR = MARGIN_MIN;                              // meter marker
 const mOf = c => +c.sell > 0 && c.cost !== '' && c.cost != null ? (+c.sell - +c.cost) / +c.sell : null;
 const sellFor = (cost, m) => m < 1 ? r2(+cost / (1 - m)) : '';
+/* the margin to show: the one typed and saved on the line, else worked out from cost and sell */
+const mShown = c => c.margin !== '' && c.margin != null && isFinite(c.margin) ? +c.margin : mOf(c);
+const tooManyDp = v => /\.\d{3,}$/.test(String(v).trim());
+/* V2-3840 (Jira, latest): margin 0%–100%, at most 2 decimals; a sell price below cost would be a negative margin */
+const marginErr = v => +v < 0 ? "Margin can't be negative" : +v > 100 ? 'Margin must be 100% or below' : tooManyDp(v) ? 'Use at most 2 decimal places' : '';
+const sellErr = (v, cost) => tooManyDp(v) ? 'Use at most 2 decimal places' : cost === '' || cost == null ? '' : +v < +cost ? "Margin can't be negative" : '';
 const FX = { USD:1, EUR:0.92, GBP:0.79 };              // per 1 USD; NGN comes from the quote's own rate
 const DEFAULT_FX = 1550;
 const BASES = ['Per container','Per BL','Per shipment','Per kg','Per CBM','Per unit','Per truck','Per day','Minimum'];
@@ -520,7 +526,7 @@ function pane(rp, q, r){
   const sizeCols = (k === 'fcl' || k === 'customs' || k === 'roro') ? [...new Set((r.containers||[]).map(c => String(c.size||'').replace(/\s+/g,'').replace('FTHC','HC')))].filter(Boolean) : [];
   const sizeCount = sz => (r.containers||[]).filter(c => String(c.size||'').replace(/\s+/g,'').replace('FTHC','HC') === sz).reduce((a,c) => a + (+c.count||0), 0);
   function lineRow(c, i){
-    const m = mOf(c), cur = c.cur || w.currency, unit = unitOf(c), hasSell = c.sell !== '' && c.sell != null;
+    const m = mShown(c), cur = c.cur || w.currency, unit = unitOf(c), hasSell = c.sell !== '' && c.sell != null;
     const x = editable ? `<button type="button" class="qt-x qt-rm" aria-label="Remove line">×</button>` : '';
     const sellTd = hasSell ? `<td class="nowrap qt-sellc">${fm(c.sell, cur)}</td>` : '<td>—</td>';
     if (isFreight(c.section)) {
@@ -559,12 +565,29 @@ function pane(rp, q, r){
   function onLine(e){
     const tr = e.target.closest('tr[data-i]'); if (!tr) return; const c = w.charges[+tr.dataset.i], key = e.target.dataset.k; if (!key) return;
     const v = e.target.value;
+    if (!['cost','margin','sell'].includes(key)) e.target.classList.remove('qt-bad');
     if (['desc','basis','carrier','route','transit','comment'].includes(key)) { c[key] = v; if (key === 'basis') c.unit = UNIT[v] || c.unit; }
     else if (key === 'qty') c.qty = v === '' ? '' : +v;
-    else if (key === 'cost') { c.cost = v === '' ? '' : +v; const mi = tr.querySelector('[data-k=margin]'); if (v !== '' && mi.value !== '' && +mi.value < 100) { c.sell = sellFor(+v, +mi.value/100); tr.querySelector('[data-k=sell]').value = c.sell; } }
-    else if (key === 'margin') { if (v === '') { c.sell = ''; tr.querySelector('[data-k=sell]').value = ''; } c.marginBad = v !== '' && +v >= 100; e.target.title = c.marginBad ? 'Margin must be below 100%' : ''; if (v !== '' && !c.marginBad && c.cost !== '') { c.sell = sellFor(+c.cost, +v/100); tr.querySelector('[data-k=sell]').value = c.sell; } }
-    else if (key === 'sell') { c.sell = v === '' ? '' : +v; c.marginBad = false; if (v === '') tr.querySelector('[data-k=margin]').value = ''; if (+v > 0 && c.cost !== '') tr.querySelector('[data-k=margin]').value = r2((+v - +c.cost)/+v*100); }
-    e.target.classList.toggle('qt-bad', key === 'margin' && !!c.marginBad); if (key !== 'margin') e.target.classList.remove('qt-bad');
+    /* Margin and Sell are both editable: typing one calculates the other (V2-3840).
+       The typed value is kept exactly (max 2 decimals); the calculated one is rounded to 2 decimals. */
+    else if (['cost','margin','sell'].includes(key)) {
+      const mi = tr.querySelector('[data-k=margin]'), si = tr.querySelector('[data-k=sell]');
+      const setErr = (field, msg) => { c.lineErr = msg ? { field, msg } : null; [mi, si].forEach(x => { x.classList.remove('qt-bad'); x.title = ''; }); if (msg) { const el = field === 'margin' ? mi : si; el.classList.add('qt-bad'); el.title = msg; } };
+      const fromMargin = () => { if (c.margin === '' || c.cost === '') return; c.sell = sellFor(+c.cost, +c.margin); si.value = c.sell; };
+      const fromSell = () => { const err = sellErr(si.value, c.cost); setErr('sell', err); if (!err && c.cost !== '' && +si.value > 0) { const p = r2((+si.value - +c.cost) / +si.value * 100); c.margin = p / 100; mi.value = p; } };
+      if (key === 'cost') { c.cost = v === '' ? '' : +v; e.target.classList.remove('qt-bad');
+        /* the margin is kept and sell recalculated; a sell typed before the cost (or one that was below it) is checked again */
+        if (c.lineErr?.field === 'sell' || (c.margin === '' && si.value !== '')) fromSell();
+        else if (!c.lineErr) fromMargin(); }
+      else if (key === 'margin') {
+        if (v === '') { c.margin = ''; c.sell = ''; si.value = ''; setErr(); }
+        else { const err = marginErr(v); setErr('margin', err); if (!err) { c.margin = +v / 100; fromMargin(); } }
+      } else {
+        if (v === '') { c.sell = ''; c.margin = ''; mi.value = ''; setErr(); }
+        else { c.sell = +v; const err = sellErr(v, c.cost); setErr('sell', err);
+          if (!err && c.cost !== '' && +v > 0) { const pctTyped = r2((+v - +c.cost) / +v * 100); c.margin = pctTyped / 100; mi.value = pctTyped; } }
+      }
+    }
     const sb = rp.querySelector(`[data-sub="${c.section}"]`); if (sb) sb.textContent = OP.fmt.money(r2(secSub(c.section)), secCur(c.section));
     markDirty(); paintTot(); paintDirty();
   }
@@ -625,7 +648,7 @@ function pane(rp, q, r){
       if (c.cost === '' || +c.cost < 0) mark(`${row} [data-k=cost]`, `${nm}: enter a cost of 0 or more.`);
       if (c.sell === '' || c.sell == null) { mark(`${row} [data-k=margin]`, `Set a margin or sell price for ${c.section} · ${isFreight(c.section) ? `${c.carrier || ''} ${String(c.route||'').replace(/\s/g,'')}`.trim() : c.desc}`); rp.querySelector(`${row} [data-k=sell]`)?.classList.add('qt-bad'); }
       else if (!(+c.sell > 0)) mark(`${row} [data-k=sell]`, `${nm}: sell must be more than 0.`);
-      if (c.marginBad) mark(`${row} [data-k=margin]`, `${nm}: margin must be below 100%.`);
+      if (c.lineErr) mark(`${row} [data-k=${c.lineErr.field}]`, `${nm}: ${c.lineErr.msg}`);
     });
     if (!(+w.validDays >= 1) || !Number.isInteger(+w.validDays)) mark('#qt-vdays', 'Enter how many days the quote is valid for.');
     if (!(+w.fx > 0)) mark('#qt-fx', 'Exchange rate must be more than 0.');
@@ -633,7 +656,7 @@ function pane(rp, q, r){
     if (w.discount < 0 || (w.discount > 0 && w.discount >= tt.sell)) mark('#qt-discount', 'Discount must be 0 or more and less than the total sell.');
     if (errs.length) { $('#qt-errs').innerHTML = `<div class="qt-note bad" role="alert">${I('alert',15)}<span>${errs.slice(0,5).map(esc).join('<br>')}${errs.length>5?`<br>and ${errs.length-5} more`:''}</span></div>`; const bad = rp.querySelector('.qt-bad') || $('#qt-errs'); bad.scrollIntoView({block:'center'}); bad.focus?.(); return null; }
     $('#qt-errs').innerHTML = '';
-    const charges = w.charges.map(c => ({ section:c.section, desc:String(c.desc).trim(), basis:c.basis, qty:+c.qty, cost:+c.cost, margin: +c.sell>0 ? Math.round((+c.sell - +c.cost)/+c.sell*10000)/10000 : '', sell:+c.sell, cur:c.cur || w.currency,
+    const charges = w.charges.map(c => ({ section:c.section, desc:String(c.desc).trim(), basis:c.basis, qty:+c.qty, cost:+c.cost, margin: c.margin !== '' && c.margin != null ? Math.round(+c.margin*10000)/10000 : (+c.sell>0 ? Math.round((+c.sell - +c.cost)/+c.sell*10000)/10000 : ''), sell:+c.sell, cur:c.cur || w.currency,
       unit:c.unit, carrier:c.carrier || '', route:c.route || '', transit:c.transit || '', comment:c.comment || '', ...(c.rateId?{rateId:c.rateId, src:c.src}:{}) }));
     const firstFr = charges.find(c => isFreight(c.section));
     const now = nowIso(), issuedDay = isNew ? OP.fmt.iso(OP.TODAY) : String(q.issued).slice(0,10);
