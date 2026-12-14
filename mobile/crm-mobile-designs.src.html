@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CRM Mobile Updates</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
+<style>
+/* Mobile CRM (Sales) — designs for the CRM stage-moves & deal-page updates. Style follows the live mobile app. */
+:root{--rail:#023819;--ink:#0f2a1a;--ink-2:#3c4a40;--muted:#8a9188;--lime:#BFFB4F;--lime-soft:#eef8d9;--gold:#b7860b;--bg:#f6f6f3;--line:#e7e9e2;--line-2:#d9ddd3;
+  --ok:#1f8a3b;--ok-soft:#e6f4e4;--ok-line:#a9d7a8;--bad:#d92d20;--bad-soft:#fdeceb;--warn:#9a6a00;--warn-soft:#fff3d6;--info:#22579a;--info-soft:#e5eefb;--chip:#f0f1ec}
+*{box-sizing:border-box}
+body{margin:0;font-family:Poppins,"Segoe UI",system-ui,sans-serif;background:#e9ebe5;color:var(--ink)}
+.page-h{padding:28px 32px 4px}.page-h h1{margin:0;font-size:22px}.page-h p{margin:4px 0 0;color:var(--ink-2);font-size:13px}
+.grid{display:flex;flex-wrap:wrap;gap:28px;padding:20px 32px 48px;align-items:flex-start}
+.scr{display:flex;flex-direction:column;gap:8px}
+.scr-l{font-size:12px;font-weight:600;color:var(--ink-2);max-width:390px}
+.phone{position:relative;width:390px;height:844px;background:var(--bg);overflow:hidden;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.phone.tall{height:auto;min-height:844px;overflow:visible}
+.phone.tall .body{padding-bottom:24px}
+/* app bar */
+.bar{height:74px;background:var(--rail);display:flex;align-items:center;justify-content:space-between;padding:0 16px 0 18px}
+.bar img{height:30px;filter:brightness(0) invert(1)}
+.me{display:flex;align-items:center;gap:8px;color:var(--lime);font-weight:600;font-size:13px}
+.av{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;background:var(--rail);color:#fff;flex:none}
+.me .av{background:var(--lime);color:var(--rail);width:28px;height:28px}
+.body{padding:16px 16px 90px}
+h2.t{font-size:19px;margin:0 0 12px;font-weight:700}
+.tools{display:flex;gap:8px;margin-bottom:12px}
+.search{flex:1;height:34px;border:1px solid var(--line-2);border-radius:8px;background:#fff;display:flex;align-items:center;gap:8px;padding:0 10px;color:#a3a8a0;font-size:12.5px}
+.selbtn{height:34px;border:1px solid var(--line-2);border-radius:8px;background:#fff;display:flex;align-items:center;gap:6px;padding:0 12px;font-size:11.5px;font-weight:500}
+/* deal card */
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 12px 10px;margin-bottom:12px}
+.c1{display:flex;justify-content:space-between;align-items:baseline}
+.c1 b{font-size:13.5px}.amt{color:var(--gold);font-weight:700;font-size:13.5px}
+.cid{color:var(--ink-2);font-weight:600;font-size:11.5px;margin-top:3px}
+.c2{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11.5px}
+.c2 .o{display:flex;align-items:center;gap:7px}.c2 .av{width:20px;height:20px;font-size:8px}
+.tag{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:4px;background:var(--chip);color:var(--ink-2);font-size:9.5px;font-weight:600}
+.c3{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);margin-top:10px;padding-top:10px;color:#a3a8a0;font-size:11px}
+.c3 .r{display:flex;align-items:center;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:5px;height:27px;padding:0 9px 0 10px;border:1.5px solid var(--ink);border-radius:7px;font-size:11px;font-weight:700;color:var(--ink);background:#fff}
+.pill.on{background:var(--lime-soft);border-color:var(--rail)}
+.fin{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:9.5px;font-weight:600}
+.fin.req{background:var(--warn-soft);color:var(--warn)}.fin.ok{background:var(--ok-soft);color:var(--ok)}.fin.info{background:var(--info-soft);color:var(--info)}.fin.bad{background:var(--bad-soft);color:var(--bad)}
+.fab{position:absolute;right:16px;bottom:26px;height:44px;padding:0 18px;border-radius:999px;background:var(--lime);display:flex;align-items:center;gap:6px;font-weight:600;font-size:12.5px;box-shadow:0 6px 16px rgba(2,56,25,.18)}
+/* stage menu */
+.menu{position:absolute;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 24px rgba(16,40,24,.16);padding:6px;width:140px;z-index:5}
+.menu h6{margin:6px 6px 4px;font-size:9px;letter-spacing:.06em;color:var(--ink-2)}
+.menu .it{display:flex;align-items:center;gap:7px;padding:6px;border-radius:5px;font-size:10.5px}
+.menu .it.cur{color:#a3a8a0;background:#f3f6ee}
+.menu .n{width:15px;height:15px;border-radius:50%;background:var(--rail);color:#fff;font-size:8px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.menu .it.cur .n{background:#c8ccc4}
+.menu .ck{color:var(--ok)}.menu .x{color:var(--bad)}
+/* bottom sheet */
+.dim{position:absolute;inset:0;background:rgba(15,25,18,.45)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;padding:10px 20px 20px;max-height:92%;overflow:hidden}
+.grab{width:34px;height:4px;border-radius:4px;background:#d4d7d0;margin:0 auto 14px}
+.sh-t{font-size:16px;font-weight:700;margin:0}.sh-s{font-size:10.5px;color:var(--ink-2);margin-top:3px}
+.ft{display:flex;align-items:center;gap:7px;background:#f4f6ef;border-radius:8px;padding:9px 10px;margin-top:14px;font-size:10.5px;color:var(--ink-2)}
+.chip{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;border:1px solid var(--line-2);font-size:10.5px;font-weight:500;color:var(--ink)}
+.chip.g{background:var(--ok-soft);border-color:var(--ok-line);color:var(--ok)}.chip.r{background:var(--bad-soft);border-color:#f3b2ad;color:var(--bad)}.chip.d{background:var(--rail);border-color:var(--rail);color:#fff}
+.q{margin-top:16px}.q label.l{display:block;font-size:12px;font-weight:600;margin-bottom:9px}.req{color:var(--bad)}
+.opts{display:flex;flex-wrap:wrap;gap:7px}
+.opt{display:inline-flex;align-items:center;min-height:32px;padding:5px 12px;border:1.5px solid var(--line-2);border-radius:999px;font-size:11.5px;font-weight:500;color:var(--ink-2);background:#fff}
+.opt.on{background:var(--rail);border-color:var(--rail);color:#fff;font-weight:600}
+.opt .rq{margin-left:6px;font-size:8.5px;padding:1px 5px;border-radius:4px;background:var(--lime-soft);color:var(--rail);font-weight:700}
+.opt.on .rq{background:rgba(255,255,255,.2);color:#fff}
+.desc{font-size:11px;color:var(--ink-2);margin:9px 0 0}
+.ta{border:1.5px solid var(--rail);border-radius:8px;min-height:64px;padding:8px 10px;font-size:11.5px;color:#a3a8a0;margin-top:10px;position:relative}
+.ta .lb{position:absolute;top:-8px;left:8px;background:#fff;padding:0 4px;font-size:10px;color:var(--ink)}
+.ta.plain{border-color:var(--line-2)}
+.ta.filled{color:var(--ink)}
+.callout{display:flex;gap:8px;align-items:flex-start;border-radius:8px;padding:10px;margin-top:14px;font-size:11px;line-height:1.45;background:var(--warn-soft);color:#6b4b00}
+.callout.ok{background:var(--ok-soft);color:#17612b}
+.hint{font-size:10.5px;color:var(--ink-2);margin-top:8px}
+.acts{display:flex;justify-content:flex-end;gap:10px;border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
+.btn{white-space:nowrap;height:38px;padding:0 16px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:600;border:1px solid var(--line-2);background:#fff;color:var(--ink)}
+.btn.p{background:var(--lime);border-color:var(--lime)}.btn.p.dis{background:#e3f6c2;border-color:#e3f6c2;color:#9aa58e}
+.btn.d{background:var(--rail);border-color:var(--rail);color:#fff}
+.btn.sm{height:30px;padding:0 11px;font-size:11px;border-radius:7px}
+.steps{display:flex;gap:6px;margin-top:12px}.steps i{flex:1;height:3px;border-radius:3px;background:var(--line)}.steps i.on{background:var(--rail)}
+.docs-h{display:flex;justify-content:space-between;font-size:12px;margin-top:14px}.docs-h span{color:var(--ink-2);font-size:10.5px}
+.doc{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:8px;padding:8px 9px;margin-top:7px}
+.doc .ic{width:24px;height:24px;border-radius:6px;background:#f4f6ef;display:flex;align-items:center;justify-content:center;flex:none}
+.doc.ok .ic{background:var(--ok-soft);color:var(--ok)}
+.doc .tx{flex:1;min-width:0}.doc b{display:block;font-size:10.5px;font-weight:600}.doc small{font-size:9.5px;color:var(--muted)}
+.ok-ic{width:58px;height:58px;border-radius:50%;background:var(--lime);display:flex;align-items:center;justify-content:center;margin:8px auto 10px}
+.ok-card{border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center;margin-top:12px}
+.ok-card .i{font-size:10.5px;font-weight:700;color:var(--ink-2)}.ok-card .a{font-size:14px;font-weight:700;margin-top:3px}.ok-card .b{font-size:11.5px;color:var(--ok);font-weight:600;margin-top:2px}
+/* deal details page */
+.back{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);margin-bottom:12px}
+.dh{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
+.dh-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.dh-t h3{margin:0;font-size:20px;font-weight:800}
+.dh-co{margin-top:4px;font-size:12px;color:var(--ink-2)}
+.dh-a{display:flex;gap:8px;margin-top:12px}
+.dh-a .btn{flex:1;padding:0 10px;font-size:11.5px}.dh-a .btn.more{flex:none;width:38px;padding:0}
+.sec{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px}
+.sec-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.sec-h b{font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #f0f1ec;font-size:11.5px}
+.row:last-child{border-bottom:0}.row span{color:var(--ink-2)}.row b{font-weight:600;text-align:right}
+.row b small{display:block;font-weight:400;color:var(--muted);font-size:10px}
+.lnk{text-decoration:underline;color:var(--rail);font-weight:700}
+.own{display:flex;align-items:center;gap:10px}.own .av{width:34px;height:34px;font-size:11px}.own b{display:block;font-size:12px}.own small{font-size:10.5px;color:var(--muted)}
+.lr{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f0f1ec}.lr:last-child{border-bottom:0}
+.lr .ic{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex:none}
+.lr .tx{flex:1}.lr b{font-size:11.5px;text-decoration:underline;color:var(--rail)}.lr small{display:block;font-size:10px;color:var(--muted)}
+.st{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:10px;font-weight:600}
+.empty{background:#f6f7f3;border:1px dashed var(--line-2);border-radius:8px;padding:12px;text-align:center;font-size:11px;color:var(--ink-2)}
+.tabs{display:inline-flex;border:1px solid var(--line-2);border-radius:8px;padding:3px;gap:2px;margin:4px 0 10px}
+.tabs span{font-size:11px;padding:5px 11px;border-radius:6px;color:var(--ink-2)}.tabs span.on{background:#f0f2ea;color:var(--ink);font-weight:600}
+.ev{position:relative;padding:0 0 12px 18px}
+.ev:before{content:"";position:absolute;left:4px;top:14px;bottom:0;border-left:1.5px dashed #d6dacf}
+.ev:last-child:before{display:none}
+.ev .dot{position:absolute;left:0;top:5px;width:9px;height:9px;border-radius:50%;background:#9fdc4e}
+.ev .dot.bl{background:var(--info)}
+.ev .h{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.ev .h b{font-size:11.5px;font-weight:600}
+.ev .m{font-size:10px;color:var(--muted);margin-top:2px}
+.ev .cm{background:#f4f6ef;border-radius:7px;padding:7px 9px;font-size:10.5px;margin-top:6px;color:var(--ink-2)}
+.ev .tg{flex:none;font-size:9px;padding:2px 7px;border-radius:5px;border:1px solid var(--line-2);color:var(--ink-2)}
+.ev .tg.g{background:var(--ok-soft);border-color:var(--ok-line);color:var(--ok)}.ev .tg.b{background:var(--info-soft);border-color:#bcd0ee;color:var(--info)}
+.act{border:1px solid var(--line);border-radius:8px;padding:8px 9px;display:flex;gap:8px;align-items:flex-start}
+.act .ic{width:24px;height:24px;border-radius:6px;background:#f4f6ef;display:flex;align-items:center;justify-content:center;flex:none}
+.act .tx{flex:1;font-size:11px}.act small{display:block;font-size:9.5px;color:var(--muted);margin-top:2px}
+.sel{border:1px solid var(--line-2);border-radius:8px;height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-size:11.5px;color:#a3a8a0;margin-top:6px}
+.fl{font-size:11.5px;font-weight:600;margin-top:14px}
+.ddm{position:absolute;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 24px rgba(16,40,24,.16);padding:6px;width:170px;z-index:5}
+.ddm .it{display:flex;align-items:center;gap:8px;padding:8px;font-size:11.5px;border-radius:5px}
+.ddm .it.dis{color:#b2b6ae}
+</style></head><body>
+<div class="page-h"><h1>CRM mobile (Sales) · stage moves & deal page updates</h1>
+<p>Draft for review. Copy and rules match the desktop CRM updates (Jira epic V2-3818) and the OP-YYMM-0000 deal IDs.</p></div>
+<div class="grid" id="grid"></div>
+<script>
+const LOGO = '@@LOGO@@';
+const I = {
+  chev:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+  search:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  plus:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  check:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  x:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+  back:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>',
+  arrow:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>',
+  alert:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>',
+  more:'<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+  flag:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
+  doc:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg>',
+  ship:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18l-2 4H5zM6 17V9h12v8M12 9V4"/></svg>',
+  refresh:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg>',
+  phone:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+  users:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg>',
+  mail:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+  edit:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  send:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>',
+};
+const bar = () => `<div class="bar"><img src="${LOGO}" alt="OnePort 365"><div class="me"><span class="av">FT</span>Fuad</div></div>`;
+const ini = n => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const FIN = { req: ['req', 'Requested'], ok: ['ok', 'Cleared'], info: ['info', 'More info'], bad: ['bad', 'Disqualified'] };
+const card = d => `<div class="card"><div class="c1"><b>${d.co}</b><span class="amt">${d.amt}</span></div><div class="cid">${d.id}</div>
+  <div class="c2"><span class="o"><span class="av">${ini(d.owner)}</span>${d.owner}</span><span class="tag">${d.cls}</span></div>
+  <div class="c3"><span>Created ${d.created}</span><span class="r">${d.fin ? `<span class="fin ${FIN[d.fin][0]}">${FIN[d.fin][1]}</span>` : ''}<span class="pill ${d.on ? 'on' : ''}">${d.stage} ${I.chev}</span></span></div></div>`;
+const DEALS = [
+  { co: 'Fast moves ltd', amt: '$10,000', id: 'OP-2611-0029', owner: 'Nkechi Moses', cls: 'SME', created: '27-11-2026', stage: 'Prospect' },
+  { co: "Brian's logistics", amt: '$2,000', id: 'OP-2611-0018', owner: 'Kimeen Ugwu', cls: 'SME', created: '05-11-2026', stage: 'Prospect', fin: 'req' },
+  { co: 'Fuad plc', amt: '$1,200', id: 'OP-2611-0031', owner: 'Fuad Tayo-Subair', cls: 'SME', created: '28-11-2026', stage: 'Contacted' },
+  { co: 'Fuad plc', amt: '$50,000', id: 'OP-2611-0028', owner: 'Fuad Tayo-Subair', cls: 'SME', created: '27-11-2026', stage: 'Contacted', fin: 'ok' },
+  { co: 'Fuad plc', amt: '$4,300', id: 'OP-2611-0030', owner: 'Fuad Tayo-Subair', cls: 'SME', created: '28-11-2026', stage: 'Qualified', fin: 'ok' },
+];
+const pipeline = (list = DEALS, extra = '') => `${bar()}<div class="body"><h2 class="t">Pipeline</h2>
+  <div class="tools"><div class="search">${I.search}Search company, owner</div><div class="selbtn">${I.chev} All Stages</div></div>
+  ${list.map(card).join('')}</div><div class="fab">${I.plus} Add Deal</div>${extra}`;
+const opts = (list, on, req) => `<div class="opts">${list.map(o => `<span class="opt ${o === on ? 'on' : ''}">${o}${o === req ? '<span class="rq">Requested</span>' : ''}</span>`).join('')}</div>`;
+const sheet = (inner, under = pipeline()) => `${under}<div class="dim"></div><div class="sheet"><div class="grab"></div>${inner}</div>`;
+const ft = (from, to, toCls = 'd') => `<div class="ft">From <span class="chip">${from}</span>${I.arrow} To <span class="chip ${toCls}">${to}</span></div>`;
+const head = (t, s) => `<p class="sh-t">${t}</p><div class="sh-s">${s}</div>`;
+const acts = (a, b, bCls = 'p') => `<div class="acts"><span class="btn">${a}</span><span class="btn ${bCls}">${b}</span></div>`;
+const MQ = {
+  contact: ['Call answered', 'Email / WhatsApp reply', 'Meeting held', 'Customer contacted us', 'Referral', 'Others'],
+  back: ['Requirements changed', 'Details incomplete', 'Moved by mistake', 'Others'],
+  qtype: ['New RFQ', 'Revised quote', 'Re-quote after rate change', 'Others'],
+  win: ['Price', 'Transit time', 'Service scope', 'Existing relationship', 'Payment terms', 'Others'],
+  lost: ['Price too high', 'Lost to a competitor', 'Shipment cancelled', 'No response / quote expired', 'Failed qualification', "Can't serve route or cargo", 'Others'],
+  basis: ['Trial', 'Basic', 'Prime', 'FreightSaver Finance'],
+};
+const q = (label, list, on, extra = '') => `<div class="q"><label class="l">${label} <span class="req">*</span></label>${opts(list, on)}${extra}</div>`;
+const menu = (cur, top, left) => `<div class="menu" style="top:${top}px;left:${left}px"><h6>MOVE DEAL TO</h6>${['Prospect', 'Contacted', 'Qualified', 'Quote Issued'].map((s, i) => `<div class="it ${s === cur ? 'cur' : ''}"><span class="n">${i + 1}</span>${s}</div>`).join('')}
+  <h6>CLOSE DEAL</h6><div class="it"><span class="ck">${I.check}</span>Mark as Won</div><div class="it"><span class="x">${I.x}</span>Mark as Lost</div></div>`;
+
+/* deal details (full page) */
+const ev = (t, meta, tag, tagCls = '', cm = '', extra = '') => `<div class="ev"><span class="dot"></span><div class="h"><b>${t}</b>${tag ? `<span class="tg ${tagCls}">${tag}</span>` : ''}</div><div class="m">${meta}</div>${cm ? `<div class="cm">${cm}</div>` : ''}${extra}</div>`;
+const actv = (ic, t, meta, st, stCls) => `<div class="ev"><span class="dot bl"></span><div class="act"><span class="ic">${ic}</span><div class="tx">${t}<small>${meta}</small></div><span class="st" style="background:${stCls[0]};color:${stCls[1]}">${st}</span></div></div>`;
+const lrow = (ic, bg, id, created, st, stc) => `<div class="lr"><span class="ic" style="background:${bg}">${ic}</span><div class="tx"><b>${id}</b><small>Created ${created}</small></div><span class="st" style="background:${stc[0]};color:${stc[1]}">${st}</span></div>`;
+const details = d => `${bar()}<div class="body">
+  <div class="back">${I.back} Back to pipeline</div>
+  <div class="dh"><div class="dh-t"><h3>${d.id}</h3><span class="pill ${d.pillOn ? 'on' : ''}">${d.stage} ${I.chev}</span>${d.fin ? `<span class="fin ${FIN[d.fin][0]}">${FIN[d.fin][1]}</span>` : ''}</div>
+    <div class="dh-co">${d.co}</div>
+    <div class="dh-a">${d.btns.map(b => `<span class="btn ${b[1]}">${b[2] ? I[b[2]] : ''}${b[0]}</span>`).join('')}<span class="btn more">${I.more}</span></div></div>
+  <div class="sec"><div class="sec-h"><b>Deal information</b></div>
+    <div class="row"><span>Company name</span><b class="lnk">${d.co}</b></div>
+    <div class="row"><span>Contact</span><b>${d.contact}<small>${d.title}</small></b></div>
+    <div class="row"><span>Product</span><b>${d.product}</b></div>
+    <div class="row"><span>Deal amount</span><b style="color:var(--gold)">${d.amt}</b></div>
+    <div class="row"><span>Class</span><b><span class="tag">${d.cls}</span></b></div></div>
+  <div class="sec"><div class="sec-h"><b>Sales owner</b><span style="color:var(--ink-2)">${I.refresh}</span></div>
+    <div class="own"><span class="av">${ini(d.owner)}</span><div><b>${d.owner}</b><small>${d.ownerRole}</small></div></div></div>
+  <div class="sec"><div class="sec-h"><b>Linked records</b></div>${d.links}</div>
+  <div class="sec"><div class="sec-h"><b>Deal history</b><span class="btn sm">${I.plus} Add activity</span></div>
+    <div class="tabs"><span class="on">All</span><span>History</span><span>Activities</span></div>${d.feed}</div>
+</div>`;
+const D31 = { id: 'OP-2611-0031', co: 'Fuad plc', stage: 'Contacted', contact: 'Fuad Bello', title: 'Procurement Officer', product: 'VAAS', amt: '$1,200', cls: 'SME', owner: 'Fuad Tayo-Subair', ownerRole: 'Sales Executive',
+  btns: [['Send to Finance', 'p', 'send'], ['Close deal', 'd', 'flag']],
+  links: '<div class="empty">Linked records start once the deal is Qualified.</div>',
+  feed: ev('Moved deal from Prospect to Contacted', 'Fuad Tayo-Subair · 28 Nov 2026, 11:30', 'Contacted', '', 'How did we make contact? Customer contacted us') + ev('Deal created', 'Fuad Tayo-Subair · Nov 28, 2026') };
+const D16 = { id: 'OP-2611-0016', co: 'Manuchar Trading House Int Nigeria', stage: 'Qualified', contact: 'Ekene Abiaziem', title: 'Import Manager', product: 'OneImport', amt: '$3,500', cls: 'Enterprise', owner: 'Kayode Akintade', ownerRole: 'Head of Sales',
+  btns: [['Create RFQ', 'p', 'doc'], ['Close deal', 'd', 'flag']],
+  links: lrow(I.doc, '#eef8d9', 'RFQ-26-11-015', '5 Nov 2026, 11:20', 'Pricing', ['#fff6df', '#9a6a00']),
+  feed: actv(I.users, 'Walk through the draft quote and the advance payment schedule.', 'Dec 2, 2026 · 11:30 AM · In-Person Meeting · OneImport', 'Scheduled', ['#e5eefb', '#22579a'])
+    + ev('Moved deal from Contacted to Qualified', 'Kayode Akintade · 4 Nov 2026, 16:10', 'Qualified')
+    + ev('Finance approved: Basic tier', 'Folake Adebayo · 4 Nov 2026, 16:05', 'Cleared', 'g', 'Sales notified: ready to confirm Qualified.')
+    + ev('Finance opened the customer profile for review', 'Folake Adebayo · 4 Nov 2026, 13:10', 'Under review')
+    + ev('Sent to Finance for review', 'Kayode Akintade · 4 Nov 2026, 11:40', 'Finance review', '', 'Existing customer (detected) · Payment basis requested: Basic · 4 documents')
+    + ev('Moved deal from Prospect to Contacted', 'Kayode Akintade · 3 Nov 2026, 12:30', 'Contacted', '', 'How did we make contact? Customer contacted us')
+    + actv(I.phone, 'Discussed the Aarhus → Apapa chemical import and the NAFDAC permit timeline.', 'Nov 3, 2026 · 10:00 AM · Call · OneImport', 'Completed', ['#e6f4e4', '#1f8a3b'])
+    + ev('Deal created', 'Kayode Akintade · Nov 3, 2026') };
+const D01 = { id: 'OP-2607-0001', co: 'Unilever Nigeria', stage: 'Won', pillOn: false, contact: 'Adaeze Nwankwo', title: 'Inbound Logistics Manager', product: 'OneImport', amt: '$184,000', cls: 'Enterprise', owner: 'Kayode Akintade', ownerRole: 'Head of Sales',
+  btns: [],
+  links: lrow(I.doc, '#eef8d9', 'RFQ-26-07-002', '2 Jul 2026, 09:00', 'Quoted', ['#023819', '#fff']) + lrow(I.doc, '#e5eefb', 'Q-26-07-003', '4 Jul 2026, 10:00', 'Accepted', ['#eef8d9', '#3f6b12'])
+    + lrow(I.ship, '#fff6df', 'ZILOS26070001', '10 Jul 2026', 'Active', ['#e5eefb', '#22579a']) + lrow(I.ship, '#fff6df', 'ZILOS26070003', '12 Jul 2026', 'Delivered', ['#f0f1ec', '#3c4a40'])
+    + lrow(I.ship, '#fff6df', 'ZELOS26100010', '7 Oct 2026', 'Active', ['#e5eefb', '#22579a']),
+  feed: actv(I.users, 'Quarterly business review. Discussed adding a second lane from Ningbo.', 'Nov 12, 2026 · 10:00 AM · In-Person Meeting · OneImport', 'Completed', ['#e6f4e4', '#1f8a3b'])
+    + ev('Deal marked Won', 'Kayode Akintade · 11 Jul 2026, 15:00', 'Won', 'g', 'Why did we win? Existing relationship')
+    + ev('Moved deal from Qualified to Quote Issued', 'Kayode Akintade · 8 Jul 2026, 11:00', 'Quote Issued', '', 'Quote type New RFQ')
+    + ev('Moved deal from Contacted to Qualified', 'Kayode Akintade · 5 Jul 2026, 09:00', 'Qualified')
+    + ev('Finance approved: Basic tier', 'Folake Adebayo · 4 Jul 2026, 16:00', 'Cleared', 'g', 'Sales notified: ready to confirm Qualified.')
+    + ev('Sent to Finance for review', 'Kayode Akintade · 4 Jul 2026, 09:00', 'Finance review', '', 'Existing customer (detected) · Payment basis requested: Basic · 4 documents')
+    + ev('Moved deal from Prospect to Contacted', 'Kayode Akintade · 3 Jul 2026, 10:00', 'Contacted', '', 'How did we make contact? Meeting held')
+    + ev('Deal created', 'Kayode Akintade · Jul 2, 2026') };
+D01.btns = [];
+const D11 = { id: 'OP-2610-0011', co: 'Chevron', stage: 'Contacted', fin: 'info', contact: 'Daniel Ekong', title: 'Logistics Superintendent', product: 'VAAS', amt: '$10,000', cls: 'Enterprise', owner: 'Gift Osaremen', ownerRole: 'Sales Executive',
+  btns: [['Send to Finance', 'p', 'send'], ['Close deal', 'd', 'flag']],
+  links: '<div class="empty">Linked records start once the deal is Qualified.</div>',
+  feed: ev('Finance needs more information', 'Tolu Ojo · 28 Nov 2026, 10:00', 'More info', 'b', "What's missing? Shipment details", '<div style="margin-top:8px"><span class="btn sm d">' + I.send + ' Resend to Finance</span></div>')
+    + ev('Finance opened the customer profile for review', 'Tolu Ojo · 11 Nov 2026, 13:00', 'Under review')
+    + ev('Sent to Finance for review', 'Gift Osaremen · 11 Nov 2026, 09:05', 'Finance review', '', 'Existing customer (detected) · Payment basis requested: Prime · 6 documents') };
+
+const S = [];
+const add = (n, label, html, tall) => S.push({ n, label, html, tall });
+add('M01', 'Pipeline · OP-YYMM-0000 IDs and Finance status on cards', pipeline());
+add('M02', 'Stage menu (unchanged) · Contacted deal', pipeline(DEALS.map((d, i) => i === 2 ? { ...d, on: true } : d), menu('Contacted', 614, 222)));
+add('M03', 'Prospect → Contacted asks how contact was made', sheet(head('Move To Contacted', 'Fast moves ltd · $10,000') + ft('Prospect', 'Contacted') + q('How did we make contact?', MQ.contact, 'Call answered') + acts('Cancel', 'Move Deal')));
+add('M04', '“Others” opens a required text box', sheet(head('Move To Contacted', 'Fast moves ltd · $10,000') + ft('Prospect', 'Contacted') + q('How did we make contact?', MQ.contact, 'Others', '<div class="ta"><span class="lb">Tell us how <span class="req">*</span></span>Type the answer</div>') + acts('Cancel', 'Move Deal', 'p dis')));
+add('M05', 'Send to Finance · step 1 · payment basis', sheet(head('Send to Finance', 'Fuad plc · OP-2611-0031 · Finance sets the customer tier before the deal moves to Qualified.') + '<div class="steps"><i class="on"></i><i></i></div>' + q('Payment basis requested', MQ.basis, 'Basic', '<p class="desc">Pays on arrival, before documents release.</p>') + acts('Cancel', 'Next', 'd')));
+const doc = (t, f) => `<div class="doc ${f ? 'ok' : ''}"><span class="ic">${f ? I.check : I.doc}</span><div class="tx"><b>${t}</b><small>${f || 'Not uploaded'}</small></div><span class="btn sm ${f ? '' : 'd'}">${f ? 'Update' : 'Upload'}</span></div>`;
+add('M06', 'Send to Finance · step 2 · documents for the basis', sheet(head('Send to Finance', 'Fuad plc · OP-2611-0031 · Finance sets the customer tier before the deal moves to Qualified.') + '<div class="steps"><i class="on"></i><i class="on"></i></div>'
+  + '<div class="docs-h"><b>Documents required</b><span>1 of 4 ready</span></div><p class="hint">Basic requests need these documents before Finance can review the profile. PDF, JPG or PNG.</p>'
+  + doc('Completed Credit Application Form', 'credit-application.pdf') + doc('Certificate of Incorporation (CAC)') + doc('Tax Clearance Certificate') + doc('Proof of Business Address')
+  + '<div class="ta plain"><span class="lb">Note to Finance (optional)</span>Anything Finance should know about this customer</div>' + acts('Back', 'Send to Finance', 'd')));
+add('M07', 'Send to Finance · sent', sheet('<div class="ok-ic">' + I.check.replace('width="13" height="13"', 'width="28" height="28"') + '</div><p class="sh-t" style="text-align:center">Sent to Finance</p><div class="ok-card"><div class="i">OP-2611-0031</div><div class="a">Fuad plc</div><div class="b">Basic requested</div></div><p class="hint" style="text-align:center">You\'ll be notified when Finance clears it, so you can move the deal to Qualified.</p><div class="acts" style="justify-content:stretch"><span class="btn p" style="flex:1">Done</span></div>'));
+add('M08', 'Confirm Qualified after Finance approves', sheet(head('Move To Qualified', 'Fuad plc · $50,000') + ft('Contacted', 'Qualified') + '<div class="callout ok">' + I.check + '<span><b>Finance approved:</b> New customer · Trial tier</span></div><div class="ta plain"><span class="lb">Comment (optional)</span>Why is this deal moving?</div>' + acts('Cancel', 'Move Deal')));
+add('M09', 'Quote Issued · no RFQ on the deal yet', sheet(head('Move To Quote Issued', 'Ugwu nnenna · $2,000') + ft('Qualified', 'Quote Issued') + '<div class="callout">' + I.alert + '<span><b>No RFQ yet.</b> This deal can move to Quote Issued once an RFQ is created for it.</span></div>' + acts('Cancel', I.doc + ' Request RFQ')));
+add('M10', 'Quote Issued · with an RFQ, asks the quote type', sheet(head('Move To Quote Issued', 'Fuad plc · $4,300') + ft('Qualified', 'Quote Issued') + q('Quote type', MQ.qtype, 'New RFQ') + acts('Cancel', 'Move Deal')));
+add('M11', 'Mark as Won · why did we win?', sheet(head('Close Deal', "Brian's logistics · $200 · How did this deal end?") + ft('Quote Issued', 'Won', 'g') + `<div class="q">${opts(['Won', 'Lost'], 'Won')}</div>` + q('Why did we win?', MQ.win, 'Transit time') + acts('Cancel', 'Move Deal')));
+add('M12', 'Mark as Lost · why did we lose?', sheet(head('Close Deal', "Brian's logistics · $200 · How did this deal end?") + ft('Quote Issued', 'Lost', 'r') + `<div class="q">${opts(['Won', 'Lost'], 'Lost')}</div>` + q('Why did we lose this deal?', MQ.lost, 'Lost to a competitor') + acts('Cancel', 'Move Deal')));
+add('M13', 'Moving back asks why', sheet(head('Move To Qualified', 'Eunisell · $5,200') + ft('Quote Issued', 'Qualified') + q('Why is this deal moving back?', MQ.back, 'Requirements changed') + acts('Cancel', 'Move Deal')));
+add('M14', 'Deal details (full page) · Contacted · Send to Finance + Close deal', details(D31), true);
+add('M15', 'Deal details · stage picker on the stage pill', details({ ...D31, pillOn: true }) + menu('Contacted', 170, 176), true);
+add('M16', 'Deal details · ⋯ menu', details(D31) + `<div class="ddm" style="top:236px;left:190px"><div class="it">${I.edit} Edit</div><div class="it">${I.send} Send to Finance</div></div>`, true);
+add('M17', 'Deal details · Qualified · RFQ linked, history and activities merged', details(D16), true);
+add('M18', 'Deal details · Won · RFQs, quotes and shipments', details(D01), true);
+add('M19', 'Deal details · Finance needs more info · Resend to Finance', details(D11), true);
+add('M20', 'Change sales owner', sheet(head('Reassign deal', 'Manuchar Trading House Int Nigeria · OP-2611-0016') + '<div class="own" style="margin-top:14px"><span class="av">KA</span><div><b>Kayode Akintade</b><small>Current owner</small></div></div><div class="fl">New owner <span class="req">*</span></div><div class="sel">Select a sales team member ' + I.chev + '</div><div class="fl">Comment</div><div class="sel">Why is this changing?</div>' + acts('Cancel', 'Reassign', 'd'), details(D16)));
+document.getElementById('grid').innerHTML = S.map(s => `<div class="scr" data-n="${s.n}"><div class="scr-l">${s.n} · ${s.label}</div><div class="phone ${s.tall ? 'tall' : ''}" id="${s.n}">${s.html}</div></div>`).join('');
+</script></body></html>
