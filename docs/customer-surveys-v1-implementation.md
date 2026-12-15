@@ -733,7 +733,7 @@ The prototype fakes the customer so the flow can be demoed. Production uses the 
 - Privacy line under Submit.
 - A thank-you after submitting; already-answered, closed and invalid-link states.
 - Works on phones.
-- **Superseded layout and copy:** build to the final Figma design as specified in §8 of this document. It replaces the Jira wording for the header ("Hello {customer name},"), the numbered long questions and the old privacy line.
+- Layout and copy follow the final Figma design (§8). Jira V2-3808 was updated to match on 15 Dec 2026: two-column page with the Shipment details card, section headings instead of numbered questions, no asterisks, the new privacy line, and the "Thank You For Your Feedback" popup.
 
 ### V2-3809 · US6: Save survey responses in the Backoffice
 **As** the Customer Success team, **I want** each response saved against its shipment the moment it's submitted.
