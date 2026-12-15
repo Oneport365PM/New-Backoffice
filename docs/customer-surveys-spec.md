@@ -1,3 +1,5 @@
+> **Superseded:** use `docs/customer-surveys-v1-implementation.md`, which adds the final survey-page design and the full stories.
+
 # Customer surveys v1 — engineering spec
 
 > Jira epic: **V2-3803 Customer surveys v1** (stories V2-3804 → V2-3816).
