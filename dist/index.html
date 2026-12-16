@@ -1596,6 +1596,47 @@ button.rq-doc:hover{border-color:var(--rail)}
 .rq-foot2 .btn-primary.rq-off{background:var(--lime-soft);color:var(--muted)}
 @media (max-width:560px){.rq-g2{grid-template-columns:minmax(0,1fr)}.rq-form2{padding:18px 14px}}
 
+/* ---------- New RFQ · step 1 (deal, then service combination) and the step 2 summary ---------- */
+.rq-steps{display:flex;align-items:center;gap:10px;margin-bottom:18px;font-size:12.5px;color:var(--muted)}
+.rq-step{display:inline-flex;align-items:center;gap:8px;font-weight:500;white-space:nowrap}
+.rq-step-n{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--line-2);font-size:11.5px;font-weight:700;color:var(--muted);background:var(--surface)}
+.rq-step.on{color:var(--rail);font-weight:600}.rq-step.on .rq-step-n{background:var(--rail);border-color:var(--rail);color:#fff}
+.rq-step.done{color:var(--ink-2)}.rq-step.done .rq-step-n{background:var(--ok-soft);border-color:var(--ok-line);color:var(--ok)}
+.rq-step-l{flex:0 1 48px;height:1.5px;background:var(--line-2)}
+.rq-s1-h{display:flex;align-items:center;gap:8px}
+.rq-s1-n{width:20px;height:20px;border-radius:6px;background:var(--surface-2);color:var(--rail);font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.rq-s1-search{max-width:420px}
+.rq-s1-hint{font-size:11.5px;color:var(--muted);margin:10px 0 8px}
+.rq-s1-list{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto;padding:2px}
+.rq-s1-row{display:flex;align-items:flex-start;gap:12px;text-align:left;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);font-family:inherit;cursor:pointer}
+.rq-s1-row:hover{border-color:var(--rail)}
+.rq-s1-row:focus-visible{outline:2px solid var(--rail);outline-offset:2px}
+.rq-s1-radio{flex:none;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line-2);margin-top:2px}
+.rq-s1-rc,.rq-s1-dm{display:flex;flex-direction:column;gap:3px;min-width:0}
+.rq-s1-d1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.rq-s1-d1 b{font-size:13px;color:var(--ink)}
+.rq-s1-d2{font-size:12.5px;color:var(--ink)}.rq-s1-d3{font-size:11.5px;color:var(--muted)}
+.rq-s1-rf{font-size:10.5px;font-weight:600;color:var(--ink-2);background:var(--grey-chip);border-radius:999px;padding:2px 8px}
+.rq-s1-picked{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--rail);border-radius:var(--radius-sm);background:var(--tint)}
+.rq-s1-empty,.rq-s1-wait{font-size:12.5px;color:var(--ink-2);padding:14px;border:1px dashed var(--line-2);border-radius:var(--radius-sm);background:var(--surface-2)}
+.rq-s1-svc{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;align-items:stretch}
+.rq-s1-pick{gap:12px;padding:14px 16px}
+.rq-s1-pick .sh-cc-chip{padding:6px 14px;font-size:13px}
+.rq-s1-res{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:var(--radius-sm);background:var(--rail);color:#fff}
+.rq-s1-res .rq-s1-rk{color:rgba(255,255,255,.72)}
+.rq-s1-res.none{background:var(--surface-2);color:var(--ink-2)}.rq-s1-res.none .rq-s1-rk{color:var(--muted)}
+.rq-s1-rk{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin-top:6px}
+.rq-s1-t1{font-size:22px;font-weight:700;color:var(--lime);line-height:1.2}
+.rq-s1-t2{font-size:15px;font-weight:600}
+.rq-s1-svcs{font-size:12px;color:rgba(255,255,255,.8);margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.18)}
+.rq-s1-none{font-size:12.5px;margin-top:4px}
+.rq-s2-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:14px;align-items:center;padding:12px 14px;margin:-4px 0 18px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-2)}
+.rq-s2-sum>div{display:flex;flex-direction:column;min-width:0}.rq-s2-sum .rq-s1-rk{margin-top:0}
+.rq-s2-sum b{font-size:13px;color:var(--ink)}.rq-s2-sum small{font-size:11.5px;color:var(--ink-2)}
+.rq-s2-prev{margin-right:auto}
+@media (max-width:760px){.rq-s1-svc{grid-template-columns:1fr}.rq-s2-sum{grid-template-columns:1fr 1fr}.rq-s1-picked{flex-direction:column;align-items:flex-start}}
+.rq-formpage:has(.rq-s1){max-width:1000px}
+.rq-form2.rq-s1{max-width:1000px}
+
 /* ===== module: quotes ===== */
 /* Quotes module — every selector is scoped with .qt / qt-
    Master-detail like the live Quotes screen: ALL QUOTES list left, quote right. */
@@ -7022,6 +7063,13 @@ function workbookCode({ mode, route, car, F, H, C }){
 }
 SH.workbookCode = workbookCode;
 function rfqCombination(r, s){
+  /* RFQs created through step 1 carry the combination Sales picked: use it as-is */
+  if (r.combo && COMBOS[r.combo.id]) {
+    const c = r.combo, k0 = svcKindOf(r.service) || (c.mode === 'air' ? 'air' : c.car ? 'roro' : 'fcl');
+    const where = c.H && r.haulage && r.haulage.where ? r.haulage.where : null;
+    const label = [c.F ? SVC_NAME[k0] || 'Freight' : '', c.C ? 'Customs Brokerage' : '', c.H ? (where ? `Haulage (${where === 'both' ? 'origin & destination' : where})` : 'Haulage') : ''].filter(Boolean).join(' + ');
+    return { id: c.id, label, rfqId: r.id, F: c.F, H: c.H, C: c.C, mode: c.mode, route: c.route, car: c.car, kind: k0, where };
+  }
   const k = svcKindOf(r.service); if (!k) return null;
   const extras = [...(r.additionalServices || []), ...(r.services || [])].map(String);
   const ngO = isNg(r.origin), ngD = isNg(r.destination);
@@ -8316,7 +8364,7 @@ const openDeals = () => D.deals.filter(d => d.stage !== 'closed');
 const dealLabel = d => `${d.id} · ${d.name} · ${OP.fmt.money(d.amount, d.currency||'USD')}`;
 const stageLabel = s => ({prospect:'Prospect',contacted:'Contacted',qualified:'Qualified',quote:'Quote Issued',closed:'Closed'})[s] || s;
 
-const ui = { q:'', status:'', source:'', page:1, per:10, entry:null };
+const ui = { q:'', status:'', source:'', page:1, per:10, entry:null, draft:null };
 
 /* ---------- display helpers (live RFQ screen formats) ---------- */
 const RSTAT = { New:['Awaiting Quotes','await'], Pricing:['Quoting','quoting'], Quoted:['Quoted','quoted'], Expired:['Expired','grey'], Cancelled:['Cancelled','grey'] };
@@ -8349,7 +8397,7 @@ function renderList(el){
   el.innerHTML = `<div class="rq">
     <div class="rq-top"><div class="row-tight rq-acts">
       <button class="btn btn-outline" id="rq-export">${I('download',17)}Export CSV</button>
-      <button class="btn btn-primary" id="rq-new" ${dis(canEdit(),'create RFQs')}>New RFQ${I('chevDown',17)}</button>
+      <button class="btn btn-primary" id="rq-new" ${dis(canEdit(),'create RFQs')}>${I('plus',17)}New RFQ</button>
     </div></div>
     <div class="toolbar">
       <label class="search">${I('search',17)}<input class="input" id="rq-q" placeholder="Search RFQ number, company or port..." value="${esc(ui.q)}" aria-label="Search RFQs"></label>
@@ -8363,7 +8411,7 @@ function renderList(el){
   $('#rq-q').addEventListener('input', OP.debounce(e => { ui.q = e.target.value; ui.page = 1; paint(el); }, 120));
   $('#rq-source').onchange = e => { ui.source = e.target.value; ui.page = 1; paint(el); };
   $('#rq-status').onchange = e => { ui.status = e.target.value; ui.page = 1; paint(el); };
-  $('#rq-new').onclick = e => newRfqModal(e.currentTarget);
+  $('#rq-new').onclick = () => newRfqModal();
   $('#rq-export').onclick = () => exportCsv(filtered());
   paint(el);
 }
@@ -8410,11 +8458,128 @@ function exportCsv(list){
   OP.toast(`Exported ${list.length} RFQ${list.length===1?'':'s'} to CSV`);
 }
 
-/* New RFQ: the chevron opens the service list, like the live screen (/rfq/new?service=…) */
 const SVC_LABEL = { 'Ocean Freight FCL':'Ocean Freight (FCL)', 'Ocean Freight LCL':'Ocean Freight (LCL)', 'Air Freight':'Air Freight', 'Haulage':'Haulage', 'Customs Clearance':'Customs Brokerage', 'Ocean Freight Ro-Ro':'Ocean Freight (Ro-Ro)' };
-function newRfqModal(anchor){
+/* New RFQ starts at step 1 (deal, then service combination). The old per-service menu is gone. */
+function newRfqModal(){
   if (!canEdit()) return OP.toast(no('create RFQs'), 'error');
-  OP.menu(anchor || OP.qs('#rq-new'), SERVICES.map(s => ({ label: SVC_LABEL[s] || s, onClick: () => { ui.entry = { service:s }; OP.go('rfq','new'); } })));
+  ui.draft = null; OP.go('rfq', 'new');
+}
+
+/* ======================================================================
+   NEW RFQ · STEP 1 — the deal it's for, then the service combination
+   The combination picker is the one Ops use at activation (OP.ship): mode, route,
+   cargo, services → the workbook classifier gives the Tier 1 product and Tier 2
+   combination. Step 2 is the RFQ form, pre-filled from these choices.
+   ====================================================================== */
+const STEP1_STAGES = ['qualified'];        // may later add 'prospect' and 'contacted'
+const STAGE_NAME = { prospect:'Prospect', contacted:'Contacted', qualified:'Qualified', quote:'Quote Issued' };
+const comboOf = v => {
+  const S = OP.ship || {};
+  if (!S.workbookCode || !S.COMBOS || !(v.F || v.H || v.C)) return null;
+  const id = S.workbookCode({ mode:v.mode, route:v.route, car: v.mode === 'ocean' && !!v.car, F:v.F, H:v.H, C:v.C });
+  const c = S.COMBOS[id]; return c ? { id, tier1:c.tier1_product, tier2:c.tier2_service_combination } : null;
+};
+const comboServices = v => [v.F ? (v.mode === 'air' ? 'Air Freight' : v.car ? 'Ocean Freight (Ro-Ro)' : 'Ocean Freight') : '', v.H ? 'Haulage' : '', v.C ? 'Customs Brokerage' : ''].filter(Boolean).join(' + ');
+const dealRfqCount = d => D.rfqs.filter(r => r.dealId === d.id || (d.rfqIds || []).includes(r.id)).length;
+function step1Deals(preId){
+  const list = D.deals.filter(d => STEP1_STAGES.includes(d.stage) && !d.outcome);
+  const pre = preId && OP.deal(preId);
+  if (pre && !list.includes(pre)) list.unshift(pre);
+  return list.sort((a, b) => String(b.created).localeCompare(String(a.created)));
+}
+function renderStep1(el, dealId){
+  if (!OP.can('rfq.view')) return denied(el);
+  if (!canEdit()) {
+    el.innerHTML = `<div class="card"><div class="empty"><div class="e-ico">${I('lock',24)}</div><h3>${no('create RFQs')}</h3><p>Ask a sales owner to log this request.</p><a class="btn btn-outline" href="${OP.link('rfq')}">${I('arrowLeft',16)}Back</a></div></div>`;
+    return;
+  }
+  if (dealId && !OP.deal(dealId)) {
+    el.innerHTML = `<div class="card"><div class="empty"><div class="e-ico">${I('alert',24)}</div><h3>Deal ${esc(dealId)} not found</h3><p>It may have been removed.</p><a class="btn btn-dark" href="${OP.link('rfq','new')}">Create RFQ</a></div></div>`; return;
+  }
+  if (!ui.draft || (dealId && ui.draft.dealId !== dealId)) ui.draft = { dealId: dealId || '', v: { mode:'ocean', route:'import', car:false, F:false, H:false, C:false }, q:'', confirmed:false };
+  const dr = ui.draft;
+  OP.setCrumbs([{label:'RFQ', href:OP.link('rfq')}, {label:'New RFQ'}]);
+  document.title = 'New RFQ · OnePort 365 Backoffice';
+  el.innerHTML = `<div class="rq rq-formpage"><div class="card rq-form2 rq-s1">
+      ${stepsBar(1)}
+      <h2 class="rq-ftitle">Create new RFQ</h2>
+      <p class="rq-fsub">Pick the deal this RFQ is for, then the services the customer needs.</p>
+      <h3 class="rq-sh2 rq-s1-h"><span class="rq-s1-n">1</span>Deal</h3><div id="rq-s1-deal"></div>
+      <h3 class="rq-sh2 rq-s1-h"><span class="rq-s1-n">2</span>Services</h3><div id="rq-s1-svc"></div>
+      <div class="rq-foot2"><a class="btn btn-outline btn-sm" href="${dealId ? OP.link('crm','deal',dealId) : OP.link('rfq')}">Cancel</a><button type="button" class="btn btn-primary btn-sm" id="rq-s1-go">Continue${I('arrowRight',15)}</button></div>
+    </div></div>`;
+  const $ = s => el.querySelector(s);
+  const cust = d => OP.company(d.companyId)?.name || d.name || '—';
+  function paintDeal(){
+    const d = dr.dealId && OP.deal(dr.dealId);
+    if (d) {
+      const ct = OP.contact(d.contactId), n = dealRfqCount(d);
+      $('#rq-s1-deal').innerHTML = `<div class="rq-s1-picked"><div class="rq-s1-dm">
+          <div class="rq-s1-d1"><b>${esc(d.id)}</b>${OP.chip(STAGE_NAME[d.stage] || d.stage, 'dark')}<span class="rq-s1-rf">${n ? `${n} RFQ${n === 1 ? '' : 's'} already` : 'No RFQ yet'}</span></div>
+          <div class="rq-s1-d2">${esc(cust(d))}${ct ? ` · ${esc(ct.name)}` : ''}</div>
+          <div class="rq-s1-d3">${esc(d.product || '—')} · ${OP.fmt.money(d.amount || 0, d.currency || 'USD')} · ${esc(userName(d.ownerId))}</div></div>
+        <button type="button" class="btn btn-outline btn-sm" id="rq-s1-chg">${I('edit',14)}Change</button></div>`;
+      $('#rq-s1-chg').onclick = () => { dr.dealId = ''; paint(); setTimeout(() => $('#rq-s1-q')?.focus(), 0); };
+      return;
+    }
+    const all = step1Deals(dealId), q = dr.q.trim().toLowerCase();
+    const list = all.filter(x => !q || [x.id, cust(x), OP.contact(x.contactId)?.name, userName(x.ownerId)].join(' ').toLowerCase().includes(q));
+    $('#rq-s1-deal').innerHTML = !all.length
+      ? `<div class="rq-s1-empty">No deals are in Qualified yet. A deal must reach Qualified in CRM before an RFQ can be raised. <a class="link" href="${OP.link('crm')}">Go to CRM</a></div>`
+      : `<label class="search rq-s1-search">${I('search',16)}<input class="input" id="rq-s1-q" placeholder="Search OP ID, company, contact or owner" value="${esc(dr.q)}" aria-label="Search deals"></label>
+        <p class="rq-s1-hint">Deals in Qualified (${all.length})</p>
+        <div class="rq-s1-list" role="radiogroup" aria-label="Deal">${list.length ? list.map(x => { const n = dealRfqCount(x); return `<button type="button" class="rq-s1-row" role="radio" aria-checked="false" data-deal="${esc(x.id)}">
+            <span class="rq-s1-radio"></span>
+            <span class="rq-s1-rc"><span class="rq-s1-d1"><b>${esc(x.id)}</b><span class="rq-s1-rf">${n ? `${n} RFQ${n === 1 ? '' : 's'}` : 'No RFQ yet'}</span></span>
+              <span class="rq-s1-d2">${esc(cust(x))}${OP.contact(x.contactId) ? ` · ${esc(OP.contact(x.contactId).name)}` : ''}</span>
+              <span class="rq-s1-d3">${esc(x.product || '—')} · ${OP.fmt.money(x.amount || 0, x.currency || 'USD')} · ${esc(userName(x.ownerId))}</span></span></button>`; }).join('')
+          : `<div class="rq-s1-empty">No deal matches "${esc(dr.q)}".</div>`}</div>`;
+    const qi = $('#rq-s1-q'); if (qi) qi.addEventListener('input', OP.debounce(e => { dr.q = e.target.value; paintDeal(); const n = $('#rq-s1-q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 120));
+    OP.qsa('[data-deal]', el).forEach(b => b.onclick = () => { dr.dealId = b.dataset.deal; paint(); });
+  }
+  function paintSvc(){
+    const box = $('#rq-s1-svc');
+    if (!dr.dealId) { box.innerHTML = `<div class="rq-s1-wait">Pick a deal first.</div>`; return; }
+    const v = dr.v, c = comboOf(v);
+    const chip = (row, val, label, on) => `<button type="button" class="sh-cc-chip ${on ? 'on' : ''}" data-row="${row}" data-val="${val}" aria-pressed="${on}">${label}</button>`;
+    box.innerHTML = `<div class="rq-s1-svc">
+        <div class="sh-cc-pick rq-s1-pick">
+          <div class="sh-cc-row"><span>Mode</span>${chip('mode','ocean','Ocean', v.mode === 'ocean')}${chip('mode','air','Air', v.mode === 'air')}</div>
+          <div class="sh-cc-row"><span>Route</span>${chip('route','import','Import into Nigeria', v.route === 'import')}${chip('route','export','Export out of Nigeria', v.route === 'export')}${chip('route','cross','Cross-trade (neither end Nigeria)', v.route === 'cross')}</div>
+          ${v.mode === 'ocean' ? `<div class="sh-cc-row"><span>Cargo</span>${chip('car','0','General cargo', !v.car)}${chip('car','1','Automobile', !!v.car)}</div>` : ''}
+          <div class="sh-cc-row"><span>Services we provide</span>${chip('F','1','Freight', v.F)}${chip('H','1','Haulage', v.H)}${chip('C','1','Customs &amp; docs', v.C)}</div>
+        </div>
+        <div class="rq-s1-res ${c ? '' : 'none'}" aria-live="polite">
+          ${c ? `<span class="rq-s1-rk">Product (Tier 1)</span><b class="rq-s1-t1">${esc(c.tier1)}</b>
+            <span class="rq-s1-rk">Service combination (Tier 2)</span><b class="rq-s1-t2">${esc(c.tier2)}</b>
+            <span class="rq-s1-svcs">${esc(comboServices(v))}</span>`
+          : `<span class="rq-s1-rk">Product (Tier 1)</span><span class="rq-s1-none">Select at least one service to see the product.</span>`}
+        </div></div>`;
+    box.onclick = e => {
+      const b = e.target.closest('.sh-cc-chip'); if (!b) return;
+      const { row, val } = b.dataset;
+      if (row === 'mode' || row === 'route') v[row] = val; else if (row === 'car') v.car = val === '1'; else v[row] = !v[row];
+      if (v.mode === 'air') v.car = false;
+      paintSvc(); paintGo();
+    };
+  }
+  function paintGo(){
+    const ok = !!dr.dealId && !!comboOf(dr.v), b = $('#rq-s1-go');
+    b.classList.toggle('rq-off', !ok); b.setAttribute('aria-disabled', String(!ok));
+    b.title = ok ? '' : !dr.dealId ? 'Pick a deal first' : 'Select at least one service';
+  }
+  function paint(){ paintDeal(); paintSvc(); paintGo(); }
+  $('#rq-s1-go').onclick = () => {
+    if (!dr.dealId) return OP.toast('Pick the deal this RFQ is for', 'error');
+    if (!comboOf(dr.v)) return OP.toast('Select at least one service: Freight, Haulage or Customs & docs', 'error');
+    dr.confirmed = true;
+    if (dealId === dr.dealId) OP.refresh(); else OP.go('rfq', 'new', dr.dealId);
+  };
+  paint();
+}
+function stepsBar(n){
+  const s = (i, label) => `<span class="rq-step ${i === n ? 'on' : i < n ? 'done' : ''}"><span class="rq-step-n">${i < n ? I('check', 12, 2.6) : i}</span>${label}</span>`;
+  return `<div class="rq-steps" aria-label="Step ${n} of 2">${s(1, 'Deal &amp; services')}<span class="rq-step-l"></span>${s(2, 'RFQ details')}</div>`;
 }
 
 function denied(el, what='RFQs'){
@@ -8438,7 +8603,12 @@ function renderForm(el, dealId, editRfq){
   }
   const prefDeal = editing ? OP.deal(src.dealId) : dealArg;
   const goodsParts = String(src.goodsValue||'').split(' ');
-  const svc0 = src.service || ui.entry?.service || (prefDeal && /Air/i.test(prefDeal.product) ? 'Air Freight' : prefDeal && /Haulage/i.test(prefDeal.product) ? 'Haulage' : prefDeal && /Customs/i.test(prefDeal.product) ? 'Customs Clearance' : 'Ocean Freight FCL');
+  /* step 2 of a new RFQ: the deal and service combination come from step 1 */
+  const draft = !editing && ui.draft && ui.draft.confirmed && prefDeal && ui.draft.dealId === prefDeal.id ? ui.draft : null;
+  const cmb = draft ? comboOf(draft.v) : null, dv = draft ? draft.v : null;
+  const svcChoices = !dv ? SERVICES : dv.F ? (dv.mode === 'air' ? ['Air Freight'] : dv.car ? ['Ocean Freight Ro-Ro'] : ['Ocean Freight FCL', 'Ocean Freight LCL']) : dv.C ? ['Customs Clearance'] : ['Haulage'];
+  const svc0 = dv ? (svcChoices.includes(draft.service) ? draft.service : svcChoices[0])
+    : src.service || ui.entry?.service || (prefDeal && /Air/i.test(prefDeal.product) ? 'Air Freight' : prefDeal && /Haulage/i.test(prefDeal.product) ? 'Haulage' : prefDeal && /Customs/i.test(prefDeal.product) ? 'Customs Clearance' : 'Ocean Freight FCL');
   ui.entry = null;
   const hsrc = src.haulage && svcKind(src.service||'') !== 'haul' ? src.haulage : null;
   const st = {
@@ -8454,6 +8624,13 @@ function renderForm(el, dealId, editRfq){
     addHaulage: !!hsrc || (src.services||[]).some(s => /haulage/i.test(s)), addCustoms: (src.services||[]).some(s => /customs/i.test(s)),
     where: hsrc?.where || 'both', originPickup: hsrc?.originPickup || '', destinationAddress: hsrc?.destinationAddress || '',
   };
+  if (dv) {
+    st.shipmentType = dv.route === 'import' ? 'Import' : dv.route === 'export' ? 'Export' : st.shipmentType;
+    const k0 = svcKind(st.service);
+    st.addHaulage = !!dv.H && k0 !== 'haul';
+    st.addCustoms = !!dv.C && k0 !== 'customs';
+    if (st.addHaulage) st.where = dv.route === 'export' ? 'origin' : dv.route === 'import' ? 'destination' : 'both';
+  }
   if (editing) OP.setCrumbs([{label:'RFQ', href:OP.link('rfq')}, {label:src.id, href:OP.link('rfq',src.id)}, {label:'Edit'}]);
   else OP.setCrumbs([{label:'RFQ', href:OP.link('rfq')}, {label:'New RFQ'}]);
   const back = editing ? OP.link('rfq', src.id) : prefDeal && dealId ? OP.link('crm','deal',prefDeal.id) : OP.link('rfq');
@@ -8468,24 +8645,35 @@ function renderForm(el, dealId, editRfq){
 
   el.innerHTML = `<div class="rq rq-formpage">
     <form class="card rq-form2" id="rq-form" novalidate>
+      ${draft ? stepsBar(2) : ''}
       <h2 class="rq-ftitle">${editing ? 'Edit RFQ' : 'Create new RFQ'}</h2>
-      <p class="rq-fsub">${editing ? `Update ${src.id}` : 'Log a new request for quote'}</p>
+      <p class="rq-fsub">${editing ? `Update ${src.id}` : draft ? 'Fill in the shipment details for pricing.' : 'Log a new request for quote'}</p>
+      ${draft ? `<div class="rq-s2-sum">
+          <div><span class="rq-s1-rk">Deal</span><b>${esc(prefDeal.id)}</b><small>${esc(companyName(prefDeal.companyId))}</small></div>
+          <div><span class="rq-s1-rk">Product (Tier 1)</span><b>${esc(cmb ? cmb.tier1 : '—')}</b><small>${esc(cmb ? cmb.tier2 : '')}</small></div>
+          <div><span class="rq-s1-rk">Services</span><b class="rq-s2-svc">${esc(comboServices(dv))}</b><small>${esc(dv.route === 'import' ? 'Import into Nigeria' : dv.route === 'export' ? 'Export out of Nigeria' : 'Cross-trade')} · ${dv.mode === 'air' ? 'Air' : 'Ocean'}</small></div>
+          <button type="button" class="btn btn-outline btn-sm" id="rq-s2-back">${I('arrowLeft',14)}Change</button></div>` : ''}
       <div class="rq-g2" id="rq-main"></div>
       <h3 class="rq-sh2" id="rq-cargo-h">Container Details</h3>
       <div class="rq-g2" id="rq-cargo"></div>
       <div id="rq-extras"></div>
-      <div class="rq-foot2"><a class="btn btn-outline btn-sm" href="${back}">Cancel</a><button type="submit" class="btn btn-primary btn-sm" id="rq-save">Save</button></div>
+      <div class="rq-foot2">${draft ? `<button type="button" class="btn btn-ghost btn-sm rq-s2-prev" id="rq-s2-prev">${I('arrowLeft',14)}Back</button>` : ''}<a class="btn btn-outline btn-sm" href="${back}">Cancel</a><button type="submit" class="btn btn-primary btn-sm" id="rq-save">Save</button></div>
     </form></div>`;
   const $ = s => el.querySelector(s);
+  /* back to step 1 keeps the deal and the choices */
+  const toStep1 = () => { ui.draft.confirmed = false; OP.refresh(); };
+  if (draft) { $('#rq-s2-back').onclick = toStep1; $('#rq-s2-prev').onclick = toStep1; }
 
   function paintMain(){
     const k = svcKind(st.service), cs = D.contacts.filter(c => c.companyId === st.companyId), pl = k === 'air' ? AIRPORTS : PORTS;
     const keep = v => v && !pl.includes(v) ? [v, ...pl] : pl;
     const coName = OP.company(st.companyId)?.name || '';
     $('#rq-main').innerHTML =
-      F('service','Service Type', sel('rq-service', SERVICES.map(s => ({value:s, label:SVC_LABEL[s]||s})), st.service, null), {full:1})
-      + F('ship','Shipment Type', sel('rq-ship', SHIP_TYPES, st.shipmentType), {req:1})
-      + F('co','Company Name', `<input id="rq-co" list="rq-co-list" placeholder="Search Companies" value="${esc(coName)}" autocomplete="off"><span class="rq-chev">${I('chevDown',16)}</span><datalist id="rq-co-list">${companies.map(c => `<option value="${esc(c.name)}">`).join('')}</datalist>`, {req:1})
+      (svcChoices.length > 1 ? F('service','Service Type', sel('rq-service', svcChoices.map(s => ({value:s, label:SVC_LABEL[s]||s})), st.service, null), {full:1})
+        : F('service','Service Type', ro(SVC_LABEL[st.service] || st.service), {full:1, ro:1}))
+      + (dv && dv.route !== 'cross' ? F('ship','Shipment Type', ro(st.shipmentType), {ro:1}) : F('ship','Shipment Type', sel('rq-ship', SHIP_TYPES, st.shipmentType), {req:1}))
+      + (draft ? F('co','Company Name', ro(coName), {ro:1})
+        : F('co','Company Name', `<input id="rq-co" list="rq-co-list" placeholder="Search Companies" value="${esc(coName)}" autocomplete="off"><span class="rq-chev">${I('chevDown',16)}</span><datalist id="rq-co-list">${companies.map(c => `<option value="${esc(c.name)}">`).join('')}</datalist>`, {req:1}))
       + F('ct','Contact', sel('rq-ct', cs.map(c => ({value:c.id, label:c.name})), st.contactId, st.companyId ? 'Select' : 'Select a company first', st.companyId ? '' : 'disabled'), {req:1, dis:!st.companyId})
       + (k === 'haul'
         ? F('pol','Pickup Address', txt('rq-pol', st.haul.pickup || '', 'Enter Pickup Address'), {req:1}) + F('pod','Delivery Address', txt('rq-pod', st.haul.delivery || '', 'Enter Delivery Address'), {req:1})
@@ -8495,7 +8683,8 @@ function renderForm(el, dealId, editRfq){
       + F('bl','B/L Number', txt('rq-bl', st.bl, 'Enter B/L Number'))
       + F('inc','Incoterms', sel('rq-inc', INCOTERMS, st.incoterm), {req:1})
       + F('br','Branch', sel('rq-br', D.branches, st.branch), {req:1});
-    $('#rq-service').onchange = e => { readAll(); st.service = e.target.value; if (svcKind(st.service) === 'haul') st.addHaulage = false; paintAll(); };
+    const svcSel = $('#rq-service'); if (svcSel) svcSel.onchange = e => { readAll(); st.service = e.target.value; if (draft) draft.service = st.service; if (svcKind(st.service) === 'haul') st.addHaulage = false; paintAll(); };
+    if (draft) return;
     $('#rq-co').addEventListener('change', e => { const c = D.companies.find(x => x.name.toLowerCase() === e.target.value.trim().toLowerCase()); readAll(); st.companyId = c ? c.id : ''; st.contactId = ''; paintMain(); validateLive(); });
   }
   function paintCargo(){
@@ -8559,8 +8748,11 @@ function renderForm(el, dealId, editRfq){
     const tile = (key, label, icon, on) => `<button type="button" class="rq-tile ${on?'on':''}" data-x="${key}" aria-pressed="${on}">${I(icon,16)}${label}</button>`;
     const box = (lbl, v) => `<label class="rq-chk"><input type="checkbox" name="rq-where" value="${v}" ${st.where===v?'checked':''}> ${lbl}</label>`;
     const portO = st.origin ? String(st.origin).replace(/\),\s*/, ') ') : '', portD = st.destination ? String(st.destination).replace(/\),\s*/, ') ') : '';
-    $('#rq-extras').innerHTML = `<h3 class="rq-sh2" style="margin-bottom:2px">Additional Services</h3><p class="rq-fsub" style="margin-bottom:12px">Select any additional services you require</p>
-      <div class="rq-g2">${k === 'haul' ? '' : tile('haul','Add Haulage','truck',st.addHaulage)}${k === 'customs' ? '' : tile('cust','Add Customs Brokerage','doc',st.addCustoms)}</div>
+    /* from step 1 the add-ons are fixed by the service combination; only where haulage happens is asked here */
+    const fixed = !!draft;
+    $('#rq-extras').innerHTML = (fixed ? (st.addHaulage && k !== 'haul' ? `<h3 class="rq-sh2" style="margin-bottom:2px">Haulage</h3><p class="rq-fsub" style="margin-bottom:12px">Part of the service combination picked in step 1</p>` : '')
+      : `<h3 class="rq-sh2" style="margin-bottom:2px">Additional Services</h3><p class="rq-fsub" style="margin-bottom:12px">Select any additional services you require</p>
+      <div class="rq-g2">${k === 'haul' ? '' : tile('haul','Add Haulage','truck',st.addHaulage)}${k === 'customs' ? '' : tile('cust','Add Customs Brokerage','doc',st.addCustoms)}</div>`) + `
       ${st.addHaulage && k !== 'haul' ? `<div class="rq-where"><span>Where is haulage required?</span><div class="row-tight">${box('Origin only','origin')}${box('Destination only','destination')}${box('Both','both')}</div></div>
         ${st.where !== 'destination' ? `<h4 class="rq-h4b">Haulage at Origin</h4><div class="rq-g2">${F('opick','Pickup Address', txt('rq-opick', st.originPickup, 'Enter Pickup Address'), {req:1})}${F('oport','Destination Port', ro(portO), {ro:1})}</div>` : ''}
         ${st.where !== 'origin' ? `<h4 class="rq-h4b">Haulage at Destination</h4><div class="rq-g2">${F('dpick','Pickup Address', ro(portD), {ro:1})}${F('dadd','Destination Address', txt('rq-dadd', st.destinationAddress, 'Enter Destination Address'), {req:1})}</div>` : ''}` : ''}`;
@@ -8618,7 +8810,7 @@ function renderForm(el, dealId, editRfq){
     OP.qsa('.rq-of.bad', el).forEach(x => setErr(x.parentElement.dataset.f, ''));
     if (P.length) { P.forEach(([key,,msg]) => setErr(key, msg)); const first = el.querySelector('.rq-of.bad'); first?.scrollIntoView({block:'center'}); first?.querySelector('input,select,textarea')?.focus({preventScroll:true}); OP.toast(`Fill in ${P.length === 1 ? 'the highlighted field' : `the ${P.length} highlighted fields`} to save`, 'error'); return; }
     const k = svcKind(st.service), toT = w => Math.round((+w) * (st.weightUnit === 'TON' ? 1 : .001) * 1000) / 1000, toKg = w => +w * (st.weightUnit === 'TON' ? 1000 : 1);
-    const deal = prefDeal && prefDeal.companyId === st.companyId ? prefDeal
+    const deal = draft ? prefDeal : prefDeal && prefDeal.companyId === st.companyId ? prefDeal
       : D.deals.filter(d => d.companyId === st.companyId && d.stage !== 'closed').sort((a,b) => (a.stage==='qualified'?0:1)-(b.stage==='qualified'?0:1) || String(b.created).localeCompare(String(a.created)))[0] || null;
     const contact = OP.contact(st.contactId);
     const additionalServices = [...(st.addHaulage && k !== 'haul' ? ['Haulage'] : []), ...(st.addCustoms && k !== 'customs' ? ['Customs Brokerage'] : [])];
@@ -8635,6 +8827,8 @@ function renderForm(el, dealId, editRfq){
       haulage: k === 'haul' ? { pickup:st.haul.pickup, delivery:st.haul.delivery, truck:st.haul.truck, size:st.haul.size, count:+st.haul.count, weight:toT(st.haul.weightIn), cls:st.cls }
         : st.addHaulage ? { where:st.where, originPickup: st.where !== 'destination' ? st.originPickup : '', destinationAddress: st.where !== 'origin' ? st.destinationAddress : '' } : null,
       source: 'Backoffice',
+      /* the service combination Sales picked in step 1 (workbook id, Tier 1 product, Tier 2 name and the choices) */
+      ...(cmb ? { serviceId: cmb.id, tier1Product: cmb.tier1, serviceCombination: cmb.tier2, combo: { id: cmb.id, mode: dv.mode, route: dv.route, car: !!dv.car, F: !!dv.F, H: !!dv.H, C: !!dv.C } } : {}),
     };
     if (editing) {
       Object.assign(src, rec);
@@ -8645,7 +8839,8 @@ function renderForm(el, dealId, editRfq){
     }
     const id = nextId();
     const r = Object.assign({ id, status:'New', created: nowIso(), pricingOwnerId:null, cargoReady:null, quoteIds:[],
-      history:[{ at: nowIso(), by: meId(), text: deal ? `${id} created and linked to deal ${deal.id}` : `${id} created` }] }, rec);
+      history:[{ at: nowIso(), by: meId(), text: (deal ? `${id} created and linked to deal ${deal.id}` : `${id} created`) + (cmb ? ` · ${cmb.tier1} · ${cmb.tier2}` : '') }] }, rec);
+    ui.draft = null;
     D.rfqs.unshift(r);
     if (deal) { deal.rfqIds = deal.rfqIds || []; if (!deal.rfqIds.includes(id)) deal.rfqIds.push(id); OP.emit('data', { type:'deal', id: deal.id }); }
     OP.emit('data', { type:'rfq', id });
@@ -8731,7 +8926,8 @@ OP.register('rfq', {
   render(el, parts){
     const [a, b] = parts;
     if (!a) return renderList(el);
-    if (a === 'new') return renderForm(el, b || null, null);
+    /* new RFQs go through step 1 until a deal and service combination are confirmed */
+    if (a === 'new') return ui.draft && ui.draft.confirmed && ui.draft.dealId && (!b || b === ui.draft.dealId) ? renderForm(el, ui.draft.dealId, null) : renderStep1(el, b || null);
     const r = OP.rfq(a);
     if (!r) {
       OP.setCrumbs([{label:'RFQ', href:OP.link('rfq')}, {label:a}]);

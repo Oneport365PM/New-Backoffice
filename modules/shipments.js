@@ -514,6 +514,13 @@ function workbookCode({ mode, route, car, F, H, C }){
 }
 SH.workbookCode = workbookCode;
 function rfqCombination(r, s){
+  /* RFQs created through step 1 carry the combination Sales picked: use it as-is */
+  if (r.combo && COMBOS[r.combo.id]) {
+    const c = r.combo, k0 = svcKindOf(r.service) || (c.mode === 'air' ? 'air' : c.car ? 'roro' : 'fcl');
+    const where = c.H && r.haulage && r.haulage.where ? r.haulage.where : null;
+    const label = [c.F ? SVC_NAME[k0] || 'Freight' : '', c.C ? 'Customs Brokerage' : '', c.H ? (where ? `Haulage (${where === 'both' ? 'origin & destination' : where})` : 'Haulage') : ''].filter(Boolean).join(' + ');
+    return { id: c.id, label, rfqId: r.id, F: c.F, H: c.H, C: c.C, mode: c.mode, route: c.route, car: c.car, kind: k0, where };
+  }
   const k = svcKindOf(r.service); if (!k) return null;
   const extras = [...(r.additionalServices || []), ...(r.services || [])].map(String);
   const ngO = isNg(r.origin), ngD = isNg(r.destination);

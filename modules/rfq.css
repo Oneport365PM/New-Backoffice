@@ -233,3 +233,44 @@ button.rq-doc:hover{border-color:var(--rail)}
 .rq-foot2{display:flex;justify-content:flex-end;gap:10px;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
 .rq-foot2 .btn-primary.rq-off{background:var(--lime-soft);color:var(--muted)}
 @media (max-width:560px){.rq-g2{grid-template-columns:minmax(0,1fr)}.rq-form2{padding:18px 14px}}
+
+/* ---------- New RFQ · step 1 (deal, then service combination) and the step 2 summary ---------- */
+.rq-steps{display:flex;align-items:center;gap:10px;margin-bottom:18px;font-size:12.5px;color:var(--muted)}
+.rq-step{display:inline-flex;align-items:center;gap:8px;font-weight:500;white-space:nowrap}
+.rq-step-n{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--line-2);font-size:11.5px;font-weight:700;color:var(--muted);background:var(--surface)}
+.rq-step.on{color:var(--rail);font-weight:600}.rq-step.on .rq-step-n{background:var(--rail);border-color:var(--rail);color:#fff}
+.rq-step.done{color:var(--ink-2)}.rq-step.done .rq-step-n{background:var(--ok-soft);border-color:var(--ok-line);color:var(--ok)}
+.rq-step-l{flex:0 1 48px;height:1.5px;background:var(--line-2)}
+.rq-s1-h{display:flex;align-items:center;gap:8px}
+.rq-s1-n{width:20px;height:20px;border-radius:6px;background:var(--surface-2);color:var(--rail);font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.rq-s1-search{max-width:420px}
+.rq-s1-hint{font-size:11.5px;color:var(--muted);margin:10px 0 8px}
+.rq-s1-list{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto;padding:2px}
+.rq-s1-row{display:flex;align-items:flex-start;gap:12px;text-align:left;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);font-family:inherit;cursor:pointer}
+.rq-s1-row:hover{border-color:var(--rail)}
+.rq-s1-row:focus-visible{outline:2px solid var(--rail);outline-offset:2px}
+.rq-s1-radio{flex:none;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line-2);margin-top:2px}
+.rq-s1-rc,.rq-s1-dm{display:flex;flex-direction:column;gap:3px;min-width:0}
+.rq-s1-d1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.rq-s1-d1 b{font-size:13px;color:var(--ink)}
+.rq-s1-d2{font-size:12.5px;color:var(--ink)}.rq-s1-d3{font-size:11.5px;color:var(--muted)}
+.rq-s1-rf{font-size:10.5px;font-weight:600;color:var(--ink-2);background:var(--grey-chip);border-radius:999px;padding:2px 8px}
+.rq-s1-picked{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--rail);border-radius:var(--radius-sm);background:var(--tint)}
+.rq-s1-empty,.rq-s1-wait{font-size:12.5px;color:var(--ink-2);padding:14px;border:1px dashed var(--line-2);border-radius:var(--radius-sm);background:var(--surface-2)}
+.rq-s1-svc{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;align-items:stretch}
+.rq-s1-pick{gap:12px;padding:14px 16px}
+.rq-s1-pick .sh-cc-chip{padding:6px 14px;font-size:13px}
+.rq-s1-res{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:var(--radius-sm);background:var(--rail);color:#fff}
+.rq-s1-res .rq-s1-rk{color:rgba(255,255,255,.72)}
+.rq-s1-res.none{background:var(--surface-2);color:var(--ink-2)}.rq-s1-res.none .rq-s1-rk{color:var(--muted)}
+.rq-s1-rk{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin-top:6px}
+.rq-s1-t1{font-size:22px;font-weight:700;color:var(--lime);line-height:1.2}
+.rq-s1-t2{font-size:15px;font-weight:600}
+.rq-s1-svcs{font-size:12px;color:rgba(255,255,255,.8);margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.18)}
+.rq-s1-none{font-size:12.5px;margin-top:4px}
+.rq-s2-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:14px;align-items:center;padding:12px 14px;margin:-4px 0 18px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-2)}
+.rq-s2-sum>div{display:flex;flex-direction:column;min-width:0}.rq-s2-sum .rq-s1-rk{margin-top:0}
+.rq-s2-sum b{font-size:13px;color:var(--ink)}.rq-s2-sum small{font-size:11.5px;color:var(--ink-2)}
+.rq-s2-prev{margin-right:auto}
+@media (max-width:760px){.rq-s1-svc{grid-template-columns:1fr}.rq-s2-sum{grid-template-columns:1fr 1fr}.rq-s1-picked{flex-direction:column;align-items:flex-start}}
+.rq-formpage:has(.rq-s1){max-width:1000px}
+.rq-form2.rq-s1{max-width:1000px}
