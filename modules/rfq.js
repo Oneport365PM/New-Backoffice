@@ -191,17 +191,17 @@ function exportCsv(list){
 }
 
 const SVC_LABEL = { 'Ocean Freight FCL':'Ocean Freight (FCL)', 'Ocean Freight LCL':'Ocean Freight (LCL)', 'Air Freight':'Air Freight', 'Haulage':'Haulage', 'Customs Clearance':'Customs Brokerage', 'Ocean Freight Ro-Ro':'Ocean Freight (Ro-Ro)' };
-/* New RFQ starts at step 1 (deal, then service combination). The old per-service menu is gone. */
+/* New RFQ: step 1 (deal) and step 2 (services) are modals; step 3 is the form page. The old per-service menu is gone. */
 function newRfqModal(){
   if (!canEdit()) return OP.toast(no('create RFQs'), 'error');
-  ui.draft = null; OP.go('rfq', 'new');
+  ui.draft = null; openRfqStep1();
 }
 
 /* ======================================================================
-   NEW RFQ · STEP 1 — the deal it's for, then the service combination
+   NEW RFQ · STEP 1 (modal) the deal it's for · STEP 2 (modal) the service combination
+   · STEP 3 (page) the RFQ form, pre-filled from those choices.
    The combination picker is the one Ops use at activation (OP.ship): mode, route,
-   cargo, services → the workbook classifier gives the Tier 1 product and Tier 2
-   combination. Step 2 is the RFQ form, pre-filled from these choices.
+   cargo, services → the workbook classifier gives the Tier 1 product and Tier 2 combination.
    ====================================================================== */
 const STEP1_STAGES = ['qualified'];        // may later add 'prospect' and 'contacted'
 const STAGE_NAME = { prospect:'Prospect', contacted:'Contacted', qualified:'Qualified', quote:'Quote Issued' };
@@ -219,99 +219,91 @@ function step1Deals(preId){
   if (pre && !list.includes(pre)) list.unshift(pre);
   return list.sort((a, b) => String(b.created).localeCompare(String(a.created)));
 }
-function renderStep1(el, dealId){
-  if (!OP.can('rfq.view')) return denied(el);
-  if (!canEdit()) {
-    el.innerHTML = `<div class="card"><div class="empty"><div class="e-ico">${I('lock',24)}</div><h3>${no('create RFQs')}</h3><p>Ask a sales owner to log this request.</p><a class="btn btn-outline" href="${OP.link('rfq')}">${I('arrowLeft',16)}Back</a></div></div>`;
-    return;
-  }
-  if (dealId && !OP.deal(dealId)) {
-    el.innerHTML = `<div class="card"><div class="empty"><div class="e-ico">${I('alert',24)}</div><h3>Deal ${esc(dealId)} not found</h3><p>It may have been removed.</p><a class="btn btn-dark" href="${OP.link('rfq','new')}">Create RFQ</a></div></div>`; return;
-  }
-  if (!ui.draft || (dealId && ui.draft.dealId !== dealId)) ui.draft = { dealId: dealId || '', v: { mode:'ocean', route:'import', car:false, F:false, H:false, C:false }, q:'', confirmed:false };
-  const dr = ui.draft;
-  OP.setCrumbs([{label:'RFQ', href:OP.link('rfq')}, {label:'New RFQ'}]);
-  document.title = 'New RFQ · OnePort 365 Backoffice';
-  el.innerHTML = `<div class="rq rq-formpage"><div class="card rq-form2 rq-s1">
-      ${stepsBar(1)}
-      <h2 class="rq-ftitle">Create new RFQ</h2>
-      <p class="rq-fsub">Pick the deal this RFQ is for, then the services the customer needs.</p>
-      <h3 class="rq-sh2 rq-s1-h"><span class="rq-s1-n">1</span>Deal</h3><div id="rq-s1-deal"></div>
-      <h3 class="rq-sh2 rq-s1-h"><span class="rq-s1-n">2</span>Services</h3><div id="rq-s1-svc"></div>
-      <div class="rq-foot2"><a class="btn btn-outline btn-sm" href="${dealId ? OP.link('crm','deal',dealId) : OP.link('rfq')}">Cancel</a><button type="button" class="btn btn-primary btn-sm" id="rq-s1-go">Continue${I('arrowRight',15)}</button></div>
-    </div></div>`;
-  const $ = s => el.querySelector(s);
-  const cust = d => OP.company(d.companyId)?.name || d.name || '—';
-  function paintDeal(){
-    const d = dr.dealId && OP.deal(dr.dealId);
-    if (d) {
-      const ct = OP.contact(d.contactId), n = dealRfqCount(d);
-      $('#rq-s1-deal').innerHTML = `<div class="rq-s1-picked"><div class="rq-s1-dm">
-          <div class="rq-s1-d1"><b>${esc(d.id)}</b>${OP.chip(STAGE_NAME[d.stage] || d.stage, 'dark')}<span class="rq-s1-rf">${n ? `${n} RFQ${n === 1 ? '' : 's'} already` : 'No RFQ yet'}</span></div>
-          <div class="rq-s1-d2">${esc(cust(d))}${ct ? ` · ${esc(ct.name)}` : ''}</div>
-          <div class="rq-s1-d3">${esc(d.product || '—')} · ${OP.fmt.money(d.amount || 0, d.currency || 'USD')} · ${esc(userName(d.ownerId))}</div></div>
-        <button type="button" class="btn btn-outline btn-sm" id="rq-s1-chg">${I('edit',14)}Change</button></div>`;
-      $('#rq-s1-chg').onclick = () => { dr.dealId = ''; paint(); setTimeout(() => $('#rq-s1-q')?.focus(), 0); };
-      return;
-    }
-    const all = step1Deals(dealId), q = dr.q.trim().toLowerCase();
-    const list = all.filter(x => !q || [x.id, cust(x), OP.contact(x.contactId)?.name, userName(x.ownerId)].join(' ').toLowerCase().includes(q));
-    $('#rq-s1-deal').innerHTML = !all.length
-      ? `<div class="rq-s1-empty">No deals are in Qualified yet. A deal must reach Qualified in CRM before an RFQ can be raised. <a class="link" href="${OP.link('crm')}">Go to CRM</a></div>`
-      : `<label class="search rq-s1-search">${I('search',16)}<input class="input" id="rq-s1-q" placeholder="Search OP ID, company, contact or owner" value="${esc(dr.q)}" aria-label="Search deals"></label>
-        <p class="rq-s1-hint">Deals in Qualified (${all.length})</p>
-        <div class="rq-s1-list" role="radiogroup" aria-label="Deal">${list.length ? list.map(x => { const n = dealRfqCount(x); return `<button type="button" class="rq-s1-row" role="radio" aria-checked="false" data-deal="${esc(x.id)}">
-            <span class="rq-s1-radio"></span>
-            <span class="rq-s1-rc"><span class="rq-s1-d1"><b>${esc(x.id)}</b><span class="rq-s1-rf">${n ? `${n} RFQ${n === 1 ? '' : 's'}` : 'No RFQ yet'}</span></span>
-              <span class="rq-s1-d2">${esc(cust(x))}${OP.contact(x.contactId) ? ` · ${esc(OP.contact(x.contactId).name)}` : ''}</span>
-              <span class="rq-s1-d3">${esc(x.product || '—')} · ${OP.fmt.money(x.amount || 0, x.currency || 'USD')} · ${esc(userName(x.ownerId))}</span></span></button>`; }).join('')
-          : `<div class="rq-s1-empty">No deal matches "${esc(dr.q)}".</div>`}</div>`;
-    const qi = $('#rq-s1-q'); if (qi) qi.addEventListener('input', OP.debounce(e => { dr.q = e.target.value; paintDeal(); const n = $('#rq-s1-q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 120));
-    OP.qsa('[data-deal]', el).forEach(b => b.onclick = () => { dr.dealId = b.dataset.deal; paint(); });
-  }
-  function paintSvc(){
-    const box = $('#rq-s1-svc');
-    if (!dr.dealId) { box.innerHTML = `<div class="rq-s1-wait">Pick a deal first.</div>`; return; }
-    const v = dr.v, c = comboOf(v);
-    const chip = (row, val, label, on) => `<button type="button" class="sh-cc-chip ${on ? 'on' : ''}" data-row="${row}" data-val="${val}" aria-pressed="${on}">${label}</button>`;
-    box.innerHTML = `<div class="rq-s1-svc">
-        <div class="sh-cc-pick rq-s1-pick">
-          <div class="sh-cc-row"><span>Mode</span>${chip('mode','ocean','Ocean', v.mode === 'ocean')}${chip('mode','air','Air', v.mode === 'air')}</div>
-          <div class="sh-cc-row"><span>Route</span>${chip('route','import','Import into Nigeria', v.route === 'import')}${chip('route','export','Export out of Nigeria', v.route === 'export')}${chip('route','cross','Cross-trade (neither end Nigeria)', v.route === 'cross')}</div>
-          ${v.mode === 'ocean' ? `<div class="sh-cc-row"><span>Cargo</span>${chip('car','0','General cargo', !v.car)}${chip('car','1','Automobile', !!v.car)}</div>` : ''}
-          <div class="sh-cc-row"><span>Services we provide</span>${chip('F','1','Freight', v.F)}${chip('H','1','Haulage', v.H)}${chip('C','1','Customs &amp; docs', v.C)}</div>
-        </div>
-        <div class="rq-s1-res ${c ? '' : 'none'}" aria-live="polite">
-          ${c ? `<span class="rq-s1-rk">Product (Tier 1)</span><b class="rq-s1-t1">${esc(c.tier1)}</b>
-            <span class="rq-s1-rk">Service combination (Tier 2)</span><b class="rq-s1-t2">${esc(c.tier2)}</b>
-            <span class="rq-s1-svcs">${esc(comboServices(v))}</span>`
-          : `<span class="rq-s1-rk">Product (Tier 1)</span><span class="rq-s1-none">Select at least one service to see the product.</span>`}
-        </div></div>`;
-    box.onclick = e => {
-      const b = e.target.closest('.sh-cc-chip'); if (!b) return;
-      const { row, val } = b.dataset;
-      if (row === 'mode' || row === 'route') v[row] = val; else if (row === 'car') v.car = val === '1'; else v[row] = !v[row];
-      if (v.mode === 'air') v.car = false;
-      paintSvc(); paintGo();
-    };
-  }
-  function paintGo(){
-    const ok = !!dr.dealId && !!comboOf(dr.v), b = $('#rq-s1-go');
-    b.classList.toggle('rq-off', !ok); b.setAttribute('aria-disabled', String(!ok));
-    b.title = ok ? '' : !dr.dealId ? 'Pick a deal first' : 'Select at least one service';
-  }
-  function paint(){ paintDeal(); paintSvc(); paintGo(); }
-  $('#rq-s1-go').onclick = () => {
-    if (!dr.dealId) return OP.toast('Pick the deal this RFQ is for', 'error');
-    if (!comboOf(dr.v)) return OP.toast('Select at least one service: Freight, Haulage or Customs & docs', 'error');
-    dr.confirmed = true;
-    if (dealId === dr.dealId) OP.refresh(); else OP.go('rfq', 'new', dr.dealId);
-  };
-  paint();
+/* Step 1 (modal): which deal is this RFQ for? A searchable "Select Deal" dropdown of Qualified deals. */
+function openRfqStep1(preId){
+  if (!canEdit()) return OP.toast(no('create RFQs'), 'error');
+  const all = step1Deals(preId);
+  if (!ui.draft || (preId && ui.draft.dealId !== preId)) ui.draft = { dealId: preId || '', v: { mode:'ocean', route:'import', car:false, F:false, H:false, C:false }, confirmed:false };
+  const dr = ui.draft, cust = d => OP.company(d.companyId)?.name || d.name || '—';
+  const lbl = d => `${d.id} · ${cust(d)}`;
+  let open = false, q = '';
+  OP.modal({ title:'Create New RFQ', size:'rq-nm', sticky:true,
+    body: `<div class="rq-dd-w"><div class="rq-of rq-dd ${dr.dealId ? 'has' : ''}" id="rq-dd" tabindex="0" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-label="Select Deal">
+        <label class="rq-fl">Select Deal<span class="req">*</span></label><span class="rq-dd-v" id="rq-dd-v"></span><span class="rq-dd-c">${I('chevDown',18)}</span></div>
+        <div class="rq-dd-p" id="rq-dd-p" hidden><label class="rq-dd-s">${I('search',18)}<input id="rq-dd-q" placeholder="Search by reference or customer..." aria-label="Search deals" autocomplete="off"></label>
+          <div class="rq-dd-l" id="rq-dd-l" role="listbox"></div></div>
+        ${all.length ? '' : `<p class="rq-dd-none">No deals are in Qualified yet. A deal must reach Qualified in CRM before an RFQ can be raised.</p>`}</div>`,
+    actions:[{ label:'Cancel' }, { label:'Continue', kind:'primary', id:'rq-nm-go', onClick:(close) => {
+      if (!dr.dealId) return OP.toast('Select the deal this RFQ is for', 'error'), false;
+      close(); openRfqStep2();
+    } }],
+    onOpen(root){
+      const $ = s => root.querySelector(s), box = $('#rq-dd'), panel = $('#rq-dd-p');
+      const paintV = () => { const d = dr.dealId && OP.deal(dr.dealId); $('#rq-dd-v').textContent = d ? lbl(d) : 'Select'; box.classList.toggle('has', !!d); const go = $('#rq-nm-go'); go.disabled = !d; go.setAttribute('aria-disabled', String(!d)); };
+      const paintL = () => {
+        const s = q.trim().toLowerCase(), list = all.filter(d => !s || lbl(d).toLowerCase().includes(s) || (OP.contact(d.contactId)?.name || '').toLowerCase().includes(s));
+        $('#rq-dd-l').innerHTML = list.length ? list.map(d => `<button type="button" class="rq-dd-o ${d.id === dr.dealId ? 'on' : ''}" role="option" aria-selected="${d.id === dr.dealId}" data-id="${esc(d.id)}">${esc(lbl(d))}</button>`).join('')
+          : `<div class="rq-dd-e">${all.length ? `No deal matches "${esc(q)}".` : 'No deals in Qualified.'}</div>`;
+      };
+      const setOpen = v => { open = v; panel.hidden = !v; box.classList.toggle('open', v); box.setAttribute('aria-expanded', String(v)); if (v) { paintL(); setTimeout(() => $('#rq-dd-q').focus(), 0); } };
+      box.onclick = () => setOpen(!open);
+      box.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); } };
+      $('#rq-dd-q').addEventListener('input', e => { q = e.target.value; paintL(); });
+      $('#rq-dd-q').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); box.focus(); } if (e.key === 'ArrowDown') { e.preventDefault(); $('#rq-dd-l .rq-dd-o')?.focus(); } });
+      $('#rq-dd-l').onclick = e => { const o = e.target.closest('.rq-dd-o'); if (!o) return; dr.dealId = o.dataset.id; setOpen(false); paintV(); box.focus(); };
+      $('#rq-dd-l').onkeydown = e => { const o = e.target.closest('.rq-dd-o'); if (!o) return; if (e.key === 'ArrowDown') { e.preventDefault(); o.nextElementSibling?.focus(); } if (e.key === 'ArrowUp') { e.preventDefault(); (o.previousElementSibling || $('#rq-dd-q')).focus(); } };
+      root.addEventListener('mousedown', e => { if (open && !e.target.closest('.rq-dd-w')) setOpen(false); });
+      paintV();
+      if (!dr.dealId && all.length) setOpen(true);
+    } });
+}
+/* Step 2 (modal): the service combination. Mode, route, cargo and services → the workbook gives Tier 1 and Tier 2. */
+function openRfqStep2(){
+  const dr = ui.draft, d = dr && OP.deal(dr.dealId);
+  if (!d) return openRfqStep1();
+  const v = dr.v, cust = OP.company(d.companyId)?.name || d.name || '—';
+  OP.modal({ title:'Create New RFQ', size:'rq-nm rq-nm2', sticky:true,
+    body: `<div class="rq-nm-deal"><span class="rq-s1-rk">Deal</span><b>${esc(d.id)} · ${esc(cust)}</b></div><div id="rq-nm-svc"></div>`,
+    actions:[{ label:'Back', icon:'arrowLeft', onClick:(close) => { close(); openRfqStep1(); } },
+      { label:'Continue', kind:'primary', id:'rq-nm-go2', onClick:(close) => {
+        if (!comboOf(v)) return OP.toast('Select at least one service: Freight, Haulage or Customs & docs', 'error'), false;
+        dr.confirmed = true; close();
+        const cur = OP.current || {};
+        if (cur.mod === 'rfq' && (cur.parts || [])[0] === 'new' && (cur.parts || [])[1] === dr.dealId) OP.refresh(); else OP.go('rfq', 'new', dr.dealId);
+      } }],
+    onOpen(root){
+      const box = root.querySelector('#rq-nm-svc');
+      const chip = (row, val, label, on) => `<button type="button" class="sh-cc-chip ${on ? 'on' : ''}" data-row="${row}" data-val="${val}" aria-pressed="${on}">${label}</button>`;
+      const paint = () => {
+        const c = comboOf(v);
+        box.innerHTML = `<div class="rq-s1-svc">
+            <div class="sh-cc-pick rq-s1-pick">
+              <div class="sh-cc-row"><span>Mode</span>${chip('mode','ocean','Ocean', v.mode === 'ocean')}${chip('mode','air','Air', v.mode === 'air')}</div>
+              <div class="sh-cc-row"><span>Route</span>${chip('route','import','Import into Nigeria', v.route === 'import')}${chip('route','export','Export out of Nigeria', v.route === 'export')}${chip('route','cross','Cross-trade (neither end Nigeria)', v.route === 'cross')}</div>
+              ${v.mode === 'ocean' ? `<div class="sh-cc-row"><span>Cargo</span>${chip('car','0','General cargo', !v.car)}${chip('car','1','Automobile', !!v.car)}</div>` : ''}
+              <div class="sh-cc-row"><span>Services we provide</span>${chip('F','1','Freight', v.F)}${chip('H','1','Haulage', v.H)}${chip('C','1','Customs &amp; docs', v.C)}</div>
+            </div>
+            <div class="rq-s1-res ${c ? '' : 'none'}" aria-live="polite">
+              ${c ? `<span class="rq-s1-rk">Product (Tier 1)</span><b class="rq-s1-t1">${esc(c.tier1)}</b>
+                <span class="rq-s1-rk">Service combination (Tier 2)</span><b class="rq-s1-t2">${esc(c.tier2)}</b>
+                <span class="rq-s1-svcs">${esc(comboServices(v))}</span>`
+              : `<span class="rq-s1-rk">Product (Tier 1)</span><span class="rq-s1-none">Select at least one service to see the product.</span>`}
+            </div></div>`;
+        const go = root.querySelector('#rq-nm-go2'); go.disabled = !c; go.setAttribute('aria-disabled', String(!c));
+      };
+      box.onclick = e => {
+        const b = e.target.closest('.sh-cc-chip'); if (!b) return;
+        const { row, val } = b.dataset;
+        if (row === 'mode' || row === 'route') v[row] = val; else if (row === 'car') v.car = val === '1'; else v[row] = !v[row];
+        if (v.mode === 'air') v.car = false;
+        paint();
+      };
+      paint();
+    } });
 }
 function stepsBar(n){
   const s = (i, label) => `<span class="rq-step ${i === n ? 'on' : i < n ? 'done' : ''}"><span class="rq-step-n">${i < n ? I('check', 12, 2.6) : i}</span>${label}</span>`;
-  return `<div class="rq-steps" aria-label="Step ${n} of 2">${s(1, 'Deal &amp; services')}<span class="rq-step-l"></span>${s(2, 'RFQ details')}</div>`;
+  return `<div class="rq-steps" aria-label="Step ${n} of 3">${s(1, 'Deal')}<span class="rq-step-l"></span>${s(2, 'Services')}<span class="rq-step-l"></span>${s(3, 'RFQ details')}</div>`;
 }
 
 function denied(el, what='RFQs'){
@@ -377,7 +369,7 @@ function renderForm(el, dealId, editRfq){
 
   el.innerHTML = `<div class="rq rq-formpage">
     <form class="card rq-form2" id="rq-form" novalidate>
-      ${draft ? stepsBar(2) : ''}
+      ${draft ? stepsBar(3) : ''}
       <h2 class="rq-ftitle">${editing ? 'Edit RFQ' : 'Create new RFQ'}</h2>
       <p class="rq-fsub">${editing ? `Update ${src.id}` : draft ? 'Fill in the shipment details for pricing.' : 'Log a new request for quote'}</p>
       ${draft ? `<div class="rq-s2-sum">
@@ -392,9 +384,8 @@ function renderForm(el, dealId, editRfq){
       <div class="rq-foot2">${draft ? `<button type="button" class="btn btn-ghost btn-sm rq-s2-prev" id="rq-s2-prev">${I('arrowLeft',14)}Back</button>` : ''}<a class="btn btn-outline btn-sm" href="${back}">Cancel</a><button type="submit" class="btn btn-primary btn-sm" id="rq-save">Save</button></div>
     </form></div>`;
   const $ = s => el.querySelector(s);
-  /* back to step 1 keeps the deal and the choices */
-  const toStep1 = () => { ui.draft.confirmed = false; OP.refresh(); };
-  if (draft) { $('#rq-s2-back').onclick = toStep1; $('#rq-s2-prev').onclick = toStep1; }
+  /* Change / Back reopen the services modal (step 2), keeping the deal and the choices */
+  if (draft) { $('#rq-s2-back').onclick = () => openRfqStep2(); $('#rq-s2-prev').onclick = () => openRfqStep2(); }
 
   function paintMain(){
     const k = svcKind(st.service), cs = D.contacts.filter(c => c.companyId === st.companyId), pl = k === 'air' ? AIRPORTS : PORTS;
@@ -653,13 +644,27 @@ function renderDetail(el, r){
 /* ======================================================================
    register
    ====================================================================== */
+/* other modules (CRM's Create RFQ) open the new-RFQ modals in place */
+OP.newRfq = dealId => {
+  if (!canEdit()) return OP.toast(no('create RFQs'), 'error');
+  if (!dealId) { ui.draft = null; return openRfqStep1(); }
+  if (!ui.draft || ui.draft.dealId !== dealId || ui.draft.confirmed) ui.draft = { dealId, v: { mode:'ocean', route:'import', car:false, F:false, H:false, C:false }, confirmed:false };
+  openRfqStep2();
+};
 OP.register('rfq', {
   title:'RFQ', icon:'rfq',
   render(el, parts){
     const [a, b] = parts;
     if (!a) return renderList(el);
     /* new RFQs go through step 1 until a deal and service combination are confirmed */
-    if (a === 'new') return ui.draft && ui.draft.confirmed && ui.draft.dealId && (!b || b === ui.draft.dealId) ? renderForm(el, ui.draft.dealId, null) : renderStep1(el, b || null);
+    if (a === 'new') {
+      if (ui.draft && ui.draft.confirmed && ui.draft.dealId && (!b || b === ui.draft.dealId)) return renderForm(el, ui.draft.dealId, null);
+      /* a direct link: show the RFQ list with step 1 open (or step 2 when the deal is in the link) */
+      renderList(el);
+      if (b && !OP.deal(b)) { OP.toast(`Deal ${b} not found`, 'error'); return; }
+      setTimeout(() => { if (b) { if (!ui.draft || ui.draft.dealId !== b) ui.draft = { dealId: b, v: { mode:'ocean', route:'import', car:false, F:false, H:false, C:false }, confirmed:false }; openRfqStep2(); } else openRfqStep1(); }, 0);
+      return;
+    }
     const r = OP.rfq(a);
     if (!r) {
       OP.setCrumbs([{label:'RFQ', href:OP.link('rfq')}, {label:a}]);

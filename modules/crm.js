@@ -1118,7 +1118,7 @@ function checklistSummary(a, withCls, x, r) {
 }
 
 /* deal actions */
-ACT.createRfq = d => { const x = OP.deal(d.id); if (!x || !isOpen(x) || !['qualified', 'quote'].includes(x.stage)) return OP.toast('Move the deal to Qualified to raise an RFQ', 'error'); OP.go('rfq', 'new', d.id); };
+ACT.createRfq = d => { const x = OP.deal(d.id); if (!x || !isOpen(x) || !['qualified', 'quote'].includes(x.stage)) return OP.toast('Move the deal to Qualified to raise an RFQ', 'error'); if (OP.newRfq) return OP.newRfq(d.id); OP.go('rfq', 'new', d.id); };
 ACT.closeDeal = d => closeDealModal(d.id);
 ACT.editDeal = d => editDealModal(d.id);
 ACT.addActivity = d => activityModal({ dealId: d.id });

@@ -274,3 +274,33 @@ button.rq-doc:hover{border-color:var(--rail)}
 @media (max-width:760px){.rq-s1-svc{grid-template-columns:1fr}.rq-s2-sum{grid-template-columns:1fr 1fr}.rq-s1-picked{flex-direction:column;align-items:flex-start}}
 .rq-formpage:has(.rq-s1){max-width:1000px}
 .rq-form2.rq-s1{max-width:1000px}
+
+/* ---------- New RFQ modals: step 1 (Select Deal) and step 2 (services) ---------- */
+.op-modal.rq-nm{max-width:540px}
+.op-modal.rq-nm2{max-width:900px}
+.op-modal.rq-nm .op-modal-head{padding:26px 28px 18px}
+.op-modal.rq-nm .op-modal-head h3{font-size:22px;font-weight:800;color:var(--rail);letter-spacing:-.01em}
+.op-modal.rq-nm .op-modal-body{overflow:visible;padding:24px 28px 28px}
+.op-modal.rq-nm2 .op-modal-body{overflow-y:auto}
+.op-modal.rq-nm .op-modal-foot{padding:16px 28px}
+.op-modal.rq-nm .op-modal-foot .btn[disabled]{opacity:.55;cursor:not-allowed}
+.rq-dd-w{position:relative}
+.rq-of.rq-dd{cursor:pointer;display:flex;align-items:center;min-height:56px;padding:0 16px;border-radius:10px}
+.rq-of.rq-dd:focus-visible{outline:2px solid var(--rail);outline-offset:2px}
+.rq-dd-v{flex:1;min-width:0;font-size:15px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rq-dd.has .rq-dd-v{color:var(--ink)}
+.rq-dd-c{display:inline-flex;color:var(--ink-2);transition:transform .15s}
+.rq-dd.open .rq-dd-c{transform:rotate(180deg)}
+.rq-dd-p{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--surface);border:1px solid var(--line-2);border-radius:10px;box-shadow:var(--shadow-3);z-index:30;overflow:hidden}
+.rq-dd-s{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);color:var(--muted);cursor:text}
+.rq-dd-s input{flex:1;border:0;outline:0;background:none;font:inherit;font-size:15px;color:var(--ink)}
+.rq-dd-s input::placeholder{color:var(--muted)}
+.rq-dd-l{max-height:320px;overflow-y:auto;padding:4px 0}
+.rq-dd-o{display:block;width:100%;text-align:left;padding:10px 16px;font:inherit;font-size:15px;color:var(--rail);background:none;border:0;cursor:pointer}
+.rq-dd-o:hover,.rq-dd-o:focus-visible{background:var(--surface-2);outline:0}
+.rq-dd-o.on{font-weight:600;background:var(--tint)}
+.rq-dd-e,.rq-dd-none{padding:12px 16px;font-size:13px;color:var(--ink-2)}
+.rq-dd-none{padding:10px 0 0}
+.rq-nm-deal{display:flex;align-items:baseline;gap:10px;margin-bottom:14px}.rq-nm-deal .rq-s1-rk{margin:0}.rq-nm-deal b{font-size:14px;color:var(--ink)}
+@media (max-width:760px){.op-modal.rq-nm .op-modal-body{padding:18px}}
+.rq-of.rq-dd{border-color:var(--line-2)}.rq-of.rq-dd.open,.rq-of.rq-dd:hover{border-color:var(--rail)}
