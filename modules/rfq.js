@@ -212,6 +212,7 @@ const comboOf = v => {
   const c = S.COMBOS[id]; return c ? { id, tier1:c.tier1_product, tier2:c.tier2_service_combination } : null;
 };
 const comboServices = v => [v.F ? (v.mode === 'air' ? 'Air Freight' : v.car ? 'Ocean Freight (Ro-Ro)' : 'Ocean Freight') : '', v.H ? 'Haulage' : '', v.C ? 'Customs Brokerage' : ''].filter(Boolean).join(' + ');
+const dealAmt = d => d.amount ? OP.fmt.money(Math.round(d.amount), d.currency || 'USD') : 'Not specified';
 const dealRfqCount = d => D.rfqs.filter(r => r.dealId === d.id || (d.rfqIds || []).includes(r.id)).length;
 function step1Deals(preId){
   const list = D.deals.filter(d => STEP1_STAGES.includes(d.stage) && !d.outcome);
@@ -242,7 +243,7 @@ function openRfqStep1(preId){
       const paintV = () => { const d = dr.dealId && OP.deal(dr.dealId); $('#rq-dd-v').textContent = d ? lbl(d) : 'Select'; box.classList.toggle('has', !!d); const go = $('#rq-nm-go'); go.disabled = !d; go.setAttribute('aria-disabled', String(!d)); };
       const paintL = () => {
         const s = q.trim().toLowerCase(), list = all.filter(d => !s || lbl(d).toLowerCase().includes(s) || (OP.contact(d.contactId)?.name || '').toLowerCase().includes(s));
-        $('#rq-dd-l').innerHTML = list.length ? list.map(d => `<button type="button" class="rq-dd-o ${d.id === dr.dealId ? 'on' : ''}" role="option" aria-selected="${d.id === dr.dealId}" data-id="${esc(d.id)}">${esc(lbl(d))}</button>`).join('')
+        $('#rq-dd-l').innerHTML = list.length ? list.map(d => `<button type="button" class="rq-dd-o ${d.id === dr.dealId ? 'on' : ''}" role="option" aria-selected="${d.id === dr.dealId}" data-id="${esc(d.id)}"><span class="rq-dd-on">${esc(lbl(d))}</span><span class="rq-dd-amt ${d.amount ? '' : 'muted'}">${esc(dealAmt(d))}</span></button>`).join('')
           : `<div class="rq-dd-e">${all.length ? `No deal matches "${esc(q)}".` : 'No deals in Qualified.'}</div>`;
       };
       const setOpen = v => { open = v; panel.hidden = !v; box.classList.toggle('open', v); box.setAttribute('aria-expanded', String(v)); if (v) { paintL(); setTimeout(() => $('#rq-dd-q').focus(), 0); } };
@@ -263,7 +264,7 @@ function openRfqStep2(){
   if (!d) return openRfqStep1();
   const v = dr.v, cust = OP.company(d.companyId)?.name || d.name || '—';
   OP.modal({ title:'Create New RFQ', size:'rq-nm rq-nm2', sticky:true,
-    body: `<div class="rq-nm-deal"><span class="rq-s1-rk">Deal</span><b>${esc(d.id)} · ${esc(cust)}</b></div><div id="rq-nm-svc"></div>`,
+    body: `<div class="rq-nm-deal"><span class="rq-s1-rk">Deal</span><b>${esc(d.id)} · ${esc(cust)}</b><span class="rq-nm-sep">·</span><span class="rq-s1-rk">Deal amount</span><b class="${d.amount ? 'rq-nm-amt' : 'muted'}">${esc(dealAmt(d))}</b></div><div id="rq-nm-svc"></div>`,
     actions:[{ label:'Back', icon:'arrowLeft', onClick:(close) => { close(); openRfqStep1(); } },
       { label:'Continue', kind:'primary', id:'rq-nm-go2', onClick:(close) => {
         if (!comboOf(v)) return OP.toast('Select at least one service: Freight, Haulage or Customs & docs', 'error'), false;
