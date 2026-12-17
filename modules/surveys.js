@@ -324,6 +324,42 @@ function tokenFor(s){
 const surveyLink = s => OP.link('survey', tokenFor(s));
 const byToken = t => (D.shipments || []).find(s => s.survey && s.survey.token && s.survey.token === t);
 
+/* Final design (Figma frames "Signed" and "Send Document"); see docs/customer-surveys-v1-implementation.md §8.
+   Display labels follow the design; the saved answers keep the ASPECTS / SCALE values the export uses. */
+const ASPECT_LBL = ['Timeliness of service', 'Issue resolution', 'Cargo safety'];
+const SCALE_LBL = ['Not satisfied', 'Neutral', 'Satisfied', 'Extremely satisfied'];
+const dShort = v => { const d = toD(v); return d && !isNaN(d) ? `${d.getDate()} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]} ${d.getFullYear()}` : '—'; };
+const andList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const svpShell = (inner, s) => `<header class="svp-top">${OP.logo(40)}<span>Customer feedback</span></header>
+  <div class="svp-wrap ${s ? '' : 'svp-solo'}">${s ? svpSide(s) : ''}${inner}</div>`;
+function svpSide(s){
+  const v = s.survey || {};
+  return `<aside class="svp-side"><h1>How did we do?</h1><p class="svp-lede">Tell us about your recent shipment. Your feedback helps us improve our service.</p>
+    <div class="svp-ship"><div class="svp-ship-h"><b>Shipment details</b><span>Delivered</span></div>
+      <div class="svp-ship-co">${esc(s.customer || '—')}</div><div class="svp-ship-ref">${esc(s.id)}</div>
+      <div class="svp-ship-rt">${esc(place(s.origin || s.pol))} to ${esc(place(s.destination || s.pod))}</div>
+      <div class="svp-ship-ref">Delivered ${esc(dShort(s.actualDeliveryDate || v.sentAt))}</div></div></aside>`;
+}
+const svpNote = (t, p) => `<section class="svp-card svp-note"><h2>${esc(t)}</h2><p>${esc(p)}</p></section>`;
+const svpPrivacy = () => `<p class="svp-privacy">OnePort 365 uses your answers to improve its service. Customer Success, Operations and Sales can access your responses, which we keep for 24 months. Read our <a href="${privacyLink()}" target="_blank" rel="noopener">Privacy Policy</a>.</p>`;
+const svpGroup = (name, opts, cls, label) => `<div class="svp-opts ${cls}" role="radiogroup" aria-label="${esc(label)}">${opts.map((o, i) =>
+  `<button type="button" class="svp-opt" role="radio" aria-checked="false" tabindex="${i ? -1 : 0}" data-g="${name}" data-v="${esc(o.v)}">${esc(o.l)}</button>`).join('')}</div>`;
+function svpFormHtml(){
+  return `<section class="svp-card svp-formcard"><form class="svp-form" novalidate>
+    <div class="svp-sec" data-q="name"><div class="svp-of"><label for="svp-n">Full name</label><input id="svp-n" name="svp-n" autocomplete="name" maxlength="120" placeholder="Enter your full name"></div><div class="svp-err" hidden></div></div>
+    <hr class="svp-hr">
+    <div class="svp-sec" data-q="overall"><h3>Overall satisfaction</h3><p class="svp-help">How satisfied were you with your shipment experience?</p>
+      ${svpGroup('o', [1,2,3,4,5].map(n => ({ v:n, l:n })), 'svp-five', 'Overall satisfaction from 1 to 5')}
+      <div class="svp-ends"><span>Very dissatisfied</span><span>Very satisfied</span></div><div class="svp-err" hidden></div></div>
+    <hr class="svp-hr">
+    <div class="svp-sec" data-q="aspects"><h3>Service ratings</h3><p class="svp-help">Choose one rating for each service area.</p>
+      <div class="svp-rows">${ASPECTS.map((a, i) => `<div class="svp-row"><div class="svp-row-l">${esc(ASPECT_LBL[i])}</div>${svpGroup('a' + i, SCALE.map((c, j) => ({ v:c, l:SCALE_LBL[j] })), 'svp-four', ASPECT_LBL[i])}</div>`).join('')}</div>
+      <div class="svp-err" hidden></div></div>
+    <hr class="svp-hr">
+    <div class="svp-sec" data-q="comments"><div class="svp-of svp-of-ta"><label for="svp-c">General comments</label><textarea id="svp-c" maxlength="2000" placeholder="Tell us what went well or what we could improve"></textarea></div><div class="svp-err" hidden></div></div>
+    <div class="svp-actions"><button type="submit" class="svp-submit">Submit feedback</button></div>
+    <hr class="svp-hr">${svpPrivacy()}</form></section>`;
+}
 function renderSurveyPage(el, parts){
   if (parts && parts[0] === 'privacy') return privacyPage(el);
   /* #survey--preview: the customer page with a sample delivered shipment, for showing the page; nothing is saved */
@@ -333,65 +369,63 @@ function renderSurveyPage(el, parts){
   OP.setCrumbs([{ label:'Shipment feedback' }]);
   const page = OP.h('<div class="svp" role="main"></div>'); el.append(page);
   if (preview) page.classList.add('svp-is-preview');
-  const shell = inner => `<header class="svp-top"><div class="svp-top-in">${OP.logo(34)}<span>Customer feedback</span></div></header>
-    <div class="svp-wrap">${inner}<footer class="svp-foot">OnePort 365</footer></div>`;
-  const notice = (ic, cls, t, p) => shell(`<section class="svp-card svp-note"><div class="svp-note-ic ${cls}">${OP.icon(ic, 26, 2.4)}</div><h1>${esc(t)}</h1><p>${esc(p)}</p></section>`);
-  if (!s) { page.innerHTML = notice('alert', 'bad', "This survey link isn't valid", 'Check that you opened the full link from our email, or contact your OnePort 365 account manager.'); return; }
-  if (v.respondedAt) { page.innerHTML = notice('check', 'ok', 'Thank you for your feedback', `We've already received your answers for shipment ${s.id}.`); return; }
-  if (v.status === 'Closed') { page.innerHTML = notice('clock', 'muted', 'This survey has closed', `The survey for shipment ${s.id} closed on ${dLong(v.closedAt || v.closesAt)}.`); return; }
+  if (!s) { page.innerHTML = svpShell(svpNote("This survey link isn't valid", 'Check that you opened the full link from our email, or contact your OnePort 365 account manager.')); return; }
+  const answered = () => { page.innerHTML = svpShell(svpNote('Thank You For Your Feedback', `We've already received your answers for shipment ${s.id}.`), s); };
+  if (v.respondedAt) return answered();
+  if (v.status === 'Closed') { page.innerHTML = svpShell(svpNote('This survey has closed', `The survey for shipment ${s.id} closed on ${dShort(v.closedAt || v.closesAt)}.`), s); return; }
   if (!preview && !v.openedAt){ v.openedAt = now(); log(s, 'Customer opened the survey link'); OP.queueSave && OP.queueSave(); }
   const st = { overall:null, aspects:{}, comments:'' }, started = now();
-  const del = dLong(s.actualDeliveryDate || v.sentAt);
-  const q = (n, t, body, req = true) => `<div class="svp-q" data-q="${n}"><div class="svp-qt"><span class="svp-qn">${n}</span>${t}${req ? ' <span class="req">*</span>' : ''}</div>${body}<div class="svp-qerr" hidden></div></div>`;
-  page.innerHTML = shell(`<section class="svp-card">
-      <div class="svp-intro"><div class="svp-hello">Hello ${esc(s.customer)},</div><h1>How did we do?</h1>
-        <p>Your shipment <b>${esc(s.id)}</b> (${esc(place(s.origin || s.pol))} → ${esc(place(s.destination || s.pod))}) was delivered on ${esc(del)}. We'd value your feedback on how we handled it. It only takes a few minutes.</p></div>
-      <form class="svp-form" novalidate>
-        ${q(1, 'Full Name', `<input class="input svp-in" id="svp-n" name="svp-n" autocomplete="name" placeholder="Enter your full name">`)}
-        ${q(2, esc(Q_OVERALL), `<div class="svp-rate" role="radiogroup" aria-label="Overall satisfaction from 1 to 5">${[1,2,3,4,5].map(n => `<label><input type="radio" name="svp-o" value="${n}"><span>${n}</span></label>`).join('')}</div>`)}
-        ${q(3, esc(Q_ASPECTS), `<div class="svp-asp">${ASPECTS.map((a, i) => `<div class="svp-asp-row"><div class="svp-asp-l">${esc(a)}</div>
-            <div class="svp-chips" role="radiogroup" aria-label="${esc(a)}">${SCALE.map(c => `<label><input type="radio" name="svp-a${i}" value="${esc(c)}"><span>${esc(c)}</span></label>`).join('')}</div></div>`).join('')}</div>`)}
-        ${q(4, esc(Q_COMMENTS), `<textarea class="textarea svp-ta" id="svp-c" rows="4" placeholder="Enter your answer"></textarea>`)}
-        <div class="svp-actions"><button type="submit" class="btn btn-primary svp-submit">Submit</button></div>
-        <p class="svp-privacy">OnePort 365 uses your answers to improve our service. Only our Customer Success, Operations and Sales teams see them. Read our <a href="${privacyLink()}">Privacy Policy</a> to see how we handle your data and your rights.</p>
-      </form></section>`);
+  page.innerHTML = svpShell(svpFormHtml(), s);
   const form = page.querySelector('form');
-  const setErr = (n, msg) => { const box = form.querySelector(`[data-q="${n}"]`), e = box.querySelector('.svp-qerr'); box.classList.toggle('bad', !!msg); e.hidden = !msg; e.textContent = msg || ''; };
-  form.addEventListener('change', e => {
-    if (e.target.name === 'svp-o'){ st.overall = +e.target.value; setErr(2); }
-    const m = /^svp-a(\d)$/.exec(e.target.name || ''); if (m){ st.aspects[ASPECTS[+m[1]]] = e.target.value; if (ASPECTS.every(a => st.aspects[a])) setErr(3); }
+  const setErr = (q, msg) => { const box = form.querySelector(`[data-q="${q}"]`), e = box.querySelector('.svp-err'); box.classList.toggle('bad', !!msg); e.hidden = !msg; e.textContent = msg || ''; };
+  const pick = btn => {
+    const grp = btn.parentElement; grp.querySelectorAll('.svp-opt').forEach(b => { const on = b === btn; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+    const g = btn.dataset.g;
+    if (g === 'o'){ st.overall = +btn.dataset.v; setErr('overall'); }
+    else { st.aspects[ASPECTS[+g.slice(1)]] = btn.dataset.v; const left = ASPECTS.filter(a => !st.aspects[a]); left.length ? form.querySelector('[data-q="aspects"]').classList.contains('bad') && setErr('aspects', `Rate ${andList(left.map(a => ASPECT_LBL[ASPECTS.indexOf(a)]))}.`) : setErr('aspects'); }
+  };
+  form.addEventListener('click', e => { const b = e.target.closest('.svp-opt'); if (b) pick(b); });
+  form.addEventListener('keydown', e => {
+    const b = e.target.closest('.svp-opt'); if (!b) return;
+    const k = { ArrowRight:1, ArrowDown:1, ArrowLeft:-1, ArrowUp:-1 }[e.key];
+    if (k){ e.preventDefault(); const all = [...b.parentElement.children], n = all[(all.indexOf(b) + k + all.length) % all.length]; n.focus(); pick(n); }
+    if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); pick(b); }
   });
-  form.querySelector('#svp-n').addEventListener('input', e => { if (e.target.value.trim()) setErr(1); });
-  form.querySelector('#svp-c').addEventListener('input', e => { if (e.target.value.trim()) setErr(4); });
+  form.querySelector('#svp-n').addEventListener('input', e => { if (e.target.value.trim().length >= 2) setErr('name'); });
+  form.querySelector('#svp-c').addEventListener('input', e => { if (e.target.value.trim()) setErr('comments'); });
   form.onsubmit = e => {
     e.preventDefault();
     st.comments = form.querySelector('#svp-c').value.trim();
     st.fullName = form.querySelector('#svp-n').value.trim().replace(/\s+/g, ' ');
     const miss = [];
-    if (!st.fullName){ setErr(1, 'Enter your full name.'); miss.push(1); }
-    if (!st.overall){ setErr(2, 'Choose a score from 1 to 5.'); miss.push(2); }
-    const left = ASPECTS.filter(a => !st.aspects[a]); if (left.length){ setErr(3, `Rate ${left.join(', ')}.`); miss.push(3); }
-    if (!st.comments){ setErr(4, 'Enter your comments.'); miss.push(4); }
-    if (miss.length){ form.querySelector(`[data-q="${miss[0]}"]`).scrollIntoView({ block:'center', behavior:'smooth' }); return; }
+    if (st.fullName.length < 2){ setErr('name', 'Enter your full name.'); miss.push('name'); }
+    if (!st.overall){ setErr('overall', 'Choose a score from 1 to 5.'); miss.push('overall'); }
+    const left = ASPECTS.filter(a => !st.aspects[a]); if (left.length){ setErr('aspects', `Rate ${andList(left.map(a => ASPECT_LBL[ASPECTS.indexOf(a)]))}.`); miss.push('aspects'); }
+    if (!st.comments){ setErr('comments', 'Enter your comments.'); miss.push('comments'); }
+    if (miss.length){
+      const box = form.querySelector(`[data-q="${miss[0]}"]`); box.scrollIntoView({ block:'center', behavior:'smooth' });
+      (box.querySelector('input,textarea') || box.querySelector('.svp-opt[tabindex="0"]')).focus({ preventScroll:true }); return;
+    }
     const fresh = preview ? null : byToken(token);
     if (!preview && (!fresh || fresh.survey.respondedAt || fresh.survey.status === 'Closed')) return renderAgain();
     if (!preview) record(fresh, st, started, true);
-    page.innerHTML = shell(`<section class="svp-card svp-note"><div class="svp-note-ic ok">${OP.icon('check', 26, 2.6)}</div><h1>Thank you for your feedback</h1>
-      <p>Your answers go straight to our Customer Success and Operations teams and help us serve you better.</p></section>`);
-    window.scrollTo(0, 0);
+    const ov = OP.h(`<div class="svp-ov"><div class="svp-pop" role="dialog" aria-modal="true" aria-labelledby="svp-pop-t">
+        <button type="button" class="svp-x" aria-label="Close">${OP.icon('x', 20)}</button>
+        <h2 id="svp-pop-t">Thank You For Your Feedback</h2>
+        <p>We received your response for shipment ${esc(s.id)}. Your feedback helps our Customer Success and Operations teams improve your next shipment.</p></div></div>`);
+    page.append(ov);
+    const close = () => { document.removeEventListener('keydown', onEsc, true); answered(); page.scrollTo(0, 0); };
+    const onEsc = ev => { if (ev.key === 'Escape'){ ev.stopPropagation(); close(); } };
+    document.addEventListener('keydown', onEsc, true);
+    ov.addEventListener('click', ev => { if (ev.target === ov || ev.target.closest('.svp-x')) close(); });
+    ov.querySelector('.svp-x').focus();
   };
   function renderAgain(){ el.innerHTML = ''; renderSurveyPage(el, parts); }
 }
-/* the customer's shell (logo bar, card, footer) for the small pages below */
-function custShell(el, inner){
+function privacyPage(el){
   OP.setCrumbs([{ label:'Shipment feedback' }]);
   const page = OP.h('<div class="svp" role="main"></div>'); el.append(page);
-  page.innerHTML = `<header class="svp-top"><div class="svp-top-in">${OP.logo(34)}<span>Customer feedback</span></div></header><div class="svp-wrap">${inner}<footer class="svp-foot">OnePort 365</footer></div>`;
-  return page;
-}
-function privacyPage(el){
-  custShell(el, `<section class="svp-card svp-note"><div class="svp-note-ic muted">${OP.icon('shield', 26, 2.2)}</div><h1>OnePort 365 Privacy Policy</h1>
-    <p>OnePort 365's published privacy policy opens here. The link will be added once its address is confirmed.</p></section>`);
+  page.innerHTML = svpShell(svpNote('OnePort 365 Privacy Policy', "OnePort 365's published privacy policy opens here. The link will be added once its address is confirmed."));
 }
 
 OP.register('survey', { title:'Shipment feedback', icon:'star', render: renderSurveyPage });
