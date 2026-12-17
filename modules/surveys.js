@@ -78,7 +78,7 @@ function onDelivered(s, retry){
     Object.assign(s.survey, { status:'Not sent', reason: why });
     s.survey.attempts.push({ at: now(), ok:false, error: why });
     log(s, `Survey not sent: ${why}. It sends the next time the shipment is set to Delivered.`);
-    OP.notify({ text:`Survey for ${s.id} (${s.customer}) was not sent — ${why}. For ${ccText(s)}.`, href: OP.link('shipments', s.id) });
+    OP.notify({ text:`Survey not sent for ${s.id}: ${why}`, href: OP.link('shipments', s.id) });
     return false;
   }
   const at = now(), id = msgId();
@@ -206,22 +206,22 @@ function record(s, st, started, auto){
   s.surveyResponse = { at, id: row.id, overall: st.overall };
   log(s, `Response received (${row.id}) and saved to the survey workbook`);
   log(s, `Response notification emailed to ${ccText(s)} · Postmark message ${msgId()}`);
-  OP.notify({ text:`Survey filled: ${s.id} (${s.customer}) · overall ${st.overall}/5. For ${ccText(s)}.`, href: OP.link('shipments', s.id) });
+  OP.notify({ text:`Survey filled for ${s.id} · ${s.customer} · ${st.overall}/5`, href: OP.link('shipments', s.id) });
   OP.queueSave && OP.queueSave(); OP.emit('data', { type:'shipment', id: s.id });
   if (!auto) OP.toast(`Response from ${row.name} recorded`);
   rerender();
 }
 function openResponse(s){
   const r = D.surveyResponses.find(x => x.id === (s.survey && s.survey.responseId)); if (!r) return;
-  OP.modal({ title:`Survey response · ${r.id}`, sub:`${r.name} · ${s.customer} · ${dTime(r.completionTime)}`, size:'wide',
+  const lbl = ['Timeliness of service', 'Issue resolution', 'Cargo safety'];
+  const kv = (k, v) => `<div class="sv-kv"><span>${k}</span><div>${v}</div></div>`;
+  OP.modal({ title:'Survey response', size:'wide',
     body:`<div class="sv-ans">
-      <div class="sv-ans-q">Full name</div><div class="sv-ans-a">${esc(r.name)}</div>
-      <div class="sv-ans-q">Customer name</div><div class="sv-ans-a">${esc(r.customer)}</div>
-      <div class="sv-ans-q">Shipment reference</div><div class="sv-ans-a">${esc(r.shipmentId)}</div>
-      <div class="sv-ans-q">${esc(Q_OVERALL)}</div><div class="sv-ans-a"><b>${r.overall}</b> / 5</div>
-      <div class="sv-ans-q">${esc(Q_ASPECTS)}</div><div class="sv-ans-a">${ASPECTS.map(a => `<div class="sv-ans-row"><span>${esc(a)}</span><b>${esc(r.aspects[a] || '—')}</b></div>`).join('')}</div>
-      <div class="sv-ans-q">${esc(Q_COMMENTS)}</div><div class="sv-ans-a">${esc(r.comments)}</div></div>`,
-    actions:[{ label:'Open survey workbook', onClick:(c) => { c(); openSheet(r.id); } }, { label:'Close', kind:'primary' }] });
+      ${kv('Full name', esc(r.name))}${kv('Customer', esc(r.customer))}${kv('Shipment', esc(r.shipmentId))}${kv('Submitted', esc(dTime(r.completionTime)))}
+      <div class="sv-ans-q">Overall satisfaction</div><div class="sv-ans-a"><b>${r.overall}</b> / 5</div>
+      <div class="sv-ans-q">Service ratings</div><div class="sv-ans-a">${ASPECTS.map((a, i) => `<div class="sv-ans-row"><span>${lbl[i]}</span><b>${esc(r.aspects[a] || '—')}</b></div>`).join('')}</div>
+      <div class="sv-ans-q">General comments</div><div class="sv-ans-a">${esc(r.comments)}</div></div>`,
+    actions:[{ label:'Close', kind:'primary' }] });
 }
 
 /* ---------- shipment card ---------- */
@@ -249,13 +249,15 @@ function openWhy(s, i){
   const v = s.survey, x = (v.attempts || [])[i]; if (!x) return;
   const { deal, k } = contactFor(s);
   const fixed = v.sentAt && toD(v.sentAt) > toD(x.at);
-  const fix = !k ? `Add a contact with an email address for ${s.customer}${deal ? ` and set them as the primary contact on deal ${deal.id}` : ''}.`
-    : !k.email ? `Add an email address for ${k.name} in CRM.` : `${k.name} now has an email address on record.`;
+  const fix = !k ? `Add a contact with an email address to ${s.customer} in CRM. The survey then sends automatically.`
+    : /bounce/i.test(x.error) ? `Correct the email address for ${k.name} in CRM. The survey then sends automatically.`
+    : `Add an email address for ${k.name} in CRM. The survey then sends automatically — no need to change the shipment status.`;
+  const who = (deal ? 'The primary contact on the deal' : "The shipment's booking contact") + (k && k.name ? `: ${k.name}` : '');
   OP.modal({ title:"Why the survey wasn't sent", sub:`${s.id} · ${s.customer} · ${dTime(x.at)}`,
     body:`<div class="sv-whybox">
       <div class="sv-why-r"><span>Reason</span><p>${esc(x.error.charAt(0).toUpperCase() + x.error.slice(1))}.</p></div>
-      <div class="sv-why-r"><span>Who it goes to</span><p>The deal's primary contact. If the shipment has no deal, its booking contact.</p></div>
-      <div class="sv-why-r"><span>${fixed ? 'What happened next' : 'How to fix it'}</span><p>${fixed ? `Fixed — the survey was sent on ${esc(dTime(v.sentAt))}${v.to ? ` to ${esc(v.to.name)} (${esc(v.to.email)})` : ''}.` : `${esc(fix)} The survey then sends automatically — no need to change the shipment status.`}</p></div>
+      <div class="sv-why-r"><span>Who it goes to</span><p>${esc(who)}</p></div>
+      <div class="sv-why-r"><span>${fixed ? 'What happened next' : 'How to fix it'}</span><p>${fixed ? `Fixed — the survey was sent on ${esc(dTime(v.sentAt))}${v.to ? ` to ${esc(v.to.name)} (${esc(v.to.email)})` : ''}` : esc(fix)}</p></div>
     </div>`,
     actions:[{ label:'Close' }, ...(s.companyId && !fixed ? [{ label:`Open ${s.customer} in CRM`, kind:'primary', onClick:(c) => { c(); location.hash = OP.link('crm', 'company', s.companyId); } }] : [])] });
 }
