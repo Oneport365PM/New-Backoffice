@@ -307,3 +307,21 @@ button.rq-doc:hover{border-color:var(--rail)}
 
 .rq-dd-on{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rq-dd-amt{flex:none;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}.rq-dd-amt.muted{font-weight:400;color:var(--muted)}
 .rq-nm-deal{flex-wrap:wrap}.rq-nm-sep{color:var(--muted)}.rq-nm-amt{font-variant-numeric:tabular-nums}
+
+/* Step 3: form on the left, RFQ summary (everything inferred from the deal and step 2) on the right */
+.rq-formpage.rq-fp3{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.rq-fp3 .rq-form2{max-width:none}
+.rq-fp3 .rq-g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rq-sh3{margin-top:18px}
+.rq-docs-sub{margin:-10px 0 14px}
+.rq-aside{position:sticky;top:16px;padding:18px 18px 8px;border-radius:12px}
+.rq-as-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.rq-as-h h3{font-size:15px;font-weight:700;color:var(--rail);margin:0}
+.rq-as-g{padding:10px 0;border-top:1px solid var(--line)}
+.rq-as-g:first-of-type{border-top:0}
+.rq-as-t{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.rq-as-r{display:grid;grid-template-columns:118px minmax(0,1fr);column-gap:10px;padding:5px 0;font-size:13px}
+.rq-as-r span{color:var(--ink-2)}
+.rq-as-r b{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.rq-as-r small{grid-column:2;font-size:11.5px;color:var(--muted)}
+@media (max-width:1100px){.rq-formpage.rq-fp3{grid-template-columns:minmax(0,1fr)}.rq-aside{position:static;order:-1}}
