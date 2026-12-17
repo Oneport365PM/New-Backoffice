@@ -383,3 +383,9 @@ button.rq-doc:hover{border-color:var(--rail)}
 .rq-dx-p small{display:block;font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rq-dx-p>div{min-width:0}
 .rq-dx-foot{display:flex;align-items:center;gap:6px;margin:12px 20px 16px;padding-top:12px;border-top:1px dashed var(--line-2);font-size:12.5px;font-weight:600;color:var(--ink-2)}
+/* Deal Summary, trimmed: company and deal ID only */
+.rq-dx{display:flex;flex-direction:column;gap:6px;padding:16px 20px 18px;border-left:4px solid var(--gold)}
+.rq-dx-name{font-size:17px;font-weight:700;color:var(--ink);line-height:1.3;overflow-wrap:anywhere}
+.rq-dx-id{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;margin-top:2px;padding:4px 10px;border-radius:8px;background:#fff;border:1px solid var(--gold-line);font-size:12.5px;font-weight:700;color:var(--rail);text-decoration:none}
+.rq-dx-id:hover{border-color:var(--rail)}
+.rq-sx-grid{margin-top:2px}

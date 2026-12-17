@@ -375,12 +375,9 @@ function renderForm(el, dealId, editRfq){
   const companies = D.companies.slice().sort((a,b) => a.name.localeCompare(b.name));
 
   const sumRow = (k, v, sub) => `<div class="rq-as-r"><span>${k}</span><b>${esc(v || '—')}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
-  const ini = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
   const svcIco = t => /Air/.test(t) ? 'plane' : /Ocean/.test(t) ? 'ship' : /Haulage/.test(t) ? 'truck' : 'doc';
   const routeTxt = dv ? (dv.route === 'import' ? ['Abroad', 'Nigeria', 'Import'] : dv.route === 'export' ? ['Nigeria', 'Abroad', 'Export'] : ['Abroad', 'Abroad', 'Cross-trade']) : [];
   const tile = (k, v) => `<div class="rq-sx-tile"><span>${k}</span><b>${esc(v || '—')}</b></div>`;
-  const person = (name, role) => `<div class="rq-dx-p"><span class="rq-dx-av">${esc(ini(name))}</span><div><b>${esc(name || '—')}</b><small>${role}</small></div></div>`;
-  const co = OP.company(prefDeal?.companyId), ct = OP.contact(st.contactId), ow = OP.user(st.ownerId);
   const aside = draft ? `<aside class="rq-aside" aria-label="RFQ summary">
       <section class="rq-sx" aria-label="Service summary">
         <div class="rq-sx-hero">
@@ -392,16 +389,13 @@ function renderForm(el, dealId, editRfq){
         <div class="rq-sx-body">
           <div class="rq-sx-lbl">Services</div>
           <div class="rq-sx-svcs">${comboServices(dv).split(' + ').map(t => `<span class="rq-sx-svc">${I(svcIco(t), 14)}${esc(t)}</span>`).join('')}</div>
-          <div class="rq-sx-grid">${tile('Service type', SVC_LABEL[st.service] || st.service)}${tile('Shipment type', st.shipmentType)}${tile('Mode', dv.mode === 'air' ? 'Air' : 'Ocean ' + (dv.car ? 'Ro-Ro' : (dv.load || 'fcl').toUpperCase()))}${tile('Class', st.cls)}</div>
+          <div class="rq-sx-grid">${tile('Shipment type', st.shipmentType)}${tile('Class', st.cls)}</div>
         </div>
       </section>
       <section class="rq-dx" aria-label="Deal summary">
-        <div class="rq-dx-head"><span class="rq-dx-logo">${esc(ini(co?.name || prefDeal.name))}</span>
-          <div class="rq-dx-co"><span class="rq-sx-eye dark">Deal Summary</span><b>${esc(companyName(prefDeal.companyId))}</b>
-            <span class="rq-dx-ids"><a href="${OP.link('crm', 'deal', prefDeal.id)}">${esc(prefDeal.id)}</a><span class="rq-dx-stage">${esc(STAGE_NAME[prefDeal.stage] || prefDeal.stage || '')}</span></span></div></div>
-        <div class="rq-dx-amt"><span>Deal amount</span><b class="${prefDeal.amount ? '' : 'none'}">${esc(dealAmt(prefDeal))}</b></div>
-        <div class="rq-dx-people">${person(ct?.name, 'Contact' + (ct?.email ? ' · ' + esc(ct.email) : ''))}${person(ow?.name, 'Sales owner')}</div>
-        <div class="rq-dx-foot">${I('pin', 14)}<span>${esc(st.branch)} branch</span></div>
+        <span class="rq-sx-eye dark">Deal Summary</span>
+        <b class="rq-dx-name">${esc(companyName(prefDeal.companyId))}</b>
+        <a class="rq-dx-id" href="${OP.link('crm', 'deal', prefDeal.id)}">${I('link', 13)}${esc(prefDeal.id)}</a>
       </section>
     </aside>` : '';
   el.innerHTML = `<div class="rq rq-formpage ${draft ? 'rq-fp3' : ''}">
