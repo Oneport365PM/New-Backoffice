@@ -404,7 +404,7 @@ function renderForm(el, dealId, editRfq){
       <h3 class="rq-sh2" id="rq-cargo-h">Container Details</h3>
       <div class="rq-g2" id="rq-cargo"></div>
       <div id="rq-extras"></div>
-      ${draft ? `<h3 class="rq-sh2">Documents <span class="rq-sh-opt">(Optional)</span></h3><p class="rq-fsub rq-docs-sub">Optional. Add them now or later.</p><div class="rq-g2" id="rq-docs"></div>
+      ${draft ? `<h3 class="rq-sh2">Documents <span class="rq-sh-opt">(Optional)</span></h3><div class="rq-g2" id="rq-docs"></div>
         <div class="rq-g2 rq-notes-end">${F('notes','Notes', `<textarea id="rq-notes" placeholder="Add a Comment or Update">${esc(st.notes)}</textarea>`, {full:1, area:1})}</div>` : ''}
       <div class="rq-foot2">${draft ? `<button type="button" class="btn btn-ghost btn-sm rq-s2-prev" id="rq-s2-prev">${I('arrowLeft',14)}Back</button>` : ''}<a class="btn btn-outline btn-sm" href="${back}">Cancel</a><button type="submit" class="btn btn-primary btn-sm" id="rq-save">Save</button></div>
     </form>${aside}</div>`;
@@ -491,7 +491,7 @@ function renderForm(el, dealId, editRfq){
       /* Documents and Notes are their own sections at the end; the same-size question leads Container Information */
       html = html.replace(docs, '').replace(notes, '');
       const sm = html.match(/<div class="rq-same rq-same-top">[\s\S]*?<\/div>/); if (sm) html = sm[0] + html.replace(sm[0], '');
-      if (k === 'haul') html += ynQs();
+      if (k === 'haul') html += `<div class="rq-full rq-g2 rq-yn-in">${ynQs()}</div>`;
       $('#rq-docs').innerHTML = docs;
       $('#rq-cargo-h').textContent = $('#rq-cargo-h').textContent.replace('Details', 'Information');
     }
@@ -515,10 +515,17 @@ function renderForm(el, dealId, editRfq){
   }
   /* haulage: does the customer want a tracker or an escort on the trucks? */
   function ynQs(){
-    const yn = (name, q, on) => `<div class="rq-same rq-yn rq-full"><span>${q}</span><label><input type="checkbox" name="${name}" value="yes" ${on ? 'checked' : ''}> Yes</label><label><input type="checkbox" name="${name}" value="no" ${on ? '' : 'checked'}> No</label></div>`;
-    return yn('rq-trk', 'Do you need a tracker on the truck?', st.tracker) + yn('rq-esc', 'Do you need an escort?', st.escort);
+    /* two side-by-side tiles, each with a Yes / No switch */
+    const tile = (key, icon, title, q, on) => `<div class="rq-ynt ${on ? 'on' : ''}" data-yn="${key}">
+        <span class="rq-ynt-ic">${I(icon, 17)}</span><div class="rq-ynt-t"><b>${title}</b><small>${q}</small></div>
+        <div class="rq-seg" role="radiogroup" aria-label="${esc(q)}"><button type="button" role="radio" aria-checked="${on}" class="${on ? 'on' : ''}" data-v="yes">Yes</button><button type="button" role="radio" aria-checked="${!on}" class="${on ? '' : 'on'}" data-v="no">No</button></div></div>`;
+    return tile('tracker', 'pin', 'Tracker', 'Do you need a tracker on the truck?', st.tracker) + tile('escort', 'shield', 'Escort', 'Do you need an escort?', st.escort);
   }
-  function bindYn(){ [['rq-trk','tracker'],['rq-esc','escort']].forEach(([n, key]) => OP.qsa(`input[name=${n}]`, el).forEach(c => c.onchange = () => { st[key] = c.value === 'yes'; OP.qsa(`input[name=${n}]`, el).forEach(x => x.checked = x.value === (st[key] ? 'yes' : 'no')); })); }
+  function bindYn(){
+    OP.qsa('.rq-ynt', el).forEach(t => t.onclick = e => { const b = e.target.closest('.rq-seg button'); if (!b) return;
+      const key = t.dataset.yn, on = b.dataset.v === 'yes'; st[key] = on; t.classList.toggle('on', on);
+      t.querySelectorAll('.rq-seg button').forEach(x => { const sel = x === b; x.classList.toggle('on', sel); x.setAttribute('aria-checked', String(sel)); }); });
+  }
   function paintExtras(){
     const k = svcKind(st.service);
     const tile = (key, label, icon, on) => `<button type="button" class="rq-tile ${on?'on':''}" data-x="${key}" aria-pressed="${on}">${I(icon,16)}${label}</button>`;
@@ -526,7 +533,7 @@ function renderForm(el, dealId, editRfq){
     const portO = st.origin ? String(st.origin).replace(/\),\s*/, ') ') : '', portD = st.destination ? String(st.destination).replace(/\),\s*/, ') ') : '';
     /* from step 1 the add-ons are fixed by the service combination; only where haulage happens is asked here */
     const fixed = !!draft;
-    $('#rq-extras').innerHTML = (fixed ? (st.addHaulage && k !== 'haul' ? `<h3 class="rq-sh2" style="margin-bottom:2px">Haulage</h3><p class="rq-fsub" style="margin-bottom:12px">Part of the service combination picked in step 2</p>` : '')
+    $('#rq-extras').innerHTML = (fixed ? (st.addHaulage && k !== 'haul' ? `<h3 class="rq-sh2">Haulage</h3>` : '')
       : `<h3 class="rq-sh2" style="margin-bottom:2px">Additional Services</h3><p class="rq-fsub" style="margin-bottom:12px">Select any additional services you require</p>
       <div class="rq-g2">${k === 'haul' ? '' : tile('haul','Add Haulage','truck',st.addHaulage)}${k === 'customs' ? '' : tile('cust','Add Customs Brokerage','doc',st.addCustoms)}</div>`) + `
       ${st.addHaulage && k !== 'haul' ? `<div class="rq-where"><span>Where is haulage required?</span><div class="row-tight">${box('Origin only','origin')}${box('Destination only','destination')}${box('Both','both')}</div></div>
