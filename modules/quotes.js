@@ -17,8 +17,9 @@ const sellFor = (cost, m) => m < 1 ? r2(+cost / (1 - m)) : '';
 /* the margin to show: the one typed and saved on the line, else worked out from cost and sell */
 const mShown = c => c.margin !== '' && c.margin != null && isFinite(c.margin) ? +c.margin : mOf(c);
 const tooManyDp = v => /\.\d{3,}$/.test(String(v).trim());
-/* V2-3840 (Jira, latest): margin 0%–100%, at most 2 decimals; a sell price below cost would be a negative margin */
-const marginErr = v => +v < 0 ? "Margin can't be negative" : +v > 100 ? 'Margin must be 100% or below' : tooManyDp(v) ? 'Use at most 2 decimal places' : '';
+/* V2-3840: margin 0% up to (not including) 100%, at most 2 decimals; a sell price below cost would be a negative margin.
+   100% only arises from a cost of 0 with a sell price typed, so a typed margin must be below 100%. */
+const marginErr = v => +v < 0 ? "Margin can't be negative" : +v >= 100 ? 'Margin must be below 100%' : tooManyDp(v) ? 'Use at most 2 decimal places' : '';
 const sellErr = (v, cost) => tooManyDp(v) ? 'Use at most 2 decimal places' : cost === '' || cost == null ? '' : +v < +cost ? "Margin can't be negative" : '';
 const FX = { USD:1, EUR:0.92, GBP:0.79 };              // per 1 USD; NGN comes from the quote's own rate
 const DEFAULT_FX = 1550;

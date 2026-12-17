@@ -16,10 +16,10 @@
 - **Changing the cost keeps the margin and recalculates the sell price.**
 
 ## Validation
-- Margin must be **0% or more** and **up to 100%**:
+- Margin must be **0% or more** and **below 100%**:
   - 0% is allowed (sell equals cost);
   - negative margins are not allowed: "Margin can't be negative";
-  - 100% or more: "Margin must be 100% or below".
+  - 100% or more typed in the Margin field: "Margin must be below 100%". A 100% margin is only possible with a cost of 0, so it is never typed: with a cost of 0, typing a sell price shows 100% as the calculated margin.
 - Margin and Sell accept at most 2 decimal places.
 - Cost must be 0 or more.
 - A quote can't be saved or submitted while any line has no margin or sell price:
