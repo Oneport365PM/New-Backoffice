@@ -383,7 +383,6 @@ function renderForm(el, dealId, editRfq){
         <div class="rq-sx-hero">
           <div class="rq-sx-top"><span class="rq-sx-eye">Service Summary</span><button type="button" class="rq-sx-chg" id="rq-s2-back">${I('edit',13)}Change</button></div>
           <div class="rq-sx-t1">${esc(cmb ? cmb.tier1 : '—')}</div>
-          ${cmb ? `<span class="rq-sx-t2">${esc(cmb.tier2)}</span>` : ''}
           <div class="rq-sx-route"><span>${esc(routeTxt[0])}</span><i class="rq-sx-line"><em>${I(dv.mode === 'air' ? 'plane' : 'ship', 14)}</em></i><span>${esc(routeTxt[1])}</span></div>
         </div>
         <div class="rq-sx-body">
