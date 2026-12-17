@@ -403,7 +403,7 @@ function renderForm(el, dealId, editRfq){
       <h3 class="rq-sh2" id="rq-cargo-h">Container Details</h3>
       <div class="rq-g2" id="rq-cargo"></div>
       <div id="rq-extras"></div>
-      ${draft ? `<h3 class="rq-sh2">Documents</h3><p class="rq-fsub rq-docs-sub">Optional. Add them now or later.</p><div class="rq-g2" id="rq-docs"></div>
+      ${draft ? `<h3 class="rq-sh2">Documents <span class="rq-sh-opt">(Optional)</span></h3><p class="rq-fsub rq-docs-sub">Optional. Add them now or later.</p><div class="rq-g2" id="rq-docs"></div>
         <div class="rq-g2 rq-notes-end">${F('notes','Notes', `<textarea id="rq-notes" placeholder="Add a Comment or Update">${esc(st.notes)}</textarea>`, {full:1, area:1})}</div>` : ''}
       <div class="rq-foot2">${draft ? `<button type="button" class="btn btn-ghost btn-sm rq-s2-prev" id="rq-s2-prev">${I('arrowLeft',14)}Back</button>` : ''}<a class="btn btn-outline btn-sm" href="${back}">Cancel</a><button type="submit" class="btn btn-primary btn-sm" id="rq-save">Save</button></div>
     </form>${aside}</div>`;
