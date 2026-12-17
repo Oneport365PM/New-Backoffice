@@ -8677,7 +8677,7 @@ function openRfqStep2(){
             <div class="sh-cc-pick rq-s1-pick">
               <div class="sh-cc-row"><span>Mode</span>${chip('mode','fcl','Ocean FCL', v.mode === 'ocean' && v.load !== 'lcl')}${chip('mode','lcl','Ocean LCL', v.mode === 'ocean' && v.load === 'lcl')}${chip('mode','air','Air', v.mode === 'air')}</div>
               <div class="sh-cc-row"><span>Route</span>${chip('route','import','Import into Nigeria', v.route === 'import')}${chip('route','export','Export out of Nigeria', v.route === 'export')}${chip('route','cross','Cross-trade (neither end Nigeria)', v.route === 'cross')}</div>
-              ${v.mode === 'ocean' ? `<div class="sh-cc-row"><span>Cargo</span>${chip('car','0','General cargo', !v.car)}${chip('car','1','Automobile', !!v.car)}</div>` : ''}
+              <div class="sh-cc-row"><span>Cargo type</span>${chip('cargo','general','General cargo', !v.car && !v.dg)}${chip('cargo','dg','Dangerous goods', !!v.dg)}${v.mode === 'ocean' ? chip('cargo','auto','Automobile', !!v.car) : ''}</div>
               <div class="sh-cc-row"><span>Services we provide</span>${chip('F','1','Freight', v.F)}${chip('H','1','Haulage', v.H)}${chip('C','1','Customs &amp; docs', v.C)}</div>
             </div>
             <div class="rq-s1-res ${c ? '' : 'none'}" aria-live="polite">
@@ -8692,8 +8692,9 @@ function openRfqStep2(){
         const b = e.target.closest('.sh-cc-chip'); if (!b) return;
         const { row, val } = b.dataset;
         if (row === 'mode') { if (val === 'air') v.mode = 'air'; else { v.mode = 'ocean'; v.load = val; } }
-        else if (row === 'route') v[row] = val; else if (row === 'car') v.car = val === '1'; else v[row] = !v[row];
-        if (v.mode === 'air') v.car = false;
+        else if (row === 'route') v[row] = val; else if (row === 'cargo') { v.car = val === 'auto'; v.dg = val === 'dg'; } else v[row] = !v[row];
+        if (v.mode === 'air' && v.car) v.car = false;   // no Automobile by air
+        /* Dangerous goods classifies like General cargo for the product (Tier 1/2); it's kept for reporting */
         paint();
       };
       paint();
@@ -8752,7 +8753,7 @@ function renderForm(el, dealId, editRfq){
     st.shipmentType = dv.route === 'import' ? 'Import' : dv.route === 'export' ? 'Export' : 'Cross-trade';
     st.companyId = prefDeal.companyId; st.contactId = prefDeal.contactId || st.contactId; st.ownerId = prefDeal.ownerId || st.ownerId;
     st.branch = 'Lagos';                       // always Lagos
-    st.cls = dv.mode === 'ocean' && dv.car ? 'Automobile' : 'General cargo';   // from Cargo in step 2
+    st.cls = dv.mode === 'ocean' && dv.car ? 'Automobile' : dv.dg ? 'Dangerous goods' : 'General cargo';   // cargo type from step 2
     const k0 = svcKind(st.service);
     st.addHaulage = !!dv.H && k0 !== 'haul';
     st.addCustoms = !!dv.C && k0 !== 'customs';
@@ -8784,7 +8785,7 @@ function renderForm(el, dealId, editRfq){
         <div class="rq-sx-body">
           <div class="rq-sx-lbl">Services</div>
           <div class="rq-sx-svcs">${comboServices(dv).split(' + ').map(t => `<span class="rq-sx-svc">${I(svcIco(t), 14)}${esc(t)}</span>`).join('')}</div>
-          <div class="rq-sx-grid">${tile('Shipment type', st.shipmentType)}${tile('Class', st.cls)}</div>
+          <div class="rq-sx-grid">${tile('Shipment type', st.shipmentType)}${tile('Cargo type', st.cls)}</div>
         </div>
         <div class="rq-sx-deal"><span class="rq-sx-deal-ic">${I('building', 15)}</span><div><span>${esc(companyName(prefDeal.companyId))}</span><b class="${prefDeal.amount ? '' : 'none'}">${esc(dealAmt(prefDeal))}</b></div>
           <a class="rq-dx-id" href="${OP.link('crm', 'deal', prefDeal.id)}">${I('link', 13)}${esc(prefDeal.id)}</a></div>
@@ -9002,7 +9003,7 @@ function renderForm(el, dealId, editRfq){
       ...(k === 'air' && st.bl ? { awb: st.bl } : {}),
       source: 'Backoffice',
       /* the service combination Sales picked in step 1 (workbook id, Tier 1 product, Tier 2 name and the choices) */
-      ...(cmb ? { serviceId: cmb.id, tier1Product: cmb.tier1, serviceCombination: cmb.tier2, combo: { id: cmb.id, mode: dv.mode, route: dv.route, car: !!dv.car, F: !!dv.F, H: !!dv.H, C: !!dv.C } } : {}),
+      ...(cmb ? { serviceId: cmb.id, tier1Product: cmb.tier1, serviceCombination: cmb.tier2, cargoType: st.cls, combo: { id: cmb.id, mode: dv.mode, load: dv.mode === 'ocean' ? (dv.load || 'fcl') : null, route: dv.route, car: !!dv.car, dg: !!dv.dg, F: !!dv.F, H: !!dv.H, C: !!dv.C } } : {}),
     };
     if (editing) {
       Object.assign(src, rec);
