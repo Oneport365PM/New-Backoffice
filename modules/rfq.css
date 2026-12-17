@@ -416,3 +416,9 @@ button.rq-doc:hover{border-color:var(--rail)}
 .rq-seg button.on{background:var(--rail);color:#fff}
 .rq-seg button:focus-visible{outline:2px solid var(--rail);outline-offset:1px}
 .rq-yn-in{margin-top:4px}
+/* Tracker · Escort · TBL in one row of three */
+.rq-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.rq-g3 .rq-ynt{flex-wrap:wrap;row-gap:10px}
+.rq-g3 .rq-ynt-t{flex-basis:calc(100% - 48px)}
+.rq-g3 .rq-seg{margin-left:48px}
+@media (max-width:900px){.rq-g3{grid-template-columns:minmax(0,1fr)}}

@@ -349,7 +349,7 @@ function renderForm(el, dealId, editRfq){
     lcl: { ...(src.lcl||{}) }, air: { ...(src.air||{}) }, haul: svcKind(src.service||'') === 'haul' ? { ...(src.haulage||{}) } : {},
     docs: [...(src.documents||[])],
     addHaulage: !!hsrc || (src.services||[]).some(s => /haulage/i.test(s)), addCustoms: (src.services||[]).some(s => /customs/i.test(s)),
-    tracker: !!(src.haulage && src.haulage.tracker), escort: !!(src.haulage && src.haulage.escort),
+    tracker: !!(src.haulage && src.haulage.tracker), escort: !!(src.haulage && src.haulage.escort), tbl: !!(src.haulage && src.haulage.tbl),
     where: hsrc?.where || 'both', originPickup: hsrc?.originPickup || '', destinationAddress: hsrc?.destinationAddress || '',
   };
   if (dv) {
@@ -491,7 +491,7 @@ function renderForm(el, dealId, editRfq){
       /* Documents and Notes are their own sections at the end; the same-size question leads Container Information */
       html = html.replace(docs, '').replace(notes, '');
       const sm = html.match(/<div class="rq-same rq-same-top">[\s\S]*?<\/div>/); if (sm) html = sm[0] + html.replace(sm[0], '');
-      if (k === 'haul') html += `<div class="rq-full rq-g2 rq-yn-in">${ynQs()}</div>`;
+      if (k === 'haul') html += `<div class="rq-full rq-g3 rq-yn-in">${ynQs()}</div>`;
       $('#rq-docs').innerHTML = docs;
       $('#rq-cargo-h').textContent = $('#rq-cargo-h').textContent.replace('Details', 'Information');
     }
@@ -519,7 +519,7 @@ function renderForm(el, dealId, editRfq){
     const tile = (key, icon, title, q, on) => `<div class="rq-ynt ${on ? 'on' : ''}" data-yn="${key}">
         <span class="rq-ynt-ic">${I(icon, 17)}</span><div class="rq-ynt-t"><b>${title}</b><small>${q}</small></div>
         <div class="rq-seg" role="radiogroup" aria-label="${esc(q)}"><button type="button" role="radio" aria-checked="${on}" class="${on ? 'on' : ''}" data-v="yes">Yes</button><button type="button" role="radio" aria-checked="${!on}" class="${on ? '' : 'on'}" data-v="no">No</button></div></div>`;
-    return tile('tracker', 'pin', 'Tracker', 'Do you need a tracker on the truck?', st.tracker) + tile('escort', 'shield', 'Escort', 'Do you need an escort?', st.escort);
+    return tile('tracker', 'pin', 'Tracker', 'Do you need a tracker on the truck?', st.tracker) + tile('escort', 'shield', 'Escort', 'Do you need an escort?', st.escort) + tile('tbl', 'doc', 'TBL', 'Do you require TBL?', st.tbl);
   }
   function bindYn(){
     OP.qsa('.rq-ynt', el).forEach(t => t.onclick = e => { const b = e.target.closest('.rq-seg button'); if (!b) return;
@@ -539,7 +539,7 @@ function renderForm(el, dealId, editRfq){
       ${st.addHaulage && k !== 'haul' ? `<div class="rq-where"><span>Where is haulage required?</span><div class="row-tight">${box('Origin only','origin')}${box('Destination only','destination')}${box('Both','both')}</div></div>
         ${st.where !== 'destination' ? `<h4 class="rq-h4b">Haulage at Origin</h4><div class="rq-g2">${F('opick','Pickup Address', txt('rq-opick', st.originPickup, 'Enter Pickup Address'), {req:1})}${F('oport','Destination Port', ro(portO), {ro:1})}</div>` : ''}
         ${st.where !== 'origin' ? `<h4 class="rq-h4b">Haulage at Destination</h4><div class="rq-g2">${F('dpick','Pickup Address', ro(portD), {ro:1})}${F('dadd','Destination Address', txt('rq-dadd', st.destinationAddress, 'Enter Destination Address'), {req:1})}</div>` : ''}
-        ${draft ? `<div class="rq-g2 rq-yn-w">${ynQs()}</div>` : ''}` : ''}`;
+        ${draft ? `<div class="rq-g3 rq-yn-w">${ynQs()}</div>` : ''}` : ''}`;
     bindYn();
     OP.qsa('[data-x]', el).forEach(b => b.onclick = () => { readAll(); if (b.dataset.x === 'haul') st.addHaulage = !st.addHaulage; else st.addCustoms = !st.addCustoms; paintExtras(); validateLive(); });
     OP.qsa('input[name=rq-where]', el).forEach(c => c.onchange = () => { readAll(); st.where = c.value; paintExtras(); validateLive(); });
@@ -609,8 +609,8 @@ function renderForm(el, dealId, editRfq){
       origin: k === 'haul' ? st.haul.pickup : st.origin, destination: k === 'haul' ? st.haul.delivery : st.destination,
       lcl: k === 'lcl' ? { cls:st.cls, commodity:st.commodity, type:st.lcl.type, count:+st.lcl.count, packages:+st.lcl.count, weight:toKg(st.lcl.weight), width:+st.lcl.width, length:+st.lcl.length, height:+st.lcl.height, cbm: Math.round(st.lcl.width*st.lcl.length*st.lcl.height/1e6*100)/100, hs:st.hs } : null,
       air: k === 'air' ? { cls:st.cls, commodity:st.commodity, pieces:+st.air.pieces, weight:toKg(st.air.weight), l:+st.air.l||0, w:+st.air.w||0, h:+st.air.h||0 } : null,
-      haulage: k === 'haul' ? { pickup:st.haul.pickup, delivery:st.haul.delivery, truck:st.haul.truck, size:st.haul.size, count:+st.haul.count, weight:toT(st.haul.weightIn), cls:st.cls, ...(draft ? { tracker:st.tracker, escort:st.escort } : {}) }
-        : st.addHaulage ? { where:st.where, originPickup: st.where !== 'destination' ? st.originPickup : '', destinationAddress: st.where !== 'origin' ? st.destinationAddress : '', ...(draft ? { tracker:st.tracker, escort:st.escort } : {}) } : null,
+      haulage: k === 'haul' ? { pickup:st.haul.pickup, delivery:st.haul.delivery, truck:st.haul.truck, size:st.haul.size, count:+st.haul.count, weight:toT(st.haul.weightIn), cls:st.cls, ...(draft ? { tracker:st.tracker, escort:st.escort, tbl:st.tbl } : {}) }
+        : st.addHaulage ? { where:st.where, originPickup: st.where !== 'destination' ? st.originPickup : '', destinationAddress: st.where !== 'origin' ? st.destinationAddress : '', ...(draft ? { tracker:st.tracker, escort:st.escort, tbl:st.tbl } : {}) } : null,
       ...(k === 'air' && st.bl ? { awb: st.bl } : {}),
       source: 'Backoffice',
       /* the service combination Sales picked in step 1 (workbook id, Tier 1 product, Tier 2 name and the choices) */
