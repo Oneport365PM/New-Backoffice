@@ -211,7 +211,7 @@ const comboOf = v => {
   const id = S.workbookCode({ mode:v.mode, route:v.route, car: v.mode === 'ocean' && !!v.car, F:v.F, H:v.H, C:v.C });
   const c = S.COMBOS[id]; return c ? { id, tier1:c.tier1_product, tier2:c.tier2_service_combination } : null;
 };
-const comboServices = v => [v.F ? (v.mode === 'air' ? 'Air Freight' : v.car ? 'Ocean Freight (Ro-Ro)' : 'Ocean Freight') : '', v.H ? 'Haulage' : '', v.C ? 'Customs Brokerage' : ''].filter(Boolean).join(' + ');
+const comboServices = v => [v.F ? (v.mode === 'air' ? 'Air Freight' : v.car ? 'Ocean Freight (Ro-Ro)' : v.load === 'lcl' ? 'Ocean Freight (LCL)' : 'Ocean Freight (FCL)') : '', v.H ? 'Haulage' : '', v.C ? 'Customs Brokerage' : ''].filter(Boolean).join(' + ');
 const dealAmt = d => d.amount ? OP.fmt.money(Math.round(d.amount), d.currency || 'USD') : 'Not specified';
 const dealRfqCount = d => D.rfqs.filter(r => r.dealId === d.id || (d.rfqIds || []).includes(r.id)).length;
 function step1Deals(preId){
@@ -224,7 +224,7 @@ function step1Deals(preId){
 function openRfqStep1(preId){
   if (!canEdit()) return OP.toast(no('create RFQs'), 'error');
   const all = step1Deals(preId);
-  if (!ui.draft || (preId && ui.draft.dealId !== preId)) ui.draft = { dealId: preId || '', v: { mode:'ocean', route:'import', car:false, F:false, H:false, C:false }, confirmed:false };
+  if (!ui.draft || (preId && ui.draft.dealId !== preId)) ui.draft = { dealId: preId || '', v: { mode:'ocean', load:'fcl', route:'import', car:false, F:false, H:false, C:false }, confirmed:false };
   const dr = ui.draft, cust = d => OP.company(d.companyId)?.name || d.name || '—';
   const lbl = d => `${d.id} · ${cust(d)}`;
   let open = false, q = '';
@@ -279,7 +279,7 @@ function openRfqStep2(){
         const c = comboOf(v);
         box.innerHTML = `<div class="rq-s1-svc">
             <div class="sh-cc-pick rq-s1-pick">
-              <div class="sh-cc-row"><span>Mode</span>${chip('mode','ocean','Ocean', v.mode === 'ocean')}${chip('mode','air','Air', v.mode === 'air')}</div>
+              <div class="sh-cc-row"><span>Mode</span>${chip('mode','fcl','Ocean FCL', v.mode === 'ocean' && v.load !== 'lcl')}${chip('mode','lcl','Ocean LCL', v.mode === 'ocean' && v.load === 'lcl')}${chip('mode','air','Air', v.mode === 'air')}</div>
               <div class="sh-cc-row"><span>Route</span>${chip('route','import','Import into Nigeria', v.route === 'import')}${chip('route','export','Export out of Nigeria', v.route === 'export')}${chip('route','cross','Cross-trade (neither end Nigeria)', v.route === 'cross')}</div>
               ${v.mode === 'ocean' ? `<div class="sh-cc-row"><span>Cargo</span>${chip('car','0','General cargo', !v.car)}${chip('car','1','Automobile', !!v.car)}</div>` : ''}
               <div class="sh-cc-row"><span>Services we provide</span>${chip('F','1','Freight', v.F)}${chip('H','1','Haulage', v.H)}${chip('C','1','Customs &amp; docs', v.C)}</div>
@@ -295,7 +295,8 @@ function openRfqStep2(){
       box.onclick = e => {
         const b = e.target.closest('.sh-cc-chip'); if (!b) return;
         const { row, val } = b.dataset;
-        if (row === 'mode' || row === 'route') v[row] = val; else if (row === 'car') v.car = val === '1'; else v[row] = !v[row];
+        if (row === 'mode') { if (val === 'air') v.mode = 'air'; else { v.mode = 'ocean'; v.load = val; } }
+        else if (row === 'route') v[row] = val; else if (row === 'car') v.car = val === '1'; else v[row] = !v[row];
         if (v.mode === 'air') v.car = false;
         paint();
       };
@@ -331,7 +332,7 @@ function renderForm(el, dealId, editRfq){
   /* step 2 of a new RFQ: the deal and service combination come from step 1 */
   const draft = !editing && ui.draft && ui.draft.confirmed && prefDeal && ui.draft.dealId === prefDeal.id ? ui.draft : null;
   const cmb = draft ? comboOf(draft.v) : null, dv = draft ? draft.v : null;
-  const svcChoices = !dv ? SERVICES : dv.F ? (dv.mode === 'air' ? ['Air Freight'] : dv.car ? ['Ocean Freight Ro-Ro'] : ['Ocean Freight FCL', 'Ocean Freight LCL']) : dv.C ? ['Customs Clearance'] : ['Haulage'];
+  const svcChoices = !dv ? SERVICES : dv.F ? (dv.mode === 'air' ? ['Air Freight'] : dv.car ? ['Ocean Freight Ro-Ro'] : dv.load === 'lcl' ? ['Ocean Freight LCL'] : ['Ocean Freight FCL']) : dv.C ? ['Customs Clearance'] : ['Haulage'];
   const svc0 = dv ? (svcChoices.includes(draft.service) ? draft.service : svcChoices[0])
     : src.service || ui.entry?.service || (prefDeal && /Air/i.test(prefDeal.product) ? 'Air Freight' : prefDeal && /Haulage/i.test(prefDeal.product) ? 'Haulage' : prefDeal && /Customs/i.test(prefDeal.product) ? 'Customs Clearance' : 'Ocean Freight FCL');
   ui.entry = null;
@@ -374,15 +375,34 @@ function renderForm(el, dealId, editRfq){
   const companies = D.companies.slice().sort((a,b) => a.name.localeCompare(b.name));
 
   const sumRow = (k, v, sub) => `<div class="rq-as-r"><span>${k}</span><b>${esc(v || '—')}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
-  const asCard = (title, sub, rows, btn) => `<section class="card rq-as-card"><div class="rq-as-top"><div><h3>${title}</h3><p>${sub}</p></div>${btn || ''}</div><div class="rq-as-body">${rows}</div></section>`;
+  const ini = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+  const svcIco = t => /Air/.test(t) ? 'plane' : /Ocean/.test(t) ? 'ship' : /Haulage/.test(t) ? 'truck' : 'doc';
+  const routeTxt = dv ? (dv.route === 'import' ? ['Abroad', 'Nigeria', 'Import'] : dv.route === 'export' ? ['Nigeria', 'Abroad', 'Export'] : ['Abroad', 'Abroad', 'Cross-trade']) : [];
+  const tile = (k, v) => `<div class="rq-sx-tile"><span>${k}</span><b>${esc(v || '—')}</b></div>`;
+  const person = (name, role) => `<div class="rq-dx-p"><span class="rq-dx-av">${esc(ini(name))}</span><div><b>${esc(name || '—')}</b><small>${role}</small></div></div>`;
+  const co = OP.company(prefDeal?.companyId), ct = OP.contact(st.contactId), ow = OP.user(st.ownerId);
   const aside = draft ? `<aside class="rq-aside" aria-label="RFQ summary">
-      ${asCard('Service Summary', 'What was picked in step 2.',
-        sumRow('Product (Tier 1)', cmb ? cmb.tier1 : '—', cmb ? cmb.tier2 : '') + sumRow('Services', comboServices(dv)) + sumRow('Service type', SVC_LABEL[st.service] || st.service)
-        + sumRow('Shipment type', st.shipmentType, dv.route === 'cross' ? 'Neither end in Nigeria' : '') + sumRow('Mode', dv.mode === 'air' ? 'Air' : 'Ocean') + sumRow('Class', st.cls, 'From Cargo in step 2'),
-        `<button type="button" class="btn btn-outline btn-sm" id="rq-s2-back">${I('arrowLeft',14)}Change</button>`)}
-      ${asCard('Deal Summary', 'From the deal in CRM.',
-        sumRow('Deal', prefDeal.id, prefDeal.amount ? 'Deal amount ' + dealAmt(prefDeal) : '') + sumRow('Company', companyName(prefDeal.companyId))
-        + sumRow('Contact', OP.contact(st.contactId)?.name) + sumRow('Owner', OP.user(st.ownerId)?.name) + sumRow('Branch', st.branch))}
+      <section class="rq-sx" aria-label="Service summary">
+        <div class="rq-sx-hero">
+          <div class="rq-sx-top"><span class="rq-sx-eye">Service Summary</span><button type="button" class="rq-sx-chg" id="rq-s2-back">${I('edit',13)}Change</button></div>
+          <div class="rq-sx-t1">${esc(cmb ? cmb.tier1 : '—')}</div>
+          ${cmb ? `<span class="rq-sx-t2">${esc(cmb.tier2)}</span>` : ''}
+          <div class="rq-sx-route"><span>${esc(routeTxt[0])}</span><i class="rq-sx-line"><em>${I(dv.mode === 'air' ? 'plane' : 'ship', 14)}</em></i><span>${esc(routeTxt[1])}</span></div>
+        </div>
+        <div class="rq-sx-body">
+          <div class="rq-sx-lbl">Services</div>
+          <div class="rq-sx-svcs">${comboServices(dv).split(' + ').map(t => `<span class="rq-sx-svc">${I(svcIco(t), 14)}${esc(t)}</span>`).join('')}</div>
+          <div class="rq-sx-grid">${tile('Service type', SVC_LABEL[st.service] || st.service)}${tile('Shipment type', st.shipmentType)}${tile('Mode', dv.mode === 'air' ? 'Air' : 'Ocean ' + (dv.car ? 'Ro-Ro' : (dv.load || 'fcl').toUpperCase()))}${tile('Class', st.cls)}</div>
+        </div>
+      </section>
+      <section class="rq-dx" aria-label="Deal summary">
+        <div class="rq-dx-head"><span class="rq-dx-logo">${esc(ini(co?.name || prefDeal.name))}</span>
+          <div class="rq-dx-co"><span class="rq-sx-eye dark">Deal Summary</span><b>${esc(companyName(prefDeal.companyId))}</b>
+            <span class="rq-dx-ids"><a href="${OP.link('crm', 'deal', prefDeal.id)}">${esc(prefDeal.id)}</a><span class="rq-dx-stage">${esc(STAGE_NAME[prefDeal.stage] || prefDeal.stage || '')}</span></span></div></div>
+        <div class="rq-dx-amt"><span>Deal amount</span><b class="${prefDeal.amount ? '' : 'none'}">${esc(dealAmt(prefDeal))}</b></div>
+        <div class="rq-dx-people">${person(ct?.name, 'Contact' + (ct?.email ? ' · ' + esc(ct.email) : ''))}${person(ow?.name, 'Sales owner')}</div>
+        <div class="rq-dx-foot">${I('pin', 14)}<span>${esc(st.branch)} branch</span></div>
+      </section>
     </aside>` : '';
   el.innerHTML = `<div class="rq rq-formpage ${draft ? 'rq-fp3' : ''}">
     <form class="card rq-form2" id="rq-form" novalidate>
@@ -406,9 +426,13 @@ function renderForm(el, dealId, editRfq){
     const keep = v => v && !pl.includes(v) ? [v, ...pl] : pl;
     const coName = OP.company(st.companyId)?.name || '';
     if (draft) {
+      /* Nigeria end of the lane only offers Nigerian ports; the other end, and both ends of a cross-trade, only foreign ones */
+      const ng = pl.filter(x => /Nigeria$/.test(x)), abroad = pl.filter(x => !/Nigeria$/.test(x));
+      const polL = dv.route === 'export' ? ng : abroad, podL = dv.route === 'import' ? ng : abroad;
+      if (st.origin && !polL.includes(st.origin)) st.origin = ''; if (st.destination && !podL.includes(st.destination)) st.destination = '';
       $('#rq-main').innerHTML = (k === 'haul'
           ? F('pol','Pickup Address', txt('rq-pol', st.haul.pickup || '', 'Enter Pickup Address'), {req:1}) + F('pod','Delivery Address', txt('rq-pod', st.haul.delivery || '', 'Enter Delivery Address'), {req:1})
-          : F('pol', k === 'air' ? 'Airport of Departure' : 'Port of Loading', sel('rq-pol', keep(st.origin), st.origin), {req:1}) + F('pod', k === 'air' ? 'Airport of Destination' : 'Port of Destination', sel('rq-pod', keep(st.destination), st.destination), {req:1}))
+          : F('pol', k === 'air' ? 'Airport of Departure' : 'Port of Loading', sel('rq-pol', polL, st.origin), {req:1}) + F('pod', k === 'air' ? 'Airport of Destination' : 'Port of Destination', sel('rq-pod', podL, st.destination), {req:1}))
         + F('val','Total Value of Goods', `<span class="rq-pre"><select id="rq-cur" aria-label="Currency">${OP.options(CUR, st.currency)}</select></span><input id="rq-val" type="number" min="0" step="any" placeholder="Enter Value of Goods" value="${esc(st.value)}">`, {req:1})
         + F('inc','Incoterms', sel('rq-inc', INCOTERMS, st.incoterm), {req:1})
         + (k === 'air' ? F('bl','AWB Number', txt('rq-bl', st.bl, 'Enter AWB Number')) : F('bl','B/L Number', txt('rq-bl', st.bl, 'Enter B/L Number')));
