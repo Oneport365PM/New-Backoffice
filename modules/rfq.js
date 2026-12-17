@@ -390,7 +390,7 @@ function renderForm(el, dealId, editRfq){
           <div class="rq-sx-svcs">${comboServices(dv).split(' + ').map(t => `<span class="rq-sx-svc">${I(svcIco(t), 14)}${esc(t)}</span>`).join('')}</div>
           <div class="rq-sx-grid">${tile('Shipment type', st.shipmentType)}${tile('Class', st.cls)}</div>
         </div>
-        <div class="rq-sx-deal"><span class="rq-sx-deal-ic">${I('building', 15)}</span><div><span>For deal</span><b>${esc(companyName(prefDeal.companyId))}</b></div>
+        <div class="rq-sx-deal"><span class="rq-sx-deal-ic">${I('building', 15)}</span><div><span>${esc(companyName(prefDeal.companyId))}</span><b class="${prefDeal.amount ? '' : 'none'}">${esc(dealAmt(prefDeal))}</b></div>
           <a class="rq-dx-id" href="${OP.link('crm', 'deal', prefDeal.id)}">${I('link', 13)}${esc(prefDeal.id)}</a></div>
       </section>
     </aside>` : '';

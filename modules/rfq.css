@@ -399,3 +399,5 @@ button.rq-doc:hover{border-color:var(--rail)}
 /* the summary card stays put beside the form (below the 82px top bar); its height follows its content */
 .rq-fp3 .rq-aside{position:sticky;top:98px;max-height:calc(100vh - 98px - 24px);overflow-y:auto}
 @media (max-width:1100px){.rq-fp3 .rq-aside{position:static;max-height:none;overflow:visible}}
+.rq-sx-deal>div b{font-variant-numeric:tabular-nums}
+.rq-sx-deal>div b.none{font-size:13px;font-weight:600;color:var(--muted)}
