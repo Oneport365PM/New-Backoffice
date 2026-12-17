@@ -395,17 +395,22 @@ function renderForm(el, dealId, editRfq){
           <a class="rq-dx-id" href="${OP.link('crm', 'deal', prefDeal.id)}">${I('link', 13)}${esc(prefDeal.id)}</a></div>
       </section>
     </aside>` : '';
+  const sec = (key, title, sub, body) => `<section class="rq-sec" data-sec="${key}"><div class="rq-sec-h"><span class="rq-sec-n"><em></em>${I('check', 14, 2.6)}</span><div><h3>${title}</h3><p>${sub}</p></div></div>${body}</section>`;
   el.innerHTML = `<div class="rq rq-formpage ${draft ? 'rq-fp3' : ''}">
-    <form class="card rq-form2" id="rq-form" novalidate>
-      <h2 class="rq-ftitle">${editing ? 'Edit RFQ' : 'Create new RFQ'}</h2>
-      <p class="rq-fsub">${editing ? `Update ${src.id}` : draft ? 'Fill in the shipment details for pricing.' : 'Log a new request for quote'}</p>
-      ${draft ? `<h3 class="rq-sh2 rq-sh3">Basic Information</h3>` : ''}
+    <form class="card rq-form2 ${draft ? 'rq-fx' : ''}" id="rq-form" novalidate>
+      ${draft ? `<div class="rq-f3-head"><div><h2>Create new RFQ</h2><p>Fill in the shipment details so Pricing can quote.</p></div>
+        <div class="rq-prog" aria-live="polite"><span id="rq-prog-t">Required fields</span><i><b id="rq-prog-b"></b></i></div></div>
+        ${sec('route', 'Route &amp; value', 'Where the cargo moves and what it is worth.', '<div class="rq-sec-b" id="rq-main"></div>')}
+        ${sec('cargo', `<span id="rq-cargo-h">Container Information</span>`, 'What is being shipped and how it is packed.', '<div class="rq-sec-b" id="rq-cargo"></div>')}
+        ${sec('haul', 'Haulage', 'Trucking at origin, destination or both.', '<div class="rq-sec-b" id="rq-extras"></div>')}
+        ${sec('docs', 'Documents <span class="rq-sh-opt">(Optional)</span>', 'Attach them now or add them later.', '<div class="rq-sec-b"><div class="rq-g2" id="rq-docs"></div></div>')}
+        ${sec('notes', 'Notes <span class="rq-sh-opt">(Optional)</span>', 'Anything Pricing should know.', `<div class="rq-sec-b">${F('notes','Notes', `<textarea id="rq-notes" placeholder="Add a comment or update">${esc(st.notes)}</textarea>`, {full:1, area:1})}</div>`)}` : ''}
+      <h2 class="rq-ftitle" ${draft ? 'hidden' : ''}>${editing ? 'Edit RFQ' : 'Create new RFQ'}</h2>
+      ${draft ? '' : `<p class="rq-fsub">${editing ? `Update ${src.id}` : 'Log a new request for quote'}</p>
       <div class="rq-g2" id="rq-main"></div>
       <h3 class="rq-sh2" id="rq-cargo-h">Container Details</h3>
       <div class="rq-g2" id="rq-cargo"></div>
-      <div id="rq-extras"></div>
-      ${draft ? `<h3 class="rq-sh2">Documents <span class="rq-sh-opt">(Optional)</span></h3><div class="rq-g2" id="rq-docs"></div>
-        <div class="rq-g2 rq-notes-end">${F('notes','Notes', `<textarea id="rq-notes" placeholder="Add a Comment or Update">${esc(st.notes)}</textarea>`, {full:1, area:1})}</div>` : ''}
+      <div id="rq-extras"></div>`}
       <div class="rq-foot2">${draft ? `<button type="button" class="btn btn-ghost btn-sm rq-s2-prev" id="rq-s2-prev">${I('arrowLeft',14)}Back</button>` : ''}<a class="btn btn-outline btn-sm" href="${back}">Cancel</a><button type="submit" class="btn btn-primary btn-sm" id="rq-save">Save</button></div>
     </form>${aside}</div>`;
   const $ = s => el.querySelector(s);
@@ -421,12 +426,15 @@ function renderForm(el, dealId, editRfq){
       const ng = pl.filter(x => /Nigeria$/.test(x)), abroad = pl.filter(x => !/Nigeria$/.test(x));
       const polL = dv.route === 'export' ? ng : abroad, podL = dv.route === 'import' ? ng : abroad;
       if (st.origin && !polL.includes(st.origin)) st.origin = ''; if (st.destination && !podL.includes(st.destination)) st.destination = '';
-      $('#rq-main').innerHTML = (k === 'haul'
-          ? F('pol','Pickup Address', txt('rq-pol', st.haul.pickup || '', 'Enter Pickup Address'), {req:1}) + F('pod','Delivery Address', txt('rq-pod', st.haul.delivery || '', 'Enter Delivery Address'), {req:1})
-          : F('pol', k === 'air' ? 'Airport of Departure' : 'Port of Loading', sel('rq-pol', polL, st.origin), {req:1}) + F('pod', k === 'air' ? 'Airport of Destination' : 'Port of Destination', sel('rq-pod', podL, st.destination), {req:1}))
-        + F('val','Total Value of Goods', `<span class="rq-pre"><select id="rq-cur" aria-label="Currency">${OP.options(CUR, st.currency)}</select></span><input id="rq-val" type="number" min="0" step="any" placeholder="Enter Value of Goods" value="${esc(st.value)}">`, {req:1})
-        + F('inc','Incoterms', sel('rq-inc', INCOTERMS, st.incoterm), {req:1})
-        + (k === 'air' ? F('bl','AWB Number', txt('rq-bl', st.bl, 'Enter AWB Number')) : F('bl','B/L Number', txt('rq-bl', st.bl, 'Enter B/L Number')));
+      const ends = k === 'haul'
+          ? F('pol','Pickup Address', txt('rq-pol', st.haul.pickup || '', 'Enter pickup address'), {req:1}) + F('pod','Delivery Address', txt('rq-pod', st.haul.delivery || '', 'Enter delivery address'), {req:1})
+          : F('pol', k === 'air' ? 'Airport of Departure' : 'Port of Loading', sel('rq-pol', polL, st.origin), {req:1}) + F('pod', k === 'air' ? 'Airport of Destination' : 'Port of Destination', sel('rq-pod', podL, st.destination), {req:1});
+      const [a1, a2] = ends.split(/(?=<div class="rq-of-w)/).filter(Boolean);
+      $('#rq-main').innerHTML = `<div class="rq-route">${a1}<span class="rq-route-arr" aria-hidden="true">${I(k === 'air' ? 'plane' : k === 'haul' ? 'truck' : 'ship', 15)}</span>${a2}</div>
+        <div class="rq-g3">${F('inc','Incoterms', sel('rq-inc', INCOTERMS, st.incoterm), {req:1})}
+        ${F('val','Total Value of Goods', `<span class="rq-pre"><select id="rq-cur" aria-label="Currency">${OP.options(CUR, st.currency)}</select></span><input id="rq-val" type="number" min="0" step="any" placeholder="0.00" value="${esc(st.value)}">`, {req:1})}
+        ${k === 'air' ? F('bl','AWB Number', txt('rq-bl', st.bl, 'Optional')) : F('bl','B/L Number', txt('rq-bl', st.bl, 'Optional'))}</div>`;
+      ['#rq-pol','#rq-pod'].forEach(q => { const n = $(q); if (n && n.tagName === 'SELECT') n.addEventListener('change', () => { readAll(); paintExtras(); validateLive(); }); });
       return;
     }
     $('#rq-main').innerHTML =
@@ -457,7 +465,38 @@ function renderForm(el, dealId, editRfq){
     const head = draft ? F('com','Commodity Description', txt('rq-com', st.commodity, 'E.g. Rice'), {req:1})
       : F('cls','Class', sel('rq-cls', CLASSES, st.cls), {req:1}) + F('com','Commodity Description', txt('rq-com', st.commodity, 'E.g. Rice'), {req:1});
     let html;
-    if (k === 'lcl') {
+    const seg = (attr, opts, cur) => `<div class="rq-seg" role="radiogroup">${opts.map(([v, l]) => `<button type="button" role="radio" data-${attr}="${v}" aria-checked="${cur === v}" class="${cur === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    if (draft) {
+      const comRow = `<div class="rq-g-com">${F('com','Commodity Description', txt('rq-com', st.commodity, 'E.g. Rice'), {req:1})}${F('hs','HS Code (Optional)', txt('rq-hs', st.hs, 'E.g. 1006.30'))}</div>`;
+      const num = (key, label, v, ph, int) => F(key, label, txt('rq-' + key, v, ph, 'number', int ? 'min="1" step="1"' : 'min="0" step="any"'), {req:1});
+      const wpre2 = (id, v) => wpre(id, v).replace('Enter Container Weight', '0');
+      if (k === 'lcl') {
+        const l = st.lcl; $('#rq-cargo-h').textContent = 'Cargo Information';
+        const vw = +l.length && +l.width && +l.height ? (l.length*l.width*l.height/6000).toFixed(2) : '';
+        html = comRow + `<div class="rq-g3">${F('ltype','Container Type', sel('rq-ltype', CTYPES, l.type), {req:1})}${num('lcnt','Container Count', l.count ?? l.packages ?? '', '0', 1)}${F('lwt','Container Weight', wpre2('rq-lwt', l.weight), {req:1})}</div>
+          <div class="rq-sub">Dimensions per piece</div>
+          <div class="rq-g4">${num('ll','Length (cm)', l.length, '0')}${num('lw','Width (cm)', l.width, '0')}${num('lh','Height (cm)', l.height, '0')}${F('lvw','Volumetric Weight', `<span class="rq-ro" id="rq-lvw">${vw || 'Auto'}</span>`, {ro:1})}</div>`;
+      } else if (k === 'air') {
+        const a = st.air; $('#rq-cargo-h').textContent = 'Cargo Information';
+        html = comRow + `<div class="rq-g2">${num('apcs','Number of Pieces', a.pieces, '0', 1)}${F('awt','Gross Weight', wpre2('rq-awt', a.weight), {req:1})}</div>
+          <div class="rq-sub">Dimensions per piece <span class="rq-sh-opt">(Optional)</span></div>
+          <div class="rq-g4">${F('al','Length (cm)', txt('rq-al', a.l || '', '0', 'number', 'min="0" step="any"'))}${F('aw','Width (cm)', txt('rq-aw', a.w || '', '0', 'number', 'min="0" step="any"'))}${F('ah','Height (cm)', txt('rq-ah', a.h || '', '0', 'number', 'min="0" step="any"'))}${F('achg','Chargeable Weight', `<span class="rq-ro" id="rq-achg">Auto</span>`, {ro:1})}</div>`;
+      } else if (k === 'haul') {
+        const h = st.haul; $('#rq-cargo-h').textContent = 'Truck Information';
+        html = comRow + `<div class="rq-g4">${F('htruck','Truck Type', sel('rq-htruck', TRUCKS, h.truck), {req:1})}${F('hsize','Container Size', sel('rq-hsize', [...SIZES,'Loose cargo'], h.size), {req:1})}${num('hcnt','Truck Count', h.count, '0', 1)}${F('hwt','Weight per Truck', wpre2('rq-hwt', h.weight != null && h.weight !== '' ? (st.weightUnit === 'TON' ? h.weight : h.weight*1000) : ''), {req:1})}</div>
+          <div class="rq-sub">Add-ons</div><div class="rq-g3 rq-yn-in">${ynQs()}</div>`;
+      } else {
+        const c0 = st.containers[0] || {}, roro = k === 'roro';
+        $('#rq-cargo-h').textContent = roro ? 'Vehicle Information' : 'Container Information';
+        const ctrSize = roro ? ['Car','SUV','Truck','Heavy plant',...SIZES] : SIZES, ctrType = roro ? ['Self-propelled','Non-runner',...CTYPES] : CTYPES;
+        const row = (p, c, i) => `<div class="rq-g4">${num(p + 'cnt','Container Count', c.count, '0', 1).replace(`id="rq-${p}cnt"`, `id="rq-${p}cnt"`)}${F(p + 'size','Container Size', sel(`rq-${p}size`, ctrSize, c.size), {req:1})}${F(p + 'type','Container Type', sel(`rq-${p}type`, ctrType, c.type), {req:1})}${F(p + 'wt','Container Weight', i ? `<span class="rq-pre rq-unit-ro">${esc(st.weightUnit)}</span><input id="rq-${p}wt" type="number" min="0" step="any" placeholder="0" value="${esc(c.weight??'')}">` : wpre2('rq-wt', c.weight), {req:1})}</div>`;
+        html = comRow + `<div class="rq-same-row"><span>Is each container of the same size and type?</span>${seg('same', [['yes','Yes'],['no','No']], st.sameSize ? 'yes' : 'no')}</div>`
+          + (st.sameSize ? row('', c0, 0) : `<div class="rq-ctrs">${st.containers.map((c, i) => `<div class="rq-ctr2" data-i="${i}"><div class="rq-ctr2-h"><b>Container ${i + 1}</b>${i ? `<button type="button" class="btn btn-ghost btn-xs" data-rm="${i}">${I('trash',13)}Remove</button>` : ''}</div>${row(i ? `c${i}-` : '', c, i)}</div>`).join('')}
+            <button type="button" class="btn btn-outline btn-sm" id="rq-addc">${I('plus',15)}Add another container</button></div>`);
+      }
+      $('#rq-docs').innerHTML = [['rq-pl','pl','Packing List'],['rq-pi','pi','Proforma Invoice']].map(([id, key, cat]) => { const d = st.docs.find(x => x.category === cat);
+        return `<div class="rq-of-w" data-f="${key}"><label class="rq-drop ${d ? 'has' : ''}" for="${id}"><span class="rq-drop-ic">${I(d ? 'check' : 'upload', 16)}</span><span class="rq-drop-t"><b>${cat}</b><small id="${id}-n">${esc(d ? d.name : 'PDF, JPG, PNG, Word or Excel')}</small></span></label><input type="file" id="${id}" hidden accept=".pdf,.jpg,.jpeg,.png,.xls,.xlsx,.csv,.doc,.docx"><span class="rq-err" hidden></span></div>`; }).join('');
+    } else if (k === 'lcl') {
       const l = st.lcl; $('#rq-cargo-h').textContent = 'Container Details';
       const vw = +l.length && +l.width && +l.height ? (l.length*l.width*l.height/6000).toFixed(2) : '';
       html = head + F('ltype','Container Type', sel('rq-ltype', CTYPES, l.type), {req:1}) + F('lcnt','Container Count', txt('rq-lcnt', l.count ?? l.packages ?? '', 'Enter Container Count', 'number', 'min="1" step="1"'), {req:1})
@@ -487,15 +526,8 @@ function renderForm(el, dealId, editRfq){
             <button type="button" class="btn btn-outline btn-sm" id="rq-addc">${I('plus',15)}Add another container</button></div>`)
         + notes;
     }
-    if (draft) {
-      /* Documents and Notes are their own sections at the end; the same-size question leads Container Information */
-      html = html.replace(docs, '').replace(notes, '');
-      const sm = html.match(/<div class="rq-same rq-same-top">[\s\S]*?<\/div>/); if (sm) html = sm[0] + html.replace(sm[0], '');
-      if (k === 'haul') html += `<div class="rq-full rq-g3 rq-yn-in">${ynQs()}</div>`;
-      $('#rq-docs').innerHTML = docs;
-      $('#rq-cargo-h').textContent = $('#rq-cargo-h').textContent.replace('Details', 'Information');
-    }
     $('#rq-cargo').innerHTML = html; bindYn();
+    OP.qsa('[data-same]', el).forEach(b => b.onclick = () => { readAll(); st.sameSize = b.dataset.same === 'yes'; if (!st.sameSize && st.containers.length < 2) st.containers.push({}); paintCargo(); validateLive(); });
     OP.qsa('input[name=rq-same]', el).forEach(c => c.onchange = () => { readAll(); st.sameSize = c.value === 'yes' ? true : false; if (!st.sameSize && st.containers.length < 2) st.containers.push({}); paintCargo(); validateLive(); });
     OP.qsa('[data-rm]', el).forEach(b => b.onclick = () => { readAll(); st.containers.splice(+b.dataset.rm, 1); if (st.containers.length < 2) st.sameSize = true; paintCargo(); validateLive(); });
     const addc = $('#rq-addc'); if (addc) addc.onclick = () => { readAll(); st.containers.push({}); paintCargo(); validateLive(); };
@@ -505,11 +537,12 @@ function renderForm(el, dealId, editRfq){
       setErr(id === 'rq-pl' ? 'pl' : 'pi', '');
       st.docs = st.docs.filter(d => d.category !== cat); st.docs.push({ name:f.name, size:f.size, category:cat, at:nowIso(), by:meId() });
       $('#'+id+'-n').textContent = f.name;
+      const lab = inp.previousElementSibling; if (lab && lab.classList.contains('rq-drop')) { lab.classList.add('has'); lab.querySelector('.rq-drop-ic').innerHTML = I('check', 16); }
     }; });
     const calc = () => {
       readAll();
-      if (k === 'lcl') { const l = st.lcl; $('#rq-lvw').textContent = +l.length && +l.width && +l.height ? (l.length*l.width*l.height/6000).toFixed(2) : 'Calculated from the dimensions'; }
-      if (k === 'air') { const a = st.air, g = +a.weight * (st.weightUnit === 'TON' ? 1000 : 1), v = +a.pieces && +a.l && +a.w && +a.h ? a.pieces*a.l*a.w*a.h/6000 : 0; $('#rq-achg').textContent = g ? `${OP.fmt.num(Math.max(g, v), 1)} kg` : 'Calculated from weight and dimensions'; }
+      if (k === 'lcl') { const l = st.lcl; $('#rq-lvw').textContent = +l.length && +l.width && +l.height ? (l.length*l.width*l.height/6000).toFixed(2) : (draft ? 'Auto' : 'Calculated from the dimensions'); }
+      if (k === 'air') { const a = st.air, g = +a.weight * (st.weightUnit === 'TON' ? 1000 : 1), v = +a.pieces && +a.l && +a.w && +a.h ? a.pieces*a.l*a.w*a.h/6000 : 0; $('#rq-achg').textContent = g ? `${OP.fmt.num(Math.max(g, v), 1)} kg` : (draft ? 'Auto' : 'Calculated from weight and dimensions'); }
     };
     OP.qsa('#rq-cargo input', el).forEach(i => i.addEventListener('input', calc)); if (k === 'lcl' || k === 'air') calc();
   }
@@ -533,6 +566,18 @@ function renderForm(el, dealId, editRfq){
     const portO = st.origin ? String(st.origin).replace(/\),\s*/, ') ') : '', portD = st.destination ? String(st.destination).replace(/\),\s*/, ') ') : '';
     /* from step 1 the add-ons are fixed by the service combination; only where haulage happens is asked here */
     const fixed = !!draft;
+    if (draft) {
+      const show = st.addHaulage && k !== 'haul';
+      el.querySelector('[data-sec="haul"]').hidden = !show;
+      $('#rq-extras').innerHTML = !show ? '' : `<div class="rq-same-row"><span>Where is haulage required?</span><div class="rq-seg" role="radiogroup">${[['origin','Origin'],['destination','Destination'],['both','Both']].map(([v, l]) => `<button type="button" role="radio" data-where="${v}" aria-checked="${st.where === v}" class="${st.where === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+        ${st.where !== 'destination' ? `<div class="rq-sub">At origin</div><div class="rq-route">${F('opick','Pickup Address', txt('rq-opick', st.originPickup, 'Enter pickup address'), {req:1})}<span class="rq-route-arr" aria-hidden="true">${I('truck', 15)}</span>${F('oport','Port of Loading', ro(portO), {ro:1})}</div>` : ''}
+        ${st.where !== 'origin' ? `<div class="rq-sub">At destination</div><div class="rq-route">${F('dpick','Port of Destination', ro(portD), {ro:1})}<span class="rq-route-arr" aria-hidden="true">${I('truck', 15)}</span>${F('dadd','Delivery Address', txt('rq-dadd', st.destinationAddress, 'Enter delivery address'), {req:1})}</div>` : ''}
+        <div class="rq-sub">Add-ons</div><div class="rq-g3">${ynQs()}</div>`;
+      bindYn();
+      OP.qsa('[data-where]', el).forEach(b => b.onclick = () => { readAll(); st.where = b.dataset.where; paintExtras(); validateLive(); });
+      numberSecs();
+      return;
+    }
     $('#rq-extras').innerHTML = (fixed ? (st.addHaulage && k !== 'haul' ? `<h3 class="rq-sh2">Haulage</h3>` : '')
       : `<h3 class="rq-sh2" style="margin-bottom:2px">Additional Services</h3><p class="rq-fsub" style="margin-bottom:12px">Select any additional services you require</p>
       <div class="rq-g2">${k === 'haul' ? '' : tile('haul','Add Haulage','truck',st.addHaulage)}${k === 'customs' ? '' : tile('cust','Add Customs Brokerage','doc',st.addCustoms)}</div>`) + `
@@ -544,7 +589,7 @@ function renderForm(el, dealId, editRfq){
     OP.qsa('[data-x]', el).forEach(b => b.onclick = () => { readAll(); if (b.dataset.x === 'haul') st.addHaulage = !st.addHaulage; else st.addCustoms = !st.addCustoms; paintExtras(); validateLive(); });
     OP.qsa('input[name=rq-where]', el).forEach(c => c.onchange = () => { readAll(); st.where = c.value; paintExtras(); validateLive(); });
   }
-  function paintAll(){ paintMain(); paintCargo(); paintExtras(); validateLive(); }
+  function paintAll(){ paintMain(); paintCargo(); paintExtras(); if (draft) numberSecs(); validateLive(); }
 
   function readAll(){
     const v = id => { const n = el.querySelector('#'+id); return n ? String(n.value).trim() : undefined; };
@@ -585,7 +630,16 @@ function renderForm(el, dealId, editRfq){
     return P;
   }
   function setErr(key, msg){ const w = el.querySelector(`[data-f="${key}"]`); if (!w) return; w.querySelector('.rq-of')?.classList.toggle('bad', !!msg); const m = w.querySelector('.rq-err'); if (m) { m.hidden = !msg; m.textContent = msg || ''; } }
-  function validateLive(){ const ok = !problems().length; const b = $('#rq-save'); b.classList.toggle('rq-off', !ok); b.setAttribute('aria-disabled', String(!ok)); b.title = ok ? '' : 'Fill in the required fields'; OP.qsa('.rq-of.bad', el).forEach(x => { const key = x.parentElement.dataset.f; if (!problems().some(p => p[0] === key)) setErr(key, ''); }); }
+  /* number the visible sections 1, 2, 3… */
+  function numberSecs(){ let n = 0; OP.qsa('.rq-sec', el).forEach(x => { if (!x.hidden) x.querySelector('.rq-sec-n em').textContent = ++n; }); }
+  function progress(P){
+    if (!draft) return;
+    const req = OP.qsa('#rq-form .rq-fl .req', el).length, bad = new Set(P.map(p => p[0]));
+    const done = Math.max(0, req - OP.qsa('#rq-form [data-f]', el).filter(w => bad.has(w.dataset.f) && w.querySelector('.rq-fl .req')).length);
+    const t = $('#rq-prog-t'), b = $('#rq-prog-b'); if (t) t.textContent = `${done} of ${req} required fields`; if (b) b.style.width = (req ? done / req * 100 : 0) + '%';
+    OP.qsa('.rq-sec', el).forEach(x => { const hasReq = !!x.querySelector('.rq-fl .req'); x.classList.toggle('done', hasReq && ![...bad].some(key => x.querySelector(`[data-f="${key}"]`))); });
+  }
+  function validateLive(){ const P0 = problems(); progress(P0); const ok = !P0.length; const b = $('#rq-save'); b.classList.toggle('rq-off', !ok); b.setAttribute('aria-disabled', String(!ok)); b.title = ok ? '' : 'Fill in the required fields'; OP.qsa('.rq-of.bad', el).forEach(x => { const key = x.parentElement.dataset.f; if (!problems().some(p => p[0] === key)) setErr(key, ''); }); }
   const formEl = $('#rq-form'); formEl.addEventListener('input', OP.debounce(() => { if (formEl.isConnected) validateLive(); }, 120)); formEl.addEventListener('change', () => setTimeout(() => { if (formEl.isConnected) validateLive(); }, 0));
   paintAll();
 
