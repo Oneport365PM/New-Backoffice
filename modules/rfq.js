@@ -379,7 +379,7 @@ function renderForm(el, dealId, editRfq){
   const routeTxt = dv ? (dv.route === 'import' ? ['Abroad', 'Nigeria', 'Import'] : dv.route === 'export' ? ['Nigeria', 'Abroad', 'Export'] : ['Abroad', 'Abroad', 'Cross-trade']) : [];
   const tile = (k, v) => `<div class="rq-sx-tile"><span>${k}</span><b>${esc(v || '—')}</b></div>`;
   const aside = draft ? `<aside class="rq-aside" aria-label="RFQ summary">
-      <section class="rq-sx" aria-label="Service summary">
+      <section class="rq-sx" aria-label="Service and deal summary">
         <div class="rq-sx-hero">
           <div class="rq-sx-top"><span class="rq-sx-eye">Service Summary</span><button type="button" class="rq-sx-chg" id="rq-s2-back">${I('edit',13)}Change</button></div>
           <div class="rq-sx-t1">${esc(cmb ? cmb.tier1 : '—')}</div>
@@ -391,11 +391,8 @@ function renderForm(el, dealId, editRfq){
           <div class="rq-sx-svcs">${comboServices(dv).split(' + ').map(t => `<span class="rq-sx-svc">${I(svcIco(t), 14)}${esc(t)}</span>`).join('')}</div>
           <div class="rq-sx-grid">${tile('Shipment type', st.shipmentType)}${tile('Class', st.cls)}</div>
         </div>
-      </section>
-      <section class="rq-dx" aria-label="Deal summary">
-        <span class="rq-sx-eye dark">Deal Summary</span>
-        <b class="rq-dx-name">${esc(companyName(prefDeal.companyId))}</b>
-        <a class="rq-dx-id" href="${OP.link('crm', 'deal', prefDeal.id)}">${I('link', 13)}${esc(prefDeal.id)}</a>
+        <div class="rq-sx-deal"><span class="rq-sx-deal-ic">${I('building', 15)}</span><div><span>For deal</span><b>${esc(companyName(prefDeal.companyId))}</b></div>
+          <a class="rq-dx-id" href="${OP.link('crm', 'deal', prefDeal.id)}">${I('link', 13)}${esc(prefDeal.id)}</a></div>
       </section>
     </aside>` : '';
   el.innerHTML = `<div class="rq rq-formpage ${draft ? 'rq-fp3' : ''}">
