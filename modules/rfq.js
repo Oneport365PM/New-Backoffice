@@ -96,7 +96,7 @@ const openDeals = () => D.deals.filter(d => d.stage !== 'closed');
 const dealLabel = d => `${d.id} · ${d.name} · ${OP.fmt.money(d.amount, d.currency||'USD')}`;
 const stageLabel = s => ({prospect:'Prospect',contacted:'Contacted',qualified:'Qualified',quote:'Quote Issued',closed:'Closed'})[s] || s;
 
-const ui = { q:'', status:'', source:'', page:1, per:10, entry:null, draft:null };
+const ui = { q:'', status:'', source:'', page:1, per:10, entry:null, draft:null, saved:null };
 
 /* ---------- display helpers (live RFQ screen formats) ---------- */
 const RSTAT = { New:['Awaiting Quotes','await'], Pricing:['Quoting','quoting'], Quoted:['Quoted','quoted'], Expired:['Expired','grey'], Cancelled:['Cancelled','grey'] };
@@ -260,14 +260,17 @@ function openRfqStep1(preId){
 }
 /* Step 2 (modal): the service combination. Mode, route, cargo and services → the workbook gives Tier 1 and Tier 2. */
 function openRfqStep2(){
-  const dr = ui.draft, d = dr && OP.deal(dr.dealId);
-  if (!d) return openRfqStep1();
-  const v = dr.v, cust = OP.company(d.companyId)?.name || d.name || '—';
-  OP.modal({ title:'Create New RFQ', size:'rq-nm rq-nm2', sticky:true,
-    body: `<div class="rq-nm-deal"><span class="rq-s1-rk">Deal</span><b>${esc(d.id)} · ${esc(cust)}</b><span class="rq-nm-sep">·</span><span class="rq-s1-rk">Deal amount</span><b class="${d.amount ? 'rq-nm-amt' : 'muted'}">${esc(dealAmt(d))}</b></div><div id="rq-nm-svc"></div>`,
-    actions:[{ label:'Back', icon:'arrowLeft', onClick:(close) => { close(); openRfqStep1(); } },
+  const dr = ui.draft, d = dr && OP.deal(dr.dealId), editR = dr && dr.editId && OP.rfq(dr.editId);
+  if (!d && !editR) return openRfqStep1();
+  /* editing: work on a copy, so closing the modal leaves the RFQ as it was */
+  const v = editR ? { ...dr.v } : dr.v, cust = d ? (OP.company(d.companyId)?.name || d.name || '—') : companyName(editR.companyId);
+  OP.modal({ size:'rq-nm rq-nm2', sticky:true,
+    title: editR ? `Change services · ${editR.id}` : 'Create New RFQ',
+    body: `<div class="rq-nm-deal">${d ? `<span class="rq-s1-rk">Deal</span><b>${esc(d.id)} · ${esc(cust)}</b><span class="rq-nm-sep">·</span><span class="rq-s1-rk">Deal amount</span><b class="${d.amount ? 'rq-nm-amt' : 'muted'}">${esc(dealAmt(d))}</b>` : `<span class="rq-s1-rk">Company</span><b>${esc(cust)}</b>`}</div><div id="rq-nm-svc"></div>`,
+    actions:[editR ? { label:'Cancel' } : { label:'Back', icon:'arrowLeft', onClick:(close) => { close(); openRfqStep1(); } },
       { label:'Continue', kind:'primary', id:'rq-nm-go2', onClick:(close) => {
         if (!comboOf(v)) return OP.toast('Select at least one service: Freight, Haulage or Customs & docs', 'error'), false;
+        if (editR) { dr.v = v; dr.confirmed = true; close(); return OP.refresh(); }
         dr.confirmed = true; close();
         const cur = OP.current || {};
         if (cur.mod === 'rfq' && (cur.parts || [])[0] === 'new' && (cur.parts || [])[1] === dr.dealId) OP.refresh(); else OP.go('rfq', 'new', dr.dealId);
@@ -309,6 +312,49 @@ function stepsBar(n){
   return `<div class="rq-steps" aria-label="Step ${n} of 3">${s(1, 'Deal')}<span class="rq-step-l"></span>${s(2, 'Services')}<span class="rq-step-l"></span>${s(3, 'RFQ details')}</div>`;
 }
 
+/* Service Summary card: used on the form (with Change) and on the RFQ details page */
+const svcIco = t => /Air/.test(t) ? 'plane' : /Ocean/.test(t) ? 'ship' : /Haulage/.test(t) ? 'truck' : 'doc';
+function svcCard(o){
+  const v = o.v, cmb = o.cmb, deal = o.deal;
+  const routeTxt = v.route === 'import' ? ['Abroad', 'Nigeria'] : v.route === 'export' ? ['Nigeria', 'Abroad'] : ['Abroad', 'Abroad'];
+  const tile = (k, x) => `<div class="rq-sx-tile"><span>${k}</span><b>${esc(x || '—')}</b></div>`;
+  const svcs = comboServices(v);
+  return `<section class="rq-sx" aria-label="Service summary">
+      <div class="rq-sx-hero">
+        <div class="rq-sx-top"><span class="rq-sx-eye">Service Summary</span>${o.change ? `<button type="button" class="rq-sx-chg" id="rq-s2-back">${I('edit',13)}Change</button>` : ''}</div>
+        <div class="rq-sx-t1">${esc(cmb ? cmb.tier1 : '—')}</div>
+        <div class="rq-sx-route"><span>${routeTxt[0]}</span><i class="rq-sx-line"><em>${I(v.mode === 'air' ? 'plane' : 'ship', 14)}</em></i><span>${routeTxt[1]}</span></div>
+      </div>
+      <div class="rq-sx-body">
+        <div class="rq-sx-lbl">Services</div>
+        <div class="rq-sx-svcs">${svcs ? svcs.split(' + ').map(t => `<span class="rq-sx-svc">${I(svcIco(t), 14)}${esc(t)}</span>`).join('') : '—'}</div>
+        <div class="rq-sx-grid">${tile('Shipment type', o.shipmentType)}${tile('Cargo type', o.cls)}</div>
+      </div>
+      ${deal ? `<div class="rq-sx-deal"><span class="rq-sx-deal-ic">${I('building', 15)}</span><div><span>${esc(companyName(deal.companyId))}</span><b class="${deal.amount ? '' : 'none'}">${esc(dealAmt(deal))}</b></div>
+        <a class="rq-dx-id" href="${OP.link('crm', 'deal', deal.id)}">${I('link', 13)}${esc(deal.id)}</a></div>`
+      : o.companyId ? `<div class="rq-sx-deal"><span class="rq-sx-deal-ic">${I('building', 15)}</span><div><span>${esc(companyName(o.companyId))}</span><b class="none">No deal linked</b></div></div>` : ''}
+    </section>`;
+}
+/* the step 2 choices for a saved RFQ: what Sales picked, or worked out from the RFQ's fields for older ones */
+function deriveV(r){
+  if (r.combo) return { mode: r.combo.mode || 'ocean', load: r.combo.load || (svcKind(r.service || '') === 'lcl' ? 'lcl' : 'fcl'), route: r.combo.route || 'import', car: !!r.combo.car, dg: !!r.combo.dg || /dangerous|hazard/i.test(r.cargoType || ''), F: !!r.combo.F, H: !!r.combo.H, C: !!r.combo.C };
+  const k = svcKind(r.service || ''), svcs = (r.services || r.additionalServices || []).join(' ');
+  const cls = r.cargoType || r.containers?.[0]?.cls || r.lcl?.cls || r.air?.cls || '';
+  return { mode: k === 'air' ? 'air' : 'ocean', load: k === 'lcl' ? 'lcl' : 'fcl', route: r.shipmentType === 'Export' ? 'export' : r.shipmentType === 'Import' ? 'import' : 'cross',
+    car: k === 'roro', dg: /dangerous|hazard/i.test(cls), F: k !== 'haul' && k !== 'customs', H: k === 'haul' || /haulage/i.test(svcs) || !!(r.haulage && r.haulage.where), C: k === 'customs' || /customs/i.test(svcs) };
+}
+const cargoLabel = (r, v) => r.cargoType || (v.mode === 'ocean' && v.car ? 'Automobile' : v.dg ? 'Dangerous goods' : 'General cargo');
+/* success modal after saving (shown once the RFQ's page has opened) */
+function savedModal(r, created){
+  const deal = r.dealId && OP.deal(r.dealId), co = companyName(r.companyId);
+  OP.modal({ title: created ? 'RFQ created' : 'RFQ updated', size:'rq-okm',
+    body: `<div class="rq-ok"><span class="rq-ok-ic">${I('check', 30, 2.6)}</span>
+      <p>${created ? `<b>${esc(r.id)}</b> has been created for ${esc(co)}${deal ? ` and linked to deal <b>${esc(deal.id)}</b>` : ''}. Pricing has been notified and can start preparing a quote.`
+        : `Your changes to <b>${esc(r.id)}</b> have been saved. Pricing will see the updated details.`}</p></div>`,
+    actions: created ? [{ label:'Create another RFQ', onClick:(c) => { c(); ui.draft = null; openRfqStep1(); } }, { label:'View RFQ', kind:'primary' }]
+      : [{ label:'Back to RFQs', onClick:(c) => { c(); OP.go('rfq'); } }, { label:'View RFQ', kind:'primary' }] });
+}
+
 function denied(el, what='RFQs'){
   el.innerHTML = `<div class="card"><div class="empty"><div class="e-ico">${I('lock',24)}</div><h3>You don't have access to ${what}</h3><p>Your role (${esc(OP.me()?.role||'')}) can't view this module.</p></div></div>`;
 }
@@ -331,7 +377,9 @@ function renderForm(el, dealId, editRfq){
   const prefDeal = editing ? OP.deal(src.dealId) : dealArg;
   const goodsParts = String(src.goodsValue||'').split(' ');
   /* step 2 of a new RFQ: the deal and service combination come from step 1 */
-  const draft = !editing && ui.draft && ui.draft.confirmed && prefDeal && ui.draft.dealId === prefDeal.id ? ui.draft : null;
+  let draft = !editing && ui.draft && ui.draft.confirmed && prefDeal && ui.draft.dealId === prefDeal.id ? ui.draft : null;
+  /* editing: same form; the service combination comes from what was picked (or is worked out for older RFQs) and Change reopens step 2 */
+  if (editing) { if (!(ui.draft && ui.draft.editId === src.id && ui.draft.confirmed)) ui.draft = { dealId: src.dealId || '', v: deriveV(src), confirmed: true, editId: src.id, service: src.service }; draft = ui.draft; }
   const cmb = draft ? comboOf(draft.v) : null, dv = draft ? draft.v : null;
   const svcChoices = !dv ? SERVICES : dv.F ? (dv.mode === 'air' ? ['Air Freight'] : dv.car ? ['Ocean Freight Ro-Ro'] : dv.load === 'lcl' ? ['Ocean Freight LCL'] : ['Ocean Freight FCL']) : dv.C ? ['Customs Clearance'] : ['Haulage'];
   const svc0 = dv ? (svcChoices.includes(draft.service) ? draft.service : svcChoices[0])
@@ -355,13 +403,14 @@ function renderForm(el, dealId, editRfq){
   if (dv) {
     /* step 3 infers these from the deal and the step 2 picker, so they aren't fields any more */
     st.shipmentType = dv.route === 'import' ? 'Import' : dv.route === 'export' ? 'Export' : 'Cross-trade';
-    st.companyId = prefDeal.companyId; st.contactId = prefDeal.contactId || st.contactId; st.ownerId = prefDeal.ownerId || st.ownerId;
+    if (prefDeal && !editing) { st.companyId = prefDeal.companyId; st.contactId = prefDeal.contactId || st.contactId; st.ownerId = prefDeal.ownerId || st.ownerId; }
+    if (editing && !st.companyId && prefDeal) st.companyId = prefDeal.companyId;
     st.branch = 'Lagos';                       // always Lagos
     st.cls = dv.mode === 'ocean' && dv.car ? 'Automobile' : dv.dg ? 'Dangerous goods' : 'General cargo';   // cargo type from step 2
     const k0 = svcKind(st.service);
     st.addHaulage = !!dv.H && k0 !== 'haul';
     st.addCustoms = !!dv.C && k0 !== 'customs';
-    if (st.addHaulage) st.where = dv.route === 'export' ? 'origin' : dv.route === 'import' ? 'destination' : 'both';
+    if (st.addHaulage && !(editing && hsrc && hsrc.where)) st.where = dv.route === 'export' ? 'origin' : dv.route === 'import' ? 'destination' : 'both';
   }
   if (editing) OP.setCrumbs([{label:'RFQ', href:OP.link('rfq')}, {label:src.id, href:OP.link('rfq',src.id)}, {label:'Edit'}]);
   else OP.setCrumbs([{label:'RFQ', href:OP.link('rfq')}, {label:'New RFQ'}]);
@@ -376,29 +425,11 @@ function renderForm(el, dealId, editRfq){
   const companies = D.companies.slice().sort((a,b) => a.name.localeCompare(b.name));
 
   const sumRow = (k, v, sub) => `<div class="rq-as-r"><span>${k}</span><b>${esc(v || '—')}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
-  const svcIco = t => /Air/.test(t) ? 'plane' : /Ocean/.test(t) ? 'ship' : /Haulage/.test(t) ? 'truck' : 'doc';
-  const routeTxt = dv ? (dv.route === 'import' ? ['Abroad', 'Nigeria', 'Import'] : dv.route === 'export' ? ['Nigeria', 'Abroad', 'Export'] : ['Abroad', 'Abroad', 'Cross-trade']) : [];
-  const tile = (k, v) => `<div class="rq-sx-tile"><span>${k}</span><b>${esc(v || '—')}</b></div>`;
-  const aside = draft ? `<aside class="rq-aside" aria-label="RFQ summary">
-      <section class="rq-sx" aria-label="Service and deal summary">
-        <div class="rq-sx-hero">
-          <div class="rq-sx-top"><span class="rq-sx-eye">Service Summary</span><button type="button" class="rq-sx-chg" id="rq-s2-back">${I('edit',13)}Change</button></div>
-          <div class="rq-sx-t1">${esc(cmb ? cmb.tier1 : '—')}</div>
-          <div class="rq-sx-route"><span>${esc(routeTxt[0])}</span><i class="rq-sx-line"><em>${I(dv.mode === 'air' ? 'plane' : 'ship', 14)}</em></i><span>${esc(routeTxt[1])}</span></div>
-        </div>
-        <div class="rq-sx-body">
-          <div class="rq-sx-lbl">Services</div>
-          <div class="rq-sx-svcs">${comboServices(dv).split(' + ').map(t => `<span class="rq-sx-svc">${I(svcIco(t), 14)}${esc(t)}</span>`).join('')}</div>
-          <div class="rq-sx-grid">${tile('Shipment type', st.shipmentType)}${tile('Cargo type', st.cls)}</div>
-        </div>
-        <div class="rq-sx-deal"><span class="rq-sx-deal-ic">${I('building', 15)}</span><div><span>${esc(companyName(prefDeal.companyId))}</span><b class="${prefDeal.amount ? '' : 'none'}">${esc(dealAmt(prefDeal))}</b></div>
-          <a class="rq-dx-id" href="${OP.link('crm', 'deal', prefDeal.id)}">${I('link', 13)}${esc(prefDeal.id)}</a></div>
-      </section>
-    </aside>` : '';
+  const aside = draft ? `<aside class="rq-aside" aria-label="RFQ summary">${svcCard({ v: dv, cmb, deal: prefDeal, companyId: st.companyId, shipmentType: st.shipmentType, cls: st.cls, change: true })}</aside>` : '';
   const sec = (key, title, sub, body) => `<section class="rq-sec" data-sec="${key}"><div class="rq-sec-h"><span class="rq-sec-n"><em></em>${I('check', 14, 2.6)}</span><div><h3>${title}</h3><p>${sub}</p></div></div>${body}</section>`;
   el.innerHTML = `<div class="rq rq-formpage ${draft ? 'rq-fp3' : ''}">
     <form class="card rq-form2 ${draft ? 'rq-fx' : ''}" id="rq-form" novalidate>
-      ${draft ? `<div class="rq-f3-head"><div><h2>Create new RFQ</h2><p>Fill in the shipment details so Pricing can quote.</p></div>
+      ${draft ? `<div class="rq-f3-head"><div><h2>${editing ? `Edit ${esc(src.id)}` : 'Create new RFQ'}</h2><p>${editing ? 'Update the shipment details for this RFQ.' : 'Fill in the shipment details so Pricing can quote.'}</p></div>
         <div class="rq-prog" aria-live="polite"><span id="rq-prog-t">Required fields</span><i><b id="rq-prog-b"></b></i></div></div>
         ${sec('route', 'Route &amp; value', 'Where the cargo moves and what it is worth.', '<div class="rq-sec-b" id="rq-main"></div>')}
         ${sec('cargo', `<span id="rq-cargo-h">Container Information</span>`, 'What is being shipped and how it is packed.', '<div class="rq-sec-b" id="rq-cargo"></div>')}
@@ -411,11 +442,11 @@ function renderForm(el, dealId, editRfq){
       <h3 class="rq-sh2" id="rq-cargo-h">Container Details</h3>
       <div class="rq-g2" id="rq-cargo"></div>
       <div id="rq-extras"></div>`}
-      <div class="rq-foot2">${draft ? `<button type="button" class="btn btn-ghost btn-sm rq-s2-prev" id="rq-s2-prev">${I('arrowLeft',14)}Back</button>` : ''}<a class="btn btn-outline btn-sm" href="${back}">Cancel</a><button type="submit" class="btn btn-primary btn-sm" id="rq-save">Save</button></div>
+      <div class="rq-foot2">${draft && !editing ? `<button type="button" class="btn btn-ghost btn-sm rq-s2-prev" id="rq-s2-prev">${I('arrowLeft',14)}Back</button>` : ''}<a class="btn btn-outline btn-sm" href="${back}">Cancel</a><button type="submit" class="btn btn-primary btn-sm" id="rq-save">${editing ? 'Save changes' : 'Save'}</button></div>
     </form>${aside}</div>`;
   const $ = s => el.querySelector(s);
   /* Change / Back reopen the services modal (step 2), keeping the deal and the choices */
-  if (draft) { $('#rq-s2-back').onclick = () => openRfqStep2(); $('#rq-s2-prev').onclick = () => openRfqStep2(); }
+  if (draft) { $('#rq-s2-back').onclick = () => openRfqStep2(); const pv = $('#rq-s2-prev'); if (pv) pv.onclick = () => openRfqStep2(); }
 
   function paintMain(){
     const k = svcKind(st.service), cs = D.contacts.filter(c => c.companyId === st.companyId), pl = k === 'air' ? AIRPORTS : PORTS;
@@ -424,7 +455,8 @@ function renderForm(el, dealId, editRfq){
     if (draft) {
       /* Nigeria end of the lane only offers Nigerian ports; the other end, and both ends of a cross-trade, only foreign ones */
       const ng = pl.filter(x => /Nigeria$/.test(x)), abroad = pl.filter(x => !/Nigeria$/.test(x));
-      const polL = dv.route === 'export' ? ng : abroad, podL = dv.route === 'import' ? ng : abroad;
+      let polL = dv.route === 'export' ? ng : abroad, podL = dv.route === 'import' ? ng : abroad;
+      if (editing) { if (st.origin && !polL.includes(st.origin)) polL = [st.origin, ...polL]; if (st.destination && !podL.includes(st.destination)) podL = [st.destination, ...podL]; }
       if (st.origin && !polL.includes(st.origin)) st.origin = ''; if (st.destination && !podL.includes(st.destination)) st.destination = '';
       const ends = k === 'haul'
           ? F('pol','Pickup Address', txt('rq-pol', st.haul.pickup || '', 'Enter pickup address'), {req:1}) + F('pod','Delivery Address', txt('rq-pod', st.haul.delivery || '', 'Enter delivery address'), {req:1})
@@ -673,8 +705,9 @@ function renderForm(el, dealId, editRfq){
     if (editing) {
       Object.assign(src, rec);
       (src.history = src.history || []).push({ at: nowIso(), by: meId(), text: 'RFQ details updated' });
+      ui.draft = null;
       OP.emit('data', { type:'rfq', id:src.id });
-      OP.toast(`${src.id} updated`);
+      ui.saved = { id: src.id, created: false };
       return OP.go('rfq', src.id);
     }
     const id = nextId();
@@ -685,7 +718,7 @@ function renderForm(el, dealId, editRfq){
     if (deal) { deal.rfqIds = deal.rfqIds || []; if (!deal.rfqIds.includes(id)) deal.rfqIds.push(id); OP.emit('data', { type:'deal', id: deal.id }); }
     OP.emit('data', { type:'rfq', id });
     OP.notify({ text: `New RFQ ${id} from ${companyName(st.companyId)} is waiting for pricing.`, href: OP.link('rfq', id), module:'rfq' });
-    OP.toast(deal ? `${id} created and linked to ${deal.id}` : `${id} created`);
+    ui.saved = { id, created: true };
     OP.go('rfq', id);
   });
 }
@@ -703,59 +736,77 @@ function renderDetail(el, r){
   if (!OP.can('rfq.view')) return denied(el);
   OP.setCrumbs([{label:'RFQ', href:OP.link('rfq')}, {label:r.id}]);
   document.title = r.id + ' · RFQ · OnePort 365 Backoffice';
-  const k = svcKind(r.service);
-  const f = (label, val) => `<div><div class="rq-k">${esc(label)}</div><div class="rq-v">${val == null || val === '' ? '—' : val}</div></div>`;
-  const cells = [
-    f('Service type', esc(r.service)), f('Company name', esc(companyName(r.companyId))), f('Contact', esc(OP.contact(r.contactId)?.name)),
-    f('Port of loading', esc(portFmt(r.origin))), f('Port of destination', esc(portFmt(r.destination))), f('Total value of goods', esc(goodsFmt(r.goodsValue))),
-    f('BL number', esc(r.bl)), f('Branch', esc(r.branch)), f('Source', esc(r.source || 'Backoffice')),
-  ];
-  if (k !== 'lcl') cells.push(f('Incoterms', esc(r.incoterm)));
-  cells.push(f('Owner', esc(userName(r.ownerId))), f('Quote status', qChipL(quoteStatus(r))));
-  const docs = r.documents || [];
-  if (docs.length) docs.forEach((d, i) => {
-    const cat = d.category || (/packing/i.test(d.name) ? 'Packing list' : /proforma/i.test(d.name) ? 'Proforma' : /commercial|invoice/i.test(d.name) ? 'Commercial' : 'Document');
-    const ext = (/\.([a-z0-9]+)$/i.exec(d.name)||[])[1] || '';
-    cells.push(`<div><div class="rq-k">${esc(cat)}</div><div class="rq-file"><span class="rq-fic">${I('doc',16)}</span><span class="rq-ft"><b>${esc(cat)}</b><small>${esc(ext.toUpperCase())}</small></span><button class="rq-fdl" data-doc="${i}" aria-label="Download ${esc(d.name)}">${I('download',16)}</button></div></div>`);
-  });
-  else cells.push(f('Documents', ''));
-  cells.push(f('Notes', esc(r.notes)));
-  const grid = items => `<div class="rq-f3">${items.join('')}</div>`;
-  const panel = body => `<details class="rq-acc" open><summary>Container Details${I('chevDown',16)}</summary><div class="rq-acc-b">${body}</div></details>`;
-  const kg = n => n == null || n === '' ? '' : OP.fmt.num(Math.round(+n));
+  const k = svcKind(r.service), v = deriveV(r), cmb = r.serviceId && r.tier1Product ? { id: r.serviceId, tier1: r.tier1Product, tier2: r.serviceCombination } : comboOf(v);
+  const deal = r.dealId && OP.deal(r.dealId), ct = OP.contact(r.contactId), cls = cargoLabel(r, v);
+  const dash = x => x == null || x === '' ? '<span class="muted">—</span>' : x;
+  const kv = (label, val, wide) => `<div class="rq-kv ${wide ? 'wide' : ''}"><span>${esc(label)}</span><b>${dash(val)}</b></div>`;
+  const kg = n => n == null || n === '' ? '' : OP.fmt.num(Math.round(+n)) + ' kg';
   const cm = n => +n ? `${OP.fmt.num(+n)} cm` : '';
   const vol = (l, w, h) => +l && +w && +h ? (l*w*h/6000).toFixed(2) : '';
-  let panels;
+  const block = (icon, title, body, extra) => `<section class="rq-db"><div class="rq-db-h"><span class="rq-db-ic">${I(icon, 16)}</span><h3>${title}</h3>${extra || ''}</div><div class="rq-db-b">${body}</div></section>`;
+  const yn = x => x == null ? '' : `<span class="rq-yn-chip ${x ? 'yes' : ''}">${x ? 'Yes' : 'No'}</span>`;
+
+  /* cargo, by service */
+  let cargoTitle = 'Container Information', cargo;
+  const head = `<div class="rq-kvg">${kv('Cargo type', esc(cls))}${kv('Commodity', esc(r.commodity || r.containers?.[0]?.commodity || r.lcl?.commodity || r.air?.commodity))}${kv('HS code', esc(r.hsCode || r.containers?.[0]?.hs || r.lcl?.hs))}</div>`;
   if (k === 'lcl') {
-    const l = r.lcl || {};
-    panels = panel(grid([f('Class', esc(l.cls)), f('Commodity description', esc(l.commodity || r.commodity)), f('Container type', esc(l.type)),
-      f('Count', l.count ?? l.packages), f('Weight (kg)', kg(l.weight)), f('Width', cm(l.width)), f('Length', cm(l.length)), f('Height', cm(l.height)),
-      f('Volumetric weight', vol(l.length, l.width, l.height)), f('HS code', esc(l.hs))]));
+    const l = r.lcl || {}; cargoTitle = 'Cargo Information';
+    cargo = head + `<div class="rq-kvg">${kv('Container type', esc(l.type))}${kv('Count', l.count ?? l.packages)}${kv('Weight', kg(l.weight))}${kv('Dimensions (L × W × H)', +l.length ? `${OP.fmt.num(+l.length)} × ${OP.fmt.num(+l.width)} × ${OP.fmt.num(+l.height)} cm` : '')}${kv('Volumetric weight', vol(l.length, l.width, l.height))}</div>`;
   } else if (k === 'air') {
-    const a = r.air || {};
-    panels = panel(grid([f('Class', esc(a.cls || 'FAK')), f('Commodity description', esc(a.commodity || r.commodity)), f('Count', a.pieces), f('Weight (kg)', kg(a.weight)),
-      f('Width', cm(a.w)), f('Length', cm(a.l)), f('Height', cm(a.h)), f('Volumetric weight', +a.pieces ? vol(a.l*a.pieces, a.w, a.h) : '')]));
+    const a = r.air || {}, c = chargeable(a); cargoTitle = 'Cargo Information';
+    cargo = head + `<div class="rq-kvg">${kv('Pieces', a.pieces)}${kv('Gross weight', kg(a.weight))}${kv('Dimensions (L × W × H)', +a.l ? `${cm(a.l)} × ${cm(a.w)} × ${cm(a.h)}` : '')}${kv('Chargeable weight', c ? kg(c.chargeable) : '')}</div>`;
   } else if (k === 'haul') {
-    const h = r.haulage || {};
-    panels = panel(grid([f('Class', esc(h.cls)), f('Commodity description', esc(r.commodity)), f('Container size', esc(h.size)), f('Container type', esc(h.truck)), f('Count', h.count), f('Weight (kg)', h.weight ? kg(h.weight*1000) : '')]));
+    const h = r.haulage || {}; cargoTitle = 'Truck Information';
+    cargo = head + `<div class="rq-kvg">${kv('Truck type', esc(h.truck))}${kv('Container size', esc(h.size))}${kv('Truck count', h.count)}${kv('Weight per truck', h.weight ? kg(h.weight*1000) : '')}</div>`;
   } else {
-    panels = (r.containers.length ? r.containers : [{}]).map(c => panel(grid([f('Class', esc(c.cls)), f('Commodity description', esc(c.commodity)), f('Container size', esc(c.size)),
-      f('Container type', esc(c.type)), f('Count', c.count), f('Weight (kg)', c.weight != null ? kg(c.weight*1000) : ''), ...(c.hs ? [f('HS code', esc(c.hs))] : [])]))).join('');
+    const list = r.containers && r.containers.length ? r.containers : [];
+    if (k === 'roro') cargoTitle = 'Vehicle Information';
+    cargo = head + (list.length ? `<div class="rq-tbl-w"><table class="rq-tbl"><thead><tr><th>#</th><th>Count</th><th>Size</th><th>Type</th><th class="num">Weight</th></tr></thead><tbody>
+      ${list.map((c, i) => `<tr><td class="muted">${i + 1}</td><td><b>${c.count ?? '—'}</b></td><td>${esc(c.size || '—')}</td><td>${esc(c.type || '—')}</td><td class="num">${c.weight != null ? kg(c.weight*1000) : '—'}</td></tr>`).join('')}</tbody></table></div>` : `<p class="rq-empty">No containers recorded.</p>`);
   }
-  el.innerHTML = `<div class="rq rq-detail">
-    <a class="rq-goback" href="${OP.link('rfq')}">${I('chevLeft',14)} Go Back</a>
-    <section class="card rq-card">
-      <div class="rq-hd">
-        <div><div class="rq-title"><h2>${r.id}</h2>${rChip(r.status)}</div><div class="rq-subt">Request Details</div></div>
-        <a class="btn btn-outline btn-xs" href="${OP.link('rfq',r.id,'edit')}">${I('edit',13)}Edit RFQ</a>
+  /* haulage */
+  const h = r.haulage || {}, hasHaul = k === 'haul' || !!h.where || v.H;
+  const whereL = { origin:'Origin only', destination:'Destination only', both:'Origin and destination' }[h.where] || (k === 'haul' ? 'Door to door' : '');
+  const haul = !hasHaul ? '' : block('truck', 'Haulage', `<div class="rq-kvg">${kv('Where', esc(whereL))}
+      ${k === 'haul' ? kv('Pickup address', esc(h.pickup)) + kv('Delivery address', esc(h.delivery)) : (h.where !== 'destination' ? kv('Pickup address (origin)', esc(h.originPickup)) : '') + (h.where !== 'origin' ? kv('Delivery address (destination)', esc(h.destinationAddress)) : '')}</div>
+      ${h.tracker != null || h.escort != null || h.tbl != null ? `<div class="rq-addons">${[['Tracker', h.tracker, 'pin'], ['Escort', h.escort, 'shield'], ['TBL', h.tbl, 'doc']].filter(x => x[1] != null).map(([t, x, ic]) => `<div class="rq-addon ${x ? 'on' : ''}">${I(ic, 15)}<span>${t}</span>${yn(x)}</div>`).join('')}</div>` : ''}`);
+  /* documents */
+  const docs = r.documents || [];
+  const docsHtml = docs.length ? `<div class="rq-docs-l">${docs.map((d, i) => { const cat = d.category || (/packing/i.test(d.name) ? 'Packing list' : /proforma/i.test(d.name) ? 'Proforma invoice' : 'Document'); const ext = ((/\.([a-z0-9]+)$/i.exec(d.name) || [])[1] || '').toUpperCase();
+      return `<div class="rq-doc"><span class="rq-doc-ic">${I('doc', 16)}</span><span class="rq-doc-t"><b>${esc(cat)}</b><small>${esc(d.name)}${ext ? ` · ${ext}` : ''}</small></span><button class="rq-fdl" data-doc="${i}" aria-label="Download ${esc(d.name)}">${I('download', 16)}</button></div>`; }).join('')}</div>`
+    : `<p class="rq-empty">No documents attached yet.</p>`;
+  /* activity and quotes */
+  const hist = (r.history || []).slice().reverse();
+  const quotes = (r.quoteIds || []).map(id => OP.quote(id)).filter(Boolean);
+  const isAir = k === 'air';
+
+  el.innerHTML = `<div class="rq rq-dtl">
+    <a class="rq-goback" href="${OP.link('rfq')}">${I('arrowLeft',14)} Back to RFQs</a>
+    <header class="card rq-dh">
+      <div class="rq-dh-l"><div class="rq-dh-t"><h1>${esc(r.id)}</h1>${rChip(r.status)}${qChipL(quoteStatus(r))}</div>
+        <div class="rq-dh-m"><span>${I('building', 14)}${esc(companyName(r.companyId))}</span><span>${I('calendar', 14)}Created ${esc(OP.fmt.date(r.created))}</span><span>${I('user', 14)}${esc(userName(r.ownerId))}</span><span>${I('rfq', 14)}${esc(r.source || 'Backoffice')}</span></div></div>
+      ${canEdit() ? `<a class="btn btn-primary btn-sm" href="${OP.link('rfq', r.id, 'edit')}">${I('edit', 14)}Edit RFQ</a>` : ''}
+    </header>
+    <div class="rq-dgrid">
+      <div class="rq-dmain card">
+        ${block('globe', 'Route &amp; value', `<div class="rq-droute"><div><span>${isAir ? 'Airport of departure' : k === 'haul' ? 'Pickup' : 'Port of loading'}</span><b>${dash(esc(portFmt(r.origin)))}</b></div>
+            <span class="rq-route-arr">${I(isAir ? 'plane' : k === 'haul' ? 'truck' : 'ship', 15)}</span>
+            <div><span>${isAir ? 'Airport of destination' : k === 'haul' ? 'Delivery' : 'Port of destination'}</span><b>${dash(esc(portFmt(r.destination)))}</b></div></div>
+          <div class="rq-kvg">${kv('Shipment type', esc(r.shipmentType))}${kv('Incoterms', esc(r.incoterm))}${kv('Total value of goods', esc((() => { const [c, n] = String(r.goodsValue || '').split(' '); return n && isFinite(+n) ? `${c} ${OP.fmt.num(+n)}` : goodsFmt(r.goodsValue); })()))}${kv(isAir ? 'AWB number' : 'B/L number', esc(r.awb || r.bl))}</div>`)}
+        ${block(k === 'air' || k === 'lcl' ? 'box' : k === 'haul' ? 'truck' : 'container', cargoTitle, cargo)}
+        ${haul}
+        ${block('users', 'Customer &amp; team', `<div class="rq-kvg">${kv('Company', esc(companyName(r.companyId)))}${kv('Contact', ct ? `${esc(ct.name)}${ct.email ? `<small>${esc(ct.email)}</small>` : ''}` : '')}${kv('Sales owner', esc(userName(r.ownerId)))}${kv('Pricing owner', r.pricingOwnerId ? esc(userName(r.pricingOwnerId)) : '')}${kv('Branch', esc(r.branch))}</div>`)}
+        ${block('paperclip', 'Documents', docsHtml)}
+        ${block('message', 'Notes', r.notes ? `<p class="rq-note">${esc(r.notes)}</p>` : `<p class="rq-empty">No notes.</p>`)}
       </div>
-      <div class="rq-bd">
-        ${grid(cells)}
-        <p class="rq-h">Container Details</p>
-        ${panels}
-      </div>
-    </section></div>`;
+      <aside class="rq-daside">
+        ${svcCard({ v, cmb, deal, companyId: r.companyId, shipmentType: r.shipmentType, cls })}
+        ${quotes.length ? `<section class="card rq-dcard"><h3>Quotes</h3>${quotes.map(q => `<a class="rq-qrow" href="${OP.link('quotes', q.id)}"><span>${I('quote', 15)}<b>${esc(q.id)}</b></span><span class="muted">${esc(q.status || '')}</span></a>`).join('')}</section>` : ''}
+        <section class="card rq-dcard"><h3>Activity</h3>${hist.length ? `<ol class="rq-act">${hist.map(x => `<li><span class="rq-act-dot"></span><div><b>${esc(x.text)}</b><small>${esc(OP.fmt.dateTime(x.at))}${x.by ? ' · ' + esc(userName(x.by)) : ''}</small></div></li>`).join('')}</ol>` : `<p class="rq-empty">No activity yet.</p>`}</section>
+      </aside>
+    </div></div>`;
   OP.qsa('[data-doc]', el).forEach(b => b.onclick = () => OP.toast(`Downloading ${r.documents[+b.dataset.doc].name}`));
+  if (ui.saved && ui.saved.id === r.id) { const sv = ui.saved; ui.saved = null; setTimeout(() => savedModal(r, sv.created), 0); }
 }
 
 /* ======================================================================
