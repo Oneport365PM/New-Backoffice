@@ -481,7 +481,8 @@ function pane(rp, q, r){
         </div>
         <div class="qt-addr2"><p id="qt-addr">${esc(w.address).replace(/\n/g,'<br>')}</p>${editable ? `<button class="btn btn-outline btn-xs" id="qt-aedit">${I('edit',13)}Edit</button>` : ''}</div>
         <details class="qt-book" open>
-          <summary><b>Booking Details</b><a class="btn btn-outline btn-xs" ${OP.can('rfq.create') && r.id ? `href="${OP.link('rfq',r.id,'edit')}"` : `aria-disabled="true" title="${esc(no('edit RFQs'))}"`}>${I('edit',13)}Edit Booking</a><a class="qt-rfql" href="${OP.link('rfq',r.id)}">${esc(r.id||'')}</a>${I('chevDown',16)}</summary>
+          <summary><b>Booking Details</b>${(() => { const lockedR = r.status === 'Quoted' || (D.quotes || []).some(x => x.rfqId === r.id && x.status === 'Accepted');   /* same rule as the RFQ page */
+            return `<a class="btn btn-outline btn-xs" ${OP.can('rfq.create') && r.id && !lockedR ? `href="${OP.link('rfq',r.id,'edit')}"` : `aria-disabled="true" title="${esc(lockedR ? "Quoted or accepted RFQs can't be edited" : no('edit RFQs'))}"`}>${I(lockedR ? 'lock' : 'edit',13)}Edit Booking</a>`; })()}<a class="qt-rfql" href="${OP.link('rfq',r.id)}">${esc(r.id||'')}</a>${I('chevDown',16)}</summary>
           <div class="qt-g4">
             ${f('Service type', esc(r.service))}${f('Company name', `<b>${esc(companyName(r.companyId))}</b>`)}${f('Customer name', esc(contact?.name))}${f('Email address', esc(r.email||contact?.email))}
             ${f(k==='haul'?'Pickup address':k==='air'?'Airport of departure':'Port of loading', esc(portFmtQ(r.origin)))}${f(k==='haul'?'Delivery address':k==='air'?'Airport of destination':'Port of destination', esc(portFmtQ(r.destination)))}${f('Total value of goods', esc(String(r.goodsValue||'').replace(/,/g,'')))}${f('BL number', esc(r.bl))}

@@ -710,7 +710,7 @@ function renderForm(el, dealId, editRfq){
       ui.draft = null;
       OP.emit('data', { type:'rfq', id:src.id });
       /* Pricing is told about every change to an RFQ */
-      OP.notify({ text: `RFQ ${src.id} (${companyName(src.companyId)}) was updated by ${OP.me()?.name || 'Sales'}. Check the changes before quoting.`, href: OP.link('rfq', src.id), module:'rfq' });
+      OP.notify({ text: `${src.id} (${companyName(src.companyId)}) was updated by ${OP.me()?.name || 'Sales'}. Check the changes before quoting.`, href: OP.link('rfq', src.id), module:'rfq' });
       ui.saved = { id: src.id, created: false };
       return OP.go('rfq', src.id);
     }
