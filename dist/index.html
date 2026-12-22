@@ -8813,7 +8813,7 @@ function openRfqStep1(preId){
       $('#rq-dd-l').onkeydown = e => { const o = e.target.closest('.rq-dd-o'); if (!o) return; if (e.key === 'ArrowDown') { e.preventDefault(); o.nextElementSibling?.focus(); } if (e.key === 'ArrowUp') { e.preventDefault(); (o.previousElementSibling || $('#rq-dd-q')).focus(); } };
       root.addEventListener('mousedown', e => { if (open && !e.target.closest('.rq-dd-w')) setOpen(false); });
       paintV();
-      if (!dr.dealId && all.length) setOpen(true);
+      /* the dropdown opens only when the field is clicked */
     } });
 }
 /* Step 2 (modal): the service combination. Mode, route, cargo and services → the workbook gives Tier 1 and Tier 2. */
