@@ -104,6 +104,8 @@ const rChip = st => { const [l, c] = RSTAT[st] || [st, 'grey']; return `<span cl
 const latestQuote = r => (r.quoteIds||[]).map(OP.quote).filter(Boolean).sort((a,b) => String(b.issued).localeCompare(String(a.issued)))[0];
 const quoteStatus = r => latestQuote(r)?.status || 'Draft';
 const QCLS = { Sent:'grey', Draft:'grey', Declined:'red', Ready:'blue', Accepted:'green', Expired:'grey' };
+/* an RFQ can't be edited once it's Quoted or its quote has been accepted */
+const editLocked = r => r.status === 'Quoted' || quoteStatus(r) === 'Accepted';
 const qChipL = s => `<span class="rq-qs ${QCLS[s]||'grey'}">${esc(s)}</span>`;
 const svcShort = s => /^Ocean Freight/.test(s) ? 'Ocean Freight' : s;
 const portCode = (r, which) => { if (svcKind(r.service) === 'haul') return '—'; const m = /\(([A-Z0-9]{3,5})\)/.exec(r[which]||''); return m ? m[1] : '—'; };
@@ -707,6 +709,8 @@ function renderForm(el, dealId, editRfq){
       (src.history = src.history || []).push({ at: nowIso(), by: meId(), text: 'RFQ details updated' });
       ui.draft = null;
       OP.emit('data', { type:'rfq', id:src.id });
+      /* Pricing is told about every change to an RFQ */
+      OP.notify({ text: `RFQ ${src.id} (${companyName(src.companyId)}) was updated by ${OP.me()?.name || 'Sales'}. Check the changes before quoting.`, href: OP.link('rfq', src.id), module:'rfq' });
       ui.saved = { id: src.id, created: false };
       return OP.go('rfq', src.id);
     }
@@ -782,7 +786,7 @@ function renderDetail(el, r){
     <a class="rq-goback" href="${OP.link('rfq')}">${I('arrowLeft',14)} Back to RFQs</a>
     <header class="card rq-dh">
       <div class="rq-dh-l"><div class="rq-dh-t"><h1>${esc(r.id)}</h1>${rChip(r.status)}${qChipL(quoteStatus(r))}</div></div>
-      ${canEdit() ? `<a class="btn btn-primary btn-sm" href="${OP.link('rfq', r.id, 'edit')}">${I('edit', 14)}Edit RFQ</a>` : ''}
+      ${canEdit() ? (editLocked(r) ? `<span class="rq-lock" title="Quoted or accepted RFQs can't be edited">${I('lock', 14)}Editing locked · ${r.status === 'Quoted' ? 'Quoted' : 'Quote accepted'}</span>` : `<a class="btn btn-primary btn-sm" href="${OP.link('rfq', r.id, 'edit')}">${I('edit', 14)}Edit RFQ</a>`) : ''}
     </header>
     <div class="rq-dgrid">
       <div class="rq-dmain card">
@@ -833,7 +837,10 @@ OP.register('rfq', {
       el.innerHTML = `<div class="card"><div class="empty"><div class="e-ico">${I('rfq',24)}</div><h3>RFQ ${esc(a)} not found</h3><p>It may have been removed or the link is wrong.</p><a class="btn btn-dark" href="${OP.link('rfq')}">Back to RFQs</a></div></div>`;
       return;
     }
-    if (b === 'edit') return renderForm(el, null, r);
+    if (b === 'edit') {
+      if (editLocked(r)) { OP.toast(`${r.id} is ${r.status === 'Quoted' ? 'quoted' : 'accepted'} and can't be edited`, 'error'); return renderDetail(el, r); }
+      return renderForm(el, null, r);
+    }
     renderDetail(el, r);
   }
 });
