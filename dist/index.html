@@ -1902,6 +1902,7 @@ button.rq-doc:hover{border-color:var(--rail)}
 .rq-act small{font-size:12px;color:var(--muted)}
 @media (max-width:1100px){.rq-dgrid{grid-template-columns:minmax(0,1fr)}.rq-daside{position:static}}
 @media (max-width:600px){.rq-dh{flex-direction:column;align-items:flex-start}.rq-dmain{padding:4px 16px 8px}.rq-db-b{padding-left:0}.rq-droute{grid-template-columns:minmax(0,1fr)}.rq-droute>div:last-child{text-align:left}.rq-droute .rq-route-arr{display:none}}
+.rq-lock{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--ink-2)}
 
 /* ===== module: quotes ===== */
 /* Quotes module — every selector is scoped with .qt / qt-
@@ -8659,6 +8660,8 @@ const rChip = st => { const [l, c] = RSTAT[st] || [st, 'grey']; return `<span cl
 const latestQuote = r => (r.quoteIds||[]).map(OP.quote).filter(Boolean).sort((a,b) => String(b.issued).localeCompare(String(a.issued)))[0];
 const quoteStatus = r => latestQuote(r)?.status || 'Draft';
 const QCLS = { Sent:'grey', Draft:'grey', Declined:'red', Ready:'blue', Accepted:'green', Expired:'grey' };
+/* an RFQ can't be edited once it's Quoted or its quote has been accepted */
+const editLocked = r => r.status === 'Quoted' || quoteStatus(r) === 'Accepted';
 const qChipL = s => `<span class="rq-qs ${QCLS[s]||'grey'}">${esc(s)}</span>`;
 const svcShort = s => /^Ocean Freight/.test(s) ? 'Ocean Freight' : s;
 const portCode = (r, which) => { if (svcKind(r.service) === 'haul') return '—'; const m = /\(([A-Z0-9]{3,5})\)/.exec(r[which]||''); return m ? m[1] : '—'; };
@@ -9262,6 +9265,8 @@ function renderForm(el, dealId, editRfq){
       (src.history = src.history || []).push({ at: nowIso(), by: meId(), text: 'RFQ details updated' });
       ui.draft = null;
       OP.emit('data', { type:'rfq', id:src.id });
+      /* Pricing is told about every change to an RFQ */
+      OP.notify({ text: `RFQ ${src.id} (${companyName(src.companyId)}) was updated by ${OP.me()?.name || 'Sales'}. Check the changes before quoting.`, href: OP.link('rfq', src.id), module:'rfq' });
       ui.saved = { id: src.id, created: false };
       return OP.go('rfq', src.id);
     }
@@ -9337,7 +9342,7 @@ function renderDetail(el, r){
     <a class="rq-goback" href="${OP.link('rfq')}">${I('arrowLeft',14)} Back to RFQs</a>
     <header class="card rq-dh">
       <div class="rq-dh-l"><div class="rq-dh-t"><h1>${esc(r.id)}</h1>${rChip(r.status)}${qChipL(quoteStatus(r))}</div></div>
-      ${canEdit() ? `<a class="btn btn-primary btn-sm" href="${OP.link('rfq', r.id, 'edit')}">${I('edit', 14)}Edit RFQ</a>` : ''}
+      ${canEdit() ? (editLocked(r) ? `<span class="rq-lock" title="Quoted or accepted RFQs can't be edited">${I('lock', 14)}Editing locked · ${r.status === 'Quoted' ? 'Quoted' : 'Quote accepted'}</span>` : `<a class="btn btn-primary btn-sm" href="${OP.link('rfq', r.id, 'edit')}">${I('edit', 14)}Edit RFQ</a>`) : ''}
     </header>
     <div class="rq-dgrid">
       <div class="rq-dmain card">
@@ -9388,7 +9393,10 @@ OP.register('rfq', {
       el.innerHTML = `<div class="card"><div class="empty"><div class="e-ico">${I('rfq',24)}</div><h3>RFQ ${esc(a)} not found</h3><p>It may have been removed or the link is wrong.</p><a class="btn btn-dark" href="${OP.link('rfq')}">Back to RFQs</a></div></div>`;
       return;
     }
-    if (b === 'edit') return renderForm(el, null, r);
+    if (b === 'edit') {
+      if (editLocked(r)) { OP.toast(`${r.id} is ${r.status === 'Quoted' ? 'quoted' : 'accepted'} and can't be edited`, 'error'); return renderDetail(el, r); }
+      return renderForm(el, null, r);
+    }
     renderDetail(el, r);
   }
 });
@@ -9837,10 +9845,10 @@ function pane(rp, q, r){
   const cargoBox = () => {
     const kg = n => n == null || n === '' ? '' : OP.fmt.num(Math.round(+n)), cm = n => +n ? `${OP.fmt.num(+n)} cm` : '', vol = (l,wd,h) => +l && +wd && +h ? (l*wd*h/6000).toFixed(2) : '';
     const box = (t, inner) => `<div class="qt-cbox"><div class="qt-cbox-t">${t}</div><div class="qt-g4">${inner}</div></div>`;
-    if (k === 'lcl') { const l = r.lcl || {}; return box('Container details', f('Class',esc(l.cls)) + f('Commodity description',esc(l.commodity || r.commodity)) + f('Container type',esc(l.type)) + f('Count', l.count ?? l.packages) + f('Weight (kg)', kg(l.weight)) + f('Width', cm(l.width)) + f('Length', cm(l.length)) + f('Height', cm(l.height)) + f('Volumetric weight', vol(l.length,l.width,l.height)) + f('HS code', esc(l.hs))); }
-    if (k === 'air') { const a = r.air || {}; return box('Cargo details', f('Class',esc(a.cls||'FAK')) + f('Commodity description',esc(a.commodity||r.commodity)) + f('Count', a.pieces) + f('Weight (kg)', kg(a.weight)) + f('Width', cm(a.w)) + f('Length', cm(a.l)) + f('Height', cm(a.h)) + f('Chargeable weight (kg)', OP.fmt.num(chg(r)||0,1))); }
-    if (k === 'haul') { const h = r.haulage || {}; return box('Truck details', f('Class',esc(h.cls)) + f('Commodity description',esc(r.commodity)) + f('Container size',esc(h.size)) + f('Truck type',esc(h.truck)) + f('Count',h.count) + f('Weight (kg)', h.weight ? kg(h.weight*1000) : '')); }
-    return (r.containers||[]).map(c => box('Container details', f('Class',esc(c.cls)) + f('Commodity description',esc(c.commodity)) + f('Container size',esc(c.size)) + f('Container type',esc(c.type)) + f('Count',c.count) + f('Weight (kg)', c.weight != null ? kg(c.weight*1000) : '') + (c.hs ? f('HS code', esc(c.hs)) : ''))).join('');
+    if (k === 'lcl') { const l = r.lcl || {}; return box('Container details', f('Cargo type',esc(r.cargoType || l.cls)) + f('Commodity description',esc(l.commodity || r.commodity)) + f('Container type',esc(l.type)) + f('Count', l.count ?? l.packages) + f('Weight (kg)', kg(l.weight)) + f('Width', cm(l.width)) + f('Length', cm(l.length)) + f('Height', cm(l.height)) + f('Volumetric weight', vol(l.length,l.width,l.height)) + f('HS code', esc(l.hs))); }
+    if (k === 'air') { const a = r.air || {}; return box('Cargo details', f('Cargo type',esc(r.cargoType || a.cls || 'General cargo')) + f('Commodity description',esc(a.commodity||r.commodity)) + f('Count', a.pieces) + f('Weight (kg)', kg(a.weight)) + f('Width', cm(a.w)) + f('Length', cm(a.l)) + f('Height', cm(a.h)) + f('Chargeable weight (kg)', OP.fmt.num(chg(r)||0,1))); }
+    if (k === 'haul') { const h = r.haulage || {}; return box('Truck details', f('Cargo type',esc(r.cargoType || h.cls)) + f('Commodity description',esc(r.commodity)) + f('Container size',esc(h.size)) + f('Truck type',esc(h.truck)) + f('Count',h.count) + f('Weight (kg)', h.weight ? kg(h.weight*1000) : '')); }
+    return (r.containers||[]).map(c => box('Container details', f('Cargo type',esc(r.cargoType || c.cls)) + f('Commodity description',esc(c.commodity)) + f('Container size',esc(c.size)) + f('Container type',esc(c.type)) + f('Count',c.count) + f('Weight (kg)', c.weight != null ? kg(c.weight*1000) : '') + (c.hs ? f('HS code', esc(c.hs)) : ''))).join('');
   };
   const callouts = [
     (isNew || (q.status === 'Draft' && !pending)) ? (q?.approval?.status === 'Rejected'
