@@ -776,15 +776,12 @@ function renderDetail(el, r){
       return `<div class="rq-doc"><span class="rq-doc-ic">${I('doc', 16)}</span><span class="rq-doc-t"><b>${esc(cat)}</b><small>${esc(d.name)}${ext ? ` · ${ext}` : ''}</small></span><button class="rq-fdl" data-doc="${i}" aria-label="Download ${esc(d.name)}">${I('download', 16)}</button></div>`; }).join('')}</div>`
     : `<p class="rq-empty">No documents attached yet.</p>`;
   /* activity and quotes */
-  const hist = (r.history || []).slice().reverse();
-  const quotes = (r.quoteIds || []).map(id => OP.quote(id)).filter(Boolean);
   const isAir = k === 'air';
 
   el.innerHTML = `<div class="rq rq-dtl">
     <a class="rq-goback" href="${OP.link('rfq')}">${I('arrowLeft',14)} Back to RFQs</a>
     <header class="card rq-dh">
-      <div class="rq-dh-l"><div class="rq-dh-t"><h1>${esc(r.id)}</h1>${rChip(r.status)}${qChipL(quoteStatus(r))}</div>
-        <div class="rq-dh-m"><span>${I('building', 14)}${esc(companyName(r.companyId))}</span><span>${I('calendar', 14)}Created ${esc(OP.fmt.date(r.created))}</span><span>${I('user', 14)}${esc(userName(r.ownerId))}</span><span>${I('rfq', 14)}${esc(r.source || 'Backoffice')}</span></div></div>
+      <div class="rq-dh-l"><div class="rq-dh-t"><h1>${esc(r.id)}</h1>${rChip(r.status)}${qChipL(quoteStatus(r))}</div></div>
       ${canEdit() ? `<a class="btn btn-primary btn-sm" href="${OP.link('rfq', r.id, 'edit')}">${I('edit', 14)}Edit RFQ</a>` : ''}
     </header>
     <div class="rq-dgrid">
@@ -795,14 +792,11 @@ function renderDetail(el, r){
           <div class="rq-kvg">${kv('Shipment type', esc(r.shipmentType))}${kv('Incoterms', esc(r.incoterm))}${kv('Total value of goods', esc((() => { const [c, n] = String(r.goodsValue || '').split(' '); return n && isFinite(+n) ? `${c} ${OP.fmt.num(+n)}` : goodsFmt(r.goodsValue); })()))}${kv(isAir ? 'AWB number' : 'B/L number', esc(r.awb || r.bl))}</div>`)}
         ${block(k === 'air' || k === 'lcl' ? 'box' : k === 'haul' ? 'truck' : 'container', cargoTitle, cargo)}
         ${haul}
-        ${block('users', 'Customer &amp; team', `<div class="rq-kvg">${kv('Company', esc(companyName(r.companyId)))}${kv('Contact', ct ? `${esc(ct.name)}${ct.email ? `<small>${esc(ct.email)}</small>` : ''}` : '')}${kv('Sales owner', esc(userName(r.ownerId)))}${kv('Pricing owner', r.pricingOwnerId ? esc(userName(r.pricingOwnerId)) : '')}${kv('Branch', esc(r.branch))}</div>`)}
         ${block('paperclip', 'Documents', docsHtml)}
         ${block('message', 'Notes', r.notes ? `<p class="rq-note">${esc(r.notes)}</p>` : `<p class="rq-empty">No notes.</p>`)}
       </div>
       <aside class="rq-daside">
         ${svcCard({ v, cmb, deal, companyId: r.companyId, shipmentType: r.shipmentType, cls })}
-        ${quotes.length ? `<section class="card rq-dcard"><h3>Quotes</h3>${quotes.map(q => `<a class="rq-qrow" href="${OP.link('quotes', q.id)}"><span>${I('quote', 15)}<b>${esc(q.id)}</b></span><span class="muted">${esc(q.status || '')}</span></a>`).join('')}</section>` : ''}
-        <section class="card rq-dcard"><h3>Activity</h3>${hist.length ? `<ol class="rq-act">${hist.map(x => `<li><span class="rq-act-dot"></span><div><b>${esc(x.text)}</b><small>${esc(OP.fmt.dateTime(x.at))}${x.by ? ' · ' + esc(userName(x.by)) : ''}</small></div></li>`).join('')}</ol>` : `<p class="rq-empty">No activity yet.</p>`}</section>
       </aside>
     </div></div>`;
   OP.qsa('[data-doc]', el).forEach(b => b.onclick = () => OP.toast(`Downloading ${r.documents[+b.dataset.doc].name}`));
