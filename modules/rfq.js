@@ -285,7 +285,7 @@ function openRfqStep2(){
         box.innerHTML = `<div class="rq-s1-svc">
             <div class="sh-cc-pick rq-s1-pick">
               <div class="sh-cc-row"><span>Mode</span>${chip('mode','fcl','Ocean FCL', v.mode === 'ocean' && v.load !== 'lcl')}${chip('mode','lcl','Ocean LCL', v.mode === 'ocean' && v.load === 'lcl')}${chip('mode','air','Air', v.mode === 'air')}</div>
-              <div class="sh-cc-row"><span>Route</span>${chip('route','import','Import into Nigeria', v.route === 'import')}${chip('route','export','Export out of Nigeria', v.route === 'export')}${chip('route','cross','Cross-trade (neither end Nigeria)', v.route === 'cross')}</div>
+              <div class="sh-cc-row"><span>Route</span>${chip('route','import','Import into Nigeria', v.route === 'import')}${chip('route','export','Export out of Nigeria', v.route === 'export')}${''/* Cross-trade is held back for v1: Quotes and shipment IDs only handle Import/Export yet */}</div>
               <div class="sh-cc-row"><span>Cargo type</span>${chip('cargo','general','General cargo', !v.car && !v.dg)}${chip('cargo','dg','Dangerous goods', !!v.dg)}${v.mode === 'ocean' ? chip('cargo','auto','Automobile', !!v.car) : ''}</div>
               <div class="sh-cc-row"><span>Services we provide</span>${chip('F','1','Freight', v.F)}${chip('H','1','Haulage', v.H)}${chip('C','1','Customs &amp; docs', v.C)}</div>
             </div>
